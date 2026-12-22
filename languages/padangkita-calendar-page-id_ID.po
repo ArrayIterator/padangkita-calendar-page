@@ -1203,3 +1203,11 @@ msgstr "Halaman pratinjau"
 
 msgid "of"
 msgstr "dari"
+
+#: inc/Renderer.php
+msgid "Previous year"
+msgstr "Tahun sebelumnya"
+
+#: inc/Renderer.php
+msgid "Next year"
+msgstr "Tahun berikutnya"

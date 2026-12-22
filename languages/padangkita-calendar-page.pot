@@ -1190,3 +1190,11 @@ msgstr ""
 
 msgid "of"
 msgstr ""
+
+#: inc/Renderer.php
+msgid "Previous year"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Next year"
+msgstr ""

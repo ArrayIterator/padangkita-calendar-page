@@ -569,6 +569,21 @@ final class Renderer
         $html .= '</div>';
         $html .= '<aside class="pkcal-action-panel" aria-label="'
             . esc_attr__('Download and edit', 'padangkita-calendar-page') . '">'
+            . '<div class="pkcal-year-control" role="group" aria-label="'
+            . esc_attr__('Year', 'padangkita-calendar-page') . '">'
+            . '<span class="pkcal-year-control__label">'
+            . esc_html__('Year', 'padangkita-calendar-page') . '</span>'
+            . '<button type="button" class="pkcal-btn pkcal-year-control__btn"'
+            . ' data-pkcal-year-prev aria-label="'
+            . esc_attr__('Previous year', 'padangkita-calendar-page')
+            . '">&lsaquo;</button>'
+            . '<strong class="pkcal-year-control__value" data-pkcal-year-value'
+            . ' aria-live="polite">' . esc_html((string) $defaults['year'])
+            . '</strong>'
+            . '<button type="button" class="pkcal-btn pkcal-year-control__btn"'
+            . ' data-pkcal-year-next aria-label="'
+            . esc_attr__('Next year', 'padangkita-calendar-page')
+            . '">&rsaquo;</button></div>'
             . '<button type="button" class="pkcal-btn pkcal-action pkcal-action--primary"'
             . ' data-pkcal-landing-export="pdf">'
             . esc_html__('Download PDF', 'padangkita-calendar-page') . '</button>'

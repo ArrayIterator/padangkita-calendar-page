@@ -1532,6 +1532,7 @@ function setupTool(root) {
         renderOverlay();
         renderPageStrip();
         renderPreviewPager();
+        syncYearControl();
         scheduleSave();
     }
 
@@ -3034,8 +3035,21 @@ function setupTool(root) {
         return 1;
     }
 
+    function editorIsOpen() {
+        const app = root.querySelector('[data-pkcal-app]');
+        return !!(app && app.classList.contains('is-editor-open')
+            && !app.classList.contains('is-preview'));
+    }
+
     function renderOverlay() {
         if (!overlay || dragging) return;
+        /* Landing is a read-only preview: no selection, handles, or
+         * labels until the editor is opened. */
+        if (!editorIsOpen()) {
+            overlay.innerHTML = '';
+            if (toolbar) toolbar.hidden = true;
+            return;
+        }
         const scale = overlayScale();
         overlay.innerHTML = '';
         [...state.elements].filter((el) => !el.hidden)
@@ -3257,6 +3271,7 @@ function setupTool(root) {
     }
 
     function startDrag(event, el, div) {
+        if (!editorIsOpen()) return;
         if (inlineEditor && !inlineEditor.hidden) return;
         /*
          * Element presses never reach the stage: without this the
@@ -4724,6 +4739,7 @@ function setupTool(root) {
         const viewport = root.querySelector('[data-pkcal-viewport]');
         if (viewport) {
             viewport.addEventListener('dragover', (event) => {
+                if (!editorIsOpen()) return;
                 if (event.dataTransfer
                     && [...event.dataTransfer.types].indexOf('Files') !== -1) {
                     event.preventDefault();
@@ -4731,6 +4747,7 @@ function setupTool(root) {
                 }
             });
             viewport.addEventListener('drop', (event) => {
+                if (!editorIsOpen()) return;
                 if (!event.dataTransfer || !event.dataTransfer.files.length) {
                     return;
                 }
@@ -4739,6 +4756,7 @@ function setupTool(root) {
             });
         }
         document.addEventListener('paste', (event) => {
+            if (!editorIsOpen()) return;
             if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
                 return;
             }
@@ -4753,6 +4771,7 @@ function setupTool(root) {
             el.addEventListener('click', () => closePopup(el.closest('.pkcal-popup')));
         });
         document.addEventListener('keydown', (event) => {
+            if (!editorIsOpen()) return;
             if (event.key === 'Escape') {
                 const popups = root.querySelectorAll(
                     '.pkcal-popup:not([hidden])');
@@ -5329,6 +5348,7 @@ function setupTool(root) {
 
         if (viewport) {
             viewport.addEventListener('pointerdown', (event) => {
+                if (!editorIsOpen()) return;
                 /*
                  * Pan starts here only on empty stage, or with
                  * Space / middle button anywhere on the stage.
@@ -5354,6 +5374,7 @@ function setupTool(root) {
                 }
             });
             viewport.addEventListener('wheel', (event) => {
+                if (!editorIsOpen()) return;
                 event.preventDefault();
                 const rect = viewport.getBoundingClientRect();
                 viewTouched = true;
@@ -5370,6 +5391,7 @@ function setupTool(root) {
             const pointers = new Map();
             let pinchDistance = 0;
             viewport.addEventListener('pointerdown', (event) => {
+                if (!editorIsOpen()) return;
                 pointers.set(event.pointerId, event);
                 if (pointers.size === 2) {
                     const [a, b] = [...pointers.values()];
@@ -5780,6 +5802,7 @@ function setupTool(root) {
         }
 
         viewport.addEventListener('contextmenu', (event) => {
+            if (!editorIsOpen()) return;
             event.preventDefault();
             const holder = event.target.closest
                 ? event.target.closest('[data-element-id]') : null;
@@ -6344,6 +6367,51 @@ function setupTool(root) {
             requestAnimationFrame(fitStage);
         }));
 
+    function syncYearControl() {
+        const value = root.querySelector('[data-pkcal-year-value]');
+        if (value) value.textContent = String(state.year);
+        const years = config.years || [];
+        const prev = root.querySelector('[data-pkcal-year-prev]');
+        const next = root.querySelector('[data-pkcal-year-next]');
+        if (prev) prev.disabled = !years.length
+            || state.year <= Math.min(...years);
+        if (next) next.disabled = !years.length
+            || state.year >= Math.max(...years);
+    }
+    function setYear(year) {
+        const years = config.years || [];
+        if (!years.length || years.indexOf(year) === -1
+            || year === state.year) return;
+        landingDirty = true;
+        syncActivePage(state);
+        (state.pages || []).forEach((page) => {
+            if (!page.state) return;
+            page.state.year = year;
+            (page.state.elements || []).forEach((el) => {
+                if (el.type === 'calendar' && el.settings) {
+                    el.settings.year = year;
+                }
+            });
+            clampToYears(page.state, years);
+        });
+        state.year = year;
+        (state.elements || []).forEach((el) => {
+            if (el.type === 'calendar' && el.settings) {
+                el.settings.year = year;
+            }
+        });
+        clampToYears(state, years);
+        syncPanel();
+        if (state.country !== 'none') fetchHolidays(state.country).then(render);
+        else render();
+        idle(() => drawGallery());
+    }
+    const yearPrev = root.querySelector('[data-pkcal-year-prev]');
+    if (yearPrev) yearPrev.addEventListener('click', () =>
+        setYear(state.year - 1));
+    const yearNext = root.querySelector('[data-pkcal-year-next]');
+    if (yearNext) yearNext.addEventListener('click', () =>
+        setYear(state.year + 1));
     const pagerPrev = root.querySelector('[data-pkcal-preview-prev]');
     if (pagerPrev) pagerPrev.addEventListener('click', () =>
         switchPage(state.activePage - 1));

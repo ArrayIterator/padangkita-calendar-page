@@ -852,5 +852,13 @@ check('preloader editor only, lazy editor load, preview pager',
     && str_contains($html, 'data-pkcal-preview-pager')
     && str_contains($canvasJs, 'renderPreviewPager'));
 
+check('landing preview read-only, year changeable',
+    str_contains($html, 'data-pkcal-year-prev')
+    && str_contains($html, 'data-pkcal-year-next')
+    && str_contains($html, 'data-pkcal-year-value')
+    && str_contains($canvasJs, 'function editorIsOpen()')
+    && str_contains($canvasJs, 'function setYear(year)')
+    && str_contains($canvasJs, "overlay.innerHTML = '';"));
+
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

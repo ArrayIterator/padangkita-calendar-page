@@ -1173,7 +1173,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app:not(.is-editor-open) .pkcal-panel,
 .pkcal-app:not(.is-editor-open) .pkcal-export,
 .pkcal-app:not(.is-editor-open) .pkcal-topbar-expand { display: none !important; }
-.pkcal-app:not(.is-editor-open) .pkcal-overlay { pointer-events: none; }
+.pkcal-app:not(.is-editor-open) .pkcal-overlay { display: none !important; }
 .pkcal-app.is-editor-open { position: fixed; inset: 0; z-index: 9999;
     height: auto; min-height: 0; border-radius: 0; }
 .pkcal-content { margin-top: 32px; color: #202b3c; line-height: 1.75; }
@@ -1326,3 +1326,9 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-preview-pager[hidden] { display: none; }
 .pkcal-preview-pager .pkcal-btn:disabled { background: #d9e1ec;
     color: #33445e; border-color: #d9e1ec; cursor: default; }
+
+.pkcal-year-control { display: flex; align-items: center; gap: 10px; }
+.pkcal-year-control__label { font-weight: 700; color: #052962; margin-right: auto; }
+.pkcal-year-control__value { font-size: 20px; min-width: 56px; text-align: center; }
+.pkcal-year-control__btn { width: 44px; height: 44px; font-size: 24px; line-height: 1; padding: 0; }
+.pkcal-year-control__btn:disabled { background: #d9e1ec; color: #33445e; border-color: #d9e1ec; cursor: default; }
