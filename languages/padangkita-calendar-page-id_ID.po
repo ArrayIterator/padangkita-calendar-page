@@ -414,11 +414,11 @@ msgstr "Meja Indigo"
 
 #: inc/Renderer.php:565 inc/Renderer.php:577
 msgid "Desk Calendar"
-msgstr "Kalender"
+msgstr "Kalender Meja"
 
 #: inc/Renderer.php:565 inc/Renderer.php:576
 msgid "Wall Calendar"
-msgstr "Kalender"
+msgstr "Kalender Dinding"
 
 #: inc/Renderer.php:567 inc/Renderer.php:578
 msgid "With cover"
@@ -1543,3 +1543,11 @@ msgstr "Hapus"
 #: templates/calendar-page.php:36
 msgid "About this calendar"
 msgstr "Tentang kalender ini"
+
+#: inc/Renderer.php
+msgid "Search templates"
+msgstr "Cari template"
+
+#: inc/Renderer.php
+msgid "No templates found."
+msgstr "Template tidak ditemukan."

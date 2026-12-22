@@ -3236,8 +3236,29 @@ function setupTool(root) {
         const nameEl = popup.querySelector('[data-pkcal-template-name]');
         const metaEl = popup.querySelector('[data-pkcal-template-meta]');
         const applyBtn = popup.querySelector('[data-pkcal-template-apply]');
+        const search = popup.querySelector('[data-pkcal-template-search]');
+        const empty = popup.querySelector('[data-pkcal-template-empty]');
         let lastFocus = null;
         let selected = 0;
+        let filter = 'all';
+
+        function rowMatches(row) {
+            if (!templateMatches(row, filter)) return false;
+            const query = search ? search.value.trim().toLowerCase() : '';
+            return !query || row.textContent.toLowerCase().includes(query);
+        }
+
+        function applyFilter() {
+            let firstVisible = -1;
+            rows.forEach((row, index) => {
+                row.hidden = !rowMatches(row);
+                if (!row.hidden && firstVisible === -1) firstVisible = index;
+            });
+            if (empty) empty.hidden = firstVisible !== -1;
+            if (firstVisible !== -1 && rows[selected].hidden) {
+                select(firstVisible, false);
+            }
+        }
 
         function presetAt(index) {
             return (config.templates || [])[index] || null;
@@ -3285,7 +3306,10 @@ function setupTool(root) {
             popup.hidden = false;
             lockScroll(true);
             guardScrollSurface(popup);
-            select(selected, true);
+            applyFilter();
+            select(selected, false);
+            if (search) search.focus({ preventScroll: true });
+            else if (rows[selected]) rows[selected].focus();
         }
 
         function close() {
@@ -3303,6 +3327,19 @@ function setupTool(root) {
         }
 
         openers.forEach((opener) => opener.addEventListener('click', open));
+        if (search) search.addEventListener('input', applyFilter);
+        popup.querySelectorAll('[data-pkcal-template-filter]')
+            .forEach((btn) => btn.addEventListener('click', () => {
+                filter = btn.getAttribute('data-pkcal-template-filter');
+                popup.querySelectorAll('[data-pkcal-template-filter]')
+                    .forEach((item) => {
+                        const active = item === btn;
+                        item.classList.toggle('is-active', active);
+                        item.setAttribute('aria-pressed',
+                            active ? 'true' : 'false');
+                    });
+                applyFilter();
+            }));
         popup.querySelectorAll('[data-pkcal-templates-close]').forEach((el) => {
             el.addEventListener('click', close);
         });
@@ -3321,17 +3358,26 @@ function setupTool(root) {
             }
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
-                select(selected + (event.key === 'ArrowDown' ? 1 : -1), true);
+                const visible = rows.map((row, index) => index)
+                    .filter((index) => !rows[index].hidden);
+                if (!visible.length) return;
+                const at = visible.indexOf(selected);
+                const next = event.key === 'ArrowDown'
+                    ? visible[Math.min(visible.length - 1, at + 1)]
+                    : visible[Math.max(0, at - 1)];
+                select(next, true);
                 return;
             }
             if (event.key === 'Enter'
-                && rows.indexOf(document.activeElement) !== -1) {
+                && (rows.indexOf(document.activeElement) !== -1
+                    || document.activeElement === search)) {
                 event.preventDefault();
-                apply();
+                if (!rows[selected].hidden) apply();
                 return;
             }
             if (event.key !== 'Tab') return;
-            const focusable = [...popup.querySelectorAll('button')];
+            const focusable = [...popup.querySelectorAll('button, input')]
+                .filter((el) => !el.hidden && el.offsetParent !== null);
             if (!focusable.length) return;
             const first = focusable[0];
             const last = focusable[focusable.length - 1];
@@ -6787,7 +6833,6 @@ function setupTool(root) {
             Object.assign(images, savedImages);
         });
     }
-    let galleryExpanded = false;
     let galleryFilter = 'all';
     const GALLERY_LIMIT = 8;
     function templateMatches(item, category) {
@@ -6805,28 +6850,11 @@ function setupTool(root) {
         const matching = cards.filter((card) =>
             templateMatches(card, galleryFilter));
         cards.forEach((card) => { card.hidden = true; });
-        matching.slice(0, galleryExpanded ? matching.length : GALLERY_LIMIT)
+        matching.slice(0, GALLERY_LIMIT)
             .forEach((card) => { card.hidden = false; });
         const more = root.querySelector('[data-pkcal-gallery-more]');
-        if (more) {
-            more.hidden = matching.length <= GALLERY_LIMIT;
-            more.setAttribute('aria-expanded',
-                galleryExpanded ? 'true' : 'false');
-            more.textContent = galleryExpanded
-                ? more.getAttribute('data-less-label') || more.textContent
-                : more.getAttribute('data-more-label') || more.textContent;
-        }
+        if (more) more.hidden = false;
         idle(() => drawGallery());
-    }
-    const galleryMore = root.querySelector('[data-pkcal-gallery-more]');
-    if (galleryMore) {
-        galleryMore.setAttribute('data-more-label', galleryMore.textContent);
-        galleryMore.setAttribute('data-less-label',
-            config.labels.show_fewer_templates || galleryMore.textContent);
-        galleryMore.addEventListener('click', () => {
-            galleryExpanded = !galleryExpanded;
-            applyGalleryLimit();
-        });
     }
     applyGalleryLimit();
     root.querySelectorAll('[data-pkcal-template-filter]').forEach((btn) =>
@@ -6840,15 +6868,9 @@ function setupTool(root) {
                     item.classList.toggle('is-active', active);
                     item.setAttribute('aria-pressed', active ? 'true' : 'false');
                 });
-            if (scope === 'gallery') {
-                galleryFilter = category;
-                galleryExpanded = false;
-                applyGalleryLimit();
-                return;
-            }
-            root.querySelectorAll('[data-pkcal-template]').forEach((item) => {
-                item.hidden = !templateMatches(item, category);
-            });
+            if (scope !== 'gallery') return;
+            galleryFilter = category;
+            applyGalleryLimit();
         }));
     root.querySelectorAll('[data-pkcal-gallery-template]').forEach((card) =>
         card.addEventListener('click', () => {

@@ -959,6 +959,25 @@ check('one download dropdown, gear settings collapsible closed',
     && str_contains($css, '.pkcal-settings-panel[hidden] { display: none; }')
     && str_contains($canvasJs, 'dropdownNextIndex(index, event.key, items.length)')
     && str_contains($canvasJs, "event.key === 'Escape'"));
+check('all templates popup search filter backdrop esc',
+    str_contains($html, 'data-pkcal-gallery-more data-pkcal-templates-open')
+    && str_contains($html, 'All templates')
+    && str_contains($html, 'data-pkcal-template-search')
+    && str_contains($html, 'Search templates')
+    && str_contains($html, 'data-pkcal-template-empty hidden')
+    && str_contains($html, 'data-pkcal-template-filter="wall"')
+    && str_contains($html, 'data-pkcal-template-filter="desk"')
+    && str_contains($html, 'data-pkcal-template-filter="cover"')
+    && str_contains($css, 'backdrop-filter: blur(6px)')
+    && str_contains($css, '.pkcal-popup { position: fixed; inset: 0; z-index: 9999; display: flex;')
+    && str_contains($canvasJs, "search.addEventListener('input', applyFilter)")
+    && str_contains($canvasJs, 'function rowMatches(row)')
+    && str_contains($canvasJs, "event.key === 'Escape'"));
+check('title editable in gear settings panel',
+    str_contains($html, 'data-pkcal-settings-panel hidden')
+    && substr_count($html, 'data-pkcal-setting="headerTitle"') === 1
+    && substr_count($html, 'data-pkcal-setting="subtitle"') === 1
+    && substr_count($html, 'data-pkcal-setting="footerText"') === 1);
 check('download export loading disables trigger and items',
     str_contains($canvasJs, '[data-pkcal-download-trigger]')
     && str_contains($canvasJs, 'landingBtns.forEach')

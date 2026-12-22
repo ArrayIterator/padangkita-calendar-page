@@ -1530,3 +1530,11 @@ msgstr ""
 #: templates/calendar-page.php:36
 msgid "About this calendar"
 msgstr ""
+
+#: inc/Renderer.php
+msgid "Search templates"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "No templates found."
+msgstr ""

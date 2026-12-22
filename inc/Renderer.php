@@ -962,8 +962,9 @@ final class Renderer
                 . '</small></button>';
         }
         $html .= '</div><button type="button" class="pkcal-btn pkcal-gallery__more"'
-            . ' data-pkcal-gallery-more aria-expanded="false">'
-            . esc_html__('Show more templates', 'padangkita-calendar-page')
+            . ' data-pkcal-gallery-more data-pkcal-templates-open'
+            . ' aria-haspopup="dialog">'
+            . esc_html__('All templates', 'padangkita-calendar-page')
             . '</button></div></section></aside>'
             . $articleHtml . '</div>';
         $html .= '<script type="application/json" data-pkcal-config>'
@@ -1203,13 +1204,21 @@ final class Renderer
             . '<div class="pkcal-popup__card pkcal-popup__card--templates" role="dialog"'
             . ' aria-modal="true" aria-labelledby="pkcal-templates-title">'
             . '<div class="pkcal-popup__head"><h2 id="pkcal-templates-title">'
-            . esc_html__('Templates', $t) . '</h2>'
+            . esc_html__('All templates', $t) . '</h2>'
             . '<button type="button" class="pkcal-icon-btn pkcal-close-btn"'
             . ' data-pkcal-templates-close aria-label="'
             . esc_attr__('Close', $t) . '">&times;</button></div>'
             . '<p class="pkcal-popup__hint">'
             . esc_html__('Pick a template to preview it. Apply it, then keep customizing.', $t)
-            . '</p>' . self::templateFilterHtml('popup')
+            . '</p>'
+            . '<label class="pkcal-tpl__search">'
+            . self::icon('<circle cx="11" cy="11" r="7"/>'
+                . '<path d="m20 20-3.8-3.8"/>', 18)
+            . '<input type="text" data-pkcal-template-search'
+            . ' placeholder="' . esc_attr__('Search templates', $t) . '"'
+            . ' aria-label="' . esc_attr__('Search templates', $t) . '">'
+            . '</label>'
+            . self::templateFilterHtml('popup')
             . '<div class="pkcal-tpl"><div class="pkcal-tpl__list"'
             . ' role="listbox" aria-label="' . esc_attr__('Templates', $t) . '">';
         foreach (self::templates() as $template) {
@@ -1237,7 +1246,9 @@ final class Renderer
                 . '<span class="pkcal-tpl__row-meta">' . esc_html($meta)
                 . '</span></span></button>';
         }
-        $html .= '</div><div class="pkcal-tpl__preview">'
+        $html .= '<p class="pkcal-tpl__empty" data-pkcal-template-empty hidden>'
+            . esc_html__('No templates found.', $t) . '</p>'
+            . '</div><div class="pkcal-tpl__preview">'
             . '<div class="pkcal-tpl__stage">'
             . '<canvas class="pkcal-tpl__canvas" data-pkcal-template-preview'
             . ' width="960" height="720" aria-hidden="true"></canvas></div>'
