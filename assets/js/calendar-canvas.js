@@ -398,7 +398,13 @@ function hitTest(elements, x, y) {
         && y >= el.y && y <= el.y + el.h) || null;
 }
 
+/*
+ * Drag isolation: the layout background is pinned to the design
+ * and can never be moved or resized, by drag, keyboard, or any
+ * other path. Moving one element touches only that element.
+ */
 function moveElement(el, dx, dy, bounds) {
+    if (el.type === 'background') return el;
     el.x = Math.max(-el.w / 2, Math.min(bounds.w - el.w / 2, el.x + dx));
     el.y = Math.max(-el.h / 2, Math.min(bounds.h - el.h / 2, el.y + dy));
     el.dirty = true;
@@ -406,6 +412,7 @@ function moveElement(el, dx, dy, bounds) {
 }
 
 function resizeElement(el, handle, dx, dy, keepAspect) {
+    if (el.type === 'background') return el;
     const min = 24;
     const ratio = el.h / el.w;
     if (handle.indexOf('e') !== -1) el.w = Math.max(min, el.w + dx);
@@ -495,6 +502,19 @@ function clampView(view, viewportW, viewportH, designW, designH) {
     return { scale: view.scale,
         x: Math.min(viewportW - keep, Math.max(keep - w, view.x)),
         y: Math.min(viewportH - keep, Math.max(keep - h, view.y)) };
+}
+
+/*
+ * What a pointer press on an element starts. Stage pan is only
+ * for empty stage, Space held, or the middle mouse button; a
+ * plain press on an element drags that element alone, and a
+ * plain press on the pinned background only selects it.
+ */
+function pointerDragAction(button, spaceHeld, elementType) {
+    if (button === 1 || spaceHeld) return 'pan';
+    if (button !== 0) return 'none';
+    if (elementType === 'background') return 'select';
+    return elementType ? 'element' : 'pan';
 }
 
 /* Pointer movement in design coordinates at any zoom. */
@@ -732,7 +752,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
         defaultElements, pruneEmptyImages, normalizeLayerOrder,
         moveLayerOrder, nextLayerZ, newImageElement, fixSubtitleGap, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
-        createDesignStore, fitView, clampView, zoomAt, dragDelta, createInlineEdit,
+        createDesignStore, fitView, clampView, zoomAt, dragDelta, pointerDragAction, createInlineEdit,
         inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
         customFontDisplayName, CUSTOM_FONT_MAX_BYTES,
@@ -780,6 +800,7 @@ function setupTool(root) {
     let view = { scale: 1, x: 0, y: 0 };
     let viewFitted = false;
     let viewTouched = false;
+    let spaceHeld = false;
     let fittedKey = '';
     let undoStack = [];
     let redoStack = [];
@@ -860,12 +881,16 @@ function setupTool(root) {
         const items = visibleHolidays(months);
         const g = geometry(state, items.length);
         ensureElements(g);
-        const bottom = Math.max(g.h, ...state.elements
-            .filter((el) => !el.hidden && el.type !== 'background')
-            .map((el) => el.y + el.h + g.pad));
-        g.h = Math.round(bottom);
+        /*
+         * Design size comes from layout geometry alone. Element
+         * positions never grow it: dragging an image past the
+         * bottom edge must not resize the layout, refit the stage,
+         * or shift the background under the pointer.
+         */
         const bg = elementById('background');
-        if (bg && !bg.dirty) {
+        if (bg) {
+            bg.x = 0;
+            bg.y = 0;
             bg.w = g.w;
             bg.h = g.h;
         }
@@ -900,6 +925,9 @@ function setupTool(root) {
         if (sizeLabel) {
             sizeLabel.textContent = design.w + ' x ' + design.h + ' px';
         }
+        /* Helper text follows the rendered size, not the size from
+         * before a preset change such as returning to Auto. */
+        syncSizeInputs();
         updateNote();
         renderOverlay();
         scheduleSave();
@@ -1533,7 +1561,15 @@ function setupTool(root) {
     function setDropdownValue(wrapper, value) {
         wrapper.dataset.value = value;
         let label = value;
-        wrapper.querySelectorAll('.pkcal-dropdown__option').forEach((option) => {
+        /*
+         * While open, the menu is portaled to the root, outside the
+         * wrapper: querying the wrapper alone finds no options, so
+         * the field fell back to the raw value (three-months) and
+         * the checkmark stayed on the previous option.
+         */
+        const options = wrapper.pkcalOptions
+            || wrapper.querySelectorAll('.pkcal-dropdown__option');
+        options.forEach((option) => {
             const selected = option.dataset.value === String(value);
             option.classList.toggle('is-selected', selected);
             option.setAttribute('aria-selected', selected ? 'true' : 'false');
@@ -1547,6 +1583,7 @@ function setupTool(root) {
         const trigger = wrapper.querySelector('.pkcal-dropdown__trigger');
         const menu = wrapper.querySelector('.pkcal-dropdown__menu');
         const options = [...wrapper.querySelectorAll('.pkcal-dropdown__option')];
+        wrapper.pkcalOptions = options;
         function open() {
             closeMenus(wrapper);
             /* Portal to root: the settings panel backdrop-filter makes
@@ -1847,6 +1884,7 @@ function setupTool(root) {
 
     function syncSizeInputs() {
         root.querySelectorAll('[data-pkcal-size]').forEach((input) => {
+            if (document.activeElement === input) return;
             const key = input.getAttribute('data-pkcal-size');
             input.value = state[key] || design[key === 'designWidth' ? 'w' : 'h'];
         });
@@ -2241,19 +2279,31 @@ function setupTool(root) {
 
     function startDrag(event, el, div) {
         if (inlineEditor && !inlineEditor.hidden) return;
+        /*
+         * Element presses never reach the stage: without this the
+         * viewport pan and pinch handlers also see the press and
+         * the whole layout moves together with the element.
+         */
+        event.stopPropagation();
+        const action = pointerDragAction(event.button, spaceHeld, el.type);
+        if (action === 'pan') {
+            event.preventDefault();
+            startPan(event);
+            return;
+        }
+        if (action === 'none') return;
         event.preventDefault();
         const wasSelected = selectedId === el.id;
         const handle = event.target.dataset ? event.target.dataset.handle : null;
         if (selectedId !== el.id) selectElement(el.id);
-        if (el.type === 'background' && !handle) {
-            startPan(event);
-            return;
-        }
+        if (action === 'select') return;
+        const pointerId = event.pointerId;
         const startX = event.clientX;
         const startY = event.clientY;
         const origin = { ...el };
         let moved = false;
         function onMove(moveEvent) {
+            if (moveEvent.pointerId !== pointerId) return;
             const delta = dragDelta(startX, startY,
                 moveEvent.clientX, moveEvent.clientY, view.scale);
             if (!moved && !delta.moved) return;
@@ -2266,7 +2316,8 @@ function setupTool(root) {
             const current = overlay.querySelector('[data-element-id="' + el.id + '"]');
             if (current) positionOverlay(current, el, overlayScale());
         }
-        function onUp() {
+        function onUp(upEvent) {
+            if (upEvent.pointerId !== pointerId) return;
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
             window.removeEventListener('pointercancel', onUp);
@@ -2803,12 +2854,6 @@ function setupTool(root) {
         const custom = customFonts.filter((entry) => matches(entry.name));
         if (fontCategory === 'all' && (custom.length || !query)) {
             group(L.custom_fonts);
-            if (!customFonts.length) {
-                const empty = document.createElement('p');
-                empty.className = 'pkcal-popup__hint';
-                empty.textContent = L.custom_font_hint;
-                list.appendChild(empty);
-            }
             custom.forEach((entry) => {
                 const item = fontItem('c:' + entry.id, entry.name,
                     formatBytes(entry.blob ? entry.blob.size : 0), true);
@@ -2830,7 +2875,7 @@ function setupTool(root) {
                 + '<strong></strong><small></small></span>'
                 + '<span class="pkcal-font-fetch-row__action"></span>';
             fetchRow.querySelector('strong').textContent = typed;
-            fetchRow.querySelector('small').textContent = L.font_no_results;
+            fetchRow.querySelector('small').textContent = L.google_fonts;
             fetchRow.querySelector('.pkcal-font-fetch-row__action').textContent =
                 fontFetching ? L.font_fetching : L.font_fetch;
             fetchRow.addEventListener('click', () => fetchGoogleFamily(typed));
@@ -3320,10 +3365,12 @@ function setupTool(root) {
     }
 
     function startPan(event) {
+        const pointerId = event.pointerId;
         const startX = event.clientX;
         const startY = event.clientY;
         const origin = { ...view };
         function onMove(moveEvent) {
+            if (moveEvent.pointerId !== pointerId) return;
             const viewport = root.querySelector('[data-pkcal-viewport]');
             viewTouched = true;
             view = clampView({ ...origin,
@@ -3333,12 +3380,15 @@ function setupTool(root) {
                 viewport ? viewport.clientHeight : 0, design.w, design.h);
             applyView();
         }
-        function onUp() {
+        function onUp(upEvent) {
+            if (upEvent.pointerId !== pointerId) return;
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
         }
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
     }
 
     function snapshot() {
@@ -3668,10 +3718,38 @@ function setupTool(root) {
             saveSnapshot().then(renderHistory);
         });
 
+        document.addEventListener('keydown', (event) => {
+            if (event.code !== 'Space' || event.repeat) return;
+            if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)
+                || document.activeElement.isContentEditable) return;
+            spaceHeld = true;
+            event.preventDefault();
+        });
+        document.addEventListener('keyup', (event) => {
+            if (event.code === 'Space') spaceHeld = false;
+        });
+        window.addEventListener('blur', () => { spaceHeld = false; });
+
         if (viewport) {
             viewport.addEventListener('pointerdown', (event) => {
-                if (event.target === viewport
-                    || event.target.hasAttribute('data-pkcal-transform')) {
+                /*
+                 * Pan starts here only on empty stage, or with
+                 * Space / middle button anywhere on the stage.
+                 * Element presses stopPropagation in startDrag, and
+                 * panels and bars inside the viewport keep their
+                 * own controls.
+                 */
+                const chrome = event.target.closest
+                    && event.target.closest('[data-pkcal-panel],'
+                        + '[data-pkcal-export-panel],[data-pkcal-drawer],'
+                        + '[data-pkcal-toolbar],.pkcal-rail,.pkcal-topbar,'
+                        + '.pkcal-zoombar,.pkcal-popup');
+                if (chrome) return;
+                const emptyStage = event.target === viewport
+                    || event.target.hasAttribute('data-pkcal-transform');
+                if (pointerDragAction(event.button, spaceHeld,
+                    emptyStage ? null : 'stage') === 'pan') {
+                    event.preventDefault();
                     startPan(event);
                 }
             });

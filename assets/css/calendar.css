@@ -830,11 +830,14 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-toolbar__typo output { min-width: 38px; font-variant-numeric: tabular-nums; }
 
 /* Export sidebar */
-.pkcal-export__body { display: grid; gap: 14px; align-content: start; }
+.pkcal-export__body { display: grid; gap: 14px; align-content: start;
+    grid-auto-rows: max-content; }
 .pkcal-export__preview { border: 1px solid #e2eaf3; border-radius: 12px;
-    background: #f8fafc; padding: 10px; display: flex;
+    background: #f8fafc; padding: 10px; display: flex; overflow: hidden;
     align-items: center; justify-content: center; min-height: 180px; }
-.pkcal-export__preview canvas { max-width: 100%; height: auto;
+.pkcal-export__preview canvas { display: block; flex: none; min-width: 0;
+    width: auto; max-width: 100%; height: auto; max-height: 280px;
+    object-fit: contain;
     box-shadow: 0 1px 3px rgba(3, 29, 70, 0.12); }
 .pkcal-export__formats { display: grid; grid-template-columns: repeat(3, 1fr);
     gap: 8px; }
@@ -1005,3 +1008,47 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     .pkcal-toolbar { max-width: calc(100% - 74px); }
     .pkcal-zoombar__slider { width: 72px; }
 }
+
+/* Font picker: one search field, wrapping category chips. */
+.pkcal-font-cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.pkcal-font-cat { flex: none; min-height: 36px; padding: 7px 14px;
+    border: 1px solid #d7e0ec; border-radius: 999px; background: #fff;
+    color: #43506a; font: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: background-color 150ms ease, color 150ms ease,
+        border-color 150ms ease; }
+.pkcal-font-cat:hover { background: #eef3fa; }
+.pkcal-font-cat.is-active { background: #052962; border-color: #052962; color: #fff; }
+.pkcal-font-fetch-row { display: flex; align-items: center; gap: 12px;
+    width: 100%; box-sizing: border-box; margin: 8px 0; padding: 12px 14px;
+    border: 1px solid #d7e0ec; border-radius: 12px; background: #f8fafc;
+    color: #202b3c; font: inherit; text-align: left; cursor: pointer; }
+.pkcal-font-fetch-row:hover { background: #eef3fa; }
+.pkcal-font-fetch-row__aa { flex: none; font-size: 20px; font-weight: 800; color: #052962; }
+.pkcal-font-fetch-row__main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pkcal-font-fetch-row__main strong { white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+.pkcal-font-fetch-row__main small { color: #687386; font-size: 12px; }
+.pkcal-font-fetch-row__action { flex: none; font-size: 13px; font-weight: 800;
+    color: #052962; white-space: nowrap; }
+.pkcal-popup__hint { line-height: 1.45; }
+.pkcal-font-list { gap: 8px; }
+.pkcal-font-item { border: 1.5px solid #e2eaf3; background: #fff; }
+.pkcal-font-item:hover { background: #f8fafc; border-color: #c9d6ea; }
+.pkcal-font-item.is-selected { border-color: #052962; background: #eef3fa; }
+.pkcal-font-item__pick { align-items: flex-start; gap: 16px; padding: 16px 18px;
+    min-height: 0; }
+.pkcal-font-item__main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.pkcal-font-item__name { font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, Arial, sans-serif; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; color: #687386;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pkcal-font-item__preview { font-size: 30px; line-height: 1.25; color: #202b3c;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pkcal-font-item__meta { flex: none; padding-top: 2px; text-align: right;
+    white-space: nowrap; }
+.pkcal-font-item__check { flex: none; width: 18px; height: 18px; position: relative;
+    opacity: 0; }
+.pkcal-font-item.is-selected .pkcal-font-item__check { opacity: 1; }
+.pkcal-font-item__check::after { content: ""; position: absolute; left: 5px; top: 2px;
+    width: 6px; height: 11px; border-right: 2.5px solid #052962;
+    border-bottom: 2.5px solid #052962; transform: rotate(45deg); }

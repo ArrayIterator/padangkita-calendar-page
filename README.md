@@ -37,9 +37,10 @@ canvas redraw on every change:
 - Layout: single month, month with side panel, two / three / six
   months, twelve months grid, twelve months poster, descending.
 - **Templates** button opens a picker with a template list and a
-  large live preview (Bauhaus Grid, Morning Newspaper, City
-  Concrete, Train Ticket, Chalkboard, Blue Archive, Spice Garden,
-  Cinema Screen, Draft Paper). Applying one sets layout, font,
+  large live preview (Swiss Grid, Editorial Serif, Midnight
+  Poster, Pastel Minimal, Corporate Clean, Emerald Mosque, Retro
+  Print, Photo Split). Eight printed-calendar presets, flat
+  three-color palettes, readable dates and holiday labels. Applying one sets layout, font,
   colors, typography, and design style; keep customizing after.
   The design itself is square-cornered: no border radius on the
   header, cells, holiday markers, images, or background.

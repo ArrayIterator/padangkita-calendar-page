@@ -432,3 +432,30 @@ const appliedTypo = applyTemplate(
     { month: 1 }, [2026, 2027]);
 assert.strictEqual(appliedTypo.typography.holiday.size, 130);
 assert.strictEqual(appliedTypo.typography.title.size, 100);
+
+// 0.6.2 drag isolation: only the dragged element moves, the pinned
+// background never moves, pan is empty stage / Space / middle only.
+const { pointerDragAction } = require('../assets/js/calendar-canvas.js');
+assert.strictEqual(pointerDragAction(0, false, 'image'), 'element');
+assert.strictEqual(pointerDragAction(0, false, 'background'), 'select');
+assert.strictEqual(pointerDragAction(0, false, null), 'pan');
+assert.strictEqual(pointerDragAction(0, true, 'image'), 'pan');
+assert.strictEqual(pointerDragAction(1, false, 'image'), 'pan');
+assert.strictEqual(pointerDragAction(2, false, 'image'), 'none');
+const isoEls = [
+    { id: 'background', type: 'background', x: 0, y: 0, w: 1440, h: 1000, z: 0 },
+    { id: 'calendar', type: 'calendar', x: 50, y: 300, w: 1340, h: 600, z: 1 },
+    { id: 'image-1', type: 'image', x: 400, y: 200, w: 500, h: 700, z: 2 },
+];
+const isoBefore = JSON.parse(JSON.stringify(isoEls));
+moveElement(isoEls[2], 120, 260, { w: 1440, h: 1000 });
+assert.strictEqual(isoEls[2].x, isoBefore[2].x + 120);
+assert.strictEqual(isoEls[2].y, isoBefore[2].y + 260);
+assert.deepStrictEqual(isoEls[0], isoBefore[0], 'background untouched by image drag');
+assert.deepStrictEqual(isoEls[1], isoBefore[1], 'calendar untouched by image drag');
+moveElement(isoEls[0], 300, 300, { w: 1440, h: 1000 });
+assert.deepStrictEqual([isoEls[0].x, isoEls[0].y], [0, 0],
+    'background cannot be moved');
+resizeElement(isoEls[0], 'se', 300, 300, false);
+assert.deepStrictEqual([isoEls[0].w, isoEls[0].h], [1440, 1000],
+    'background cannot be resized');

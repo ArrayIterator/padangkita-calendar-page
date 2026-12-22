@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.1');
+define('PKCAL_VERSION', '0.6.2');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -335,7 +335,7 @@ $templates = Renderer::templates();
 check('templates at least 8 presets', count($templates) >= 8);
 check('templates cover layouts', count(array_unique(array_column(
     array_column($templates, 'settings'), 'layout'))) >= 7);
-check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'bauhaus-grid'
+check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'swiss-grid'
     && isset($payload['templates'][0]['settings']['colors']['headerBg']));
 check('defaults language follows site', $defaults['language'] === 'id');
 check('defaults saturday not red, sunday red',
@@ -394,7 +394,7 @@ foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting
     'data-pkcal-file="headerImage"', 'data-pkcal-file="bgImage"',
     'data-pkcal-day-name="0"', 'data-pkcal-export-open', 'data-pkcal-export-panel', 'data-pkcal-reset', '<canvas', 'role="img"',
     'data-pkcal-setting="year"', 'data-pkcal-templates-open', 'data-pkcal-templates',
-    'data-pkcal-template="bauhaus-grid"', 'data-pkcal-template-preview',
+    'data-pkcal-template="swiss-grid"', 'data-pkcal-template-preview',
     'role="dialog"', 'aria-modal="true"', 'data-pkcal-overlay',
     'data-pkcal-toolbar', 'data-pkcal-add-text', 'data-pkcal-add-image',
     'data-pkcal-upload', 'data-pkcal-dropzone', 'data-pkcal-inline-editor',
@@ -476,7 +476,7 @@ check('google fonts payload at least 20', count($payload['googleFonts'] ?? []) >
 check('google fonts cover categories', count(array_unique(array_column(
     $payload['googleFonts'], 'category'))) >= 5);
 check('templates may specify google fonts', str_contains(
-    json_encode($templates), 'g:Archivo Black'));
+    json_encode($templates), 'g:Playfair Display'));
 check('font labels in payload', isset($payload['labels']['upload_custom_font'],
     $payload['labels']['font_load_failed'], $payload['fontLabels']['sans'],
     $payload['labels']['font_search'], $payload['labels']['font_fetch'],
@@ -509,9 +509,9 @@ check('template editor content SEO section', str_contains($template, 'pkcal-cont
 check('template holiday list present', str_contains($template, 'pkcal-seo-list'));
 
 check('previous template sets deleted', !str_contains(json_encode($templates),
-    'meja-kayu') && !str_contains(json_encode($templates), 'masjid-agung')
-    && !str_contains(json_encode($templates), 'corporate-navy')
-    && count($templates) === 9);
+    'bauhaus-grid') && !str_contains(json_encode($templates), 'koran-pagi')
+    && !str_contains(json_encode($templates), 'meja-kayu')
+    && count($templates) === 8);
 check('templates carry typography defaults', isset(
     $templates[0]['settings']['typography']['holiday']['size']));
 check('defaults modern dot marker lines grid',
@@ -623,6 +623,37 @@ check('dark context menu icons shortcuts copy paste',
     && str_contains($canvasJs, 'pasteElement()')
     && str_contains($html, 'Copy')
     && str_contains($html, 'Paste'));
+
+check('drag isolation element only, background pinned',
+    str_contains($canvasJs, 'event.stopPropagation();')
+    && str_contains($canvasJs, "pointerDragAction(event.button, spaceHeld, el.type)")
+    && str_contains($canvasJs, "if (el.type === 'background') return el;")
+    && !str_contains($canvasJs, 'el.y + el.h + g.pad')
+    && str_contains($canvasJs, 'bg.x = 0;'));
+check('dropdown label from portaled menu options',
+    str_contains($canvasJs, 'wrapper.pkcalOptions = options;')
+    && str_contains($canvasJs, 'const options = wrapper.pkcalOptions'));
+check('export preview contained, size helper synced on render',
+    str_contains($css, '.pkcal-export__preview canvas { display: block;')
+    && str_contains($css, 'max-height: 280px;')
+    && str_contains($canvasJs, 'syncSizeInputs();'));
+$templateIds = array_column($templates, 'id');
+check('templates fresh eight, old set deleted',
+    $templateIds === ['swiss-grid', 'editorial-serif', 'midnight-poster',
+        'pastel-minimal', 'corporate-clean', 'emerald-mosque',
+        'retro-print', 'photo-split']);
+$templatesFlatReadable = true;
+foreach ($templates as $template) {
+    $settings = $template['settings'];
+    $typo = $settings['typography'];
+    if (($settings['headerStyle'] ?? '') !== 'flat'
+        || ($typo['day']['size'] ?? 0) < 110
+        || ($typo['holiday']['size'] ?? 0) < 120
+        || ($typo['month']['size'] ?? 0) < 112) {
+        $templatesFlatReadable = false;
+    }
+}
+check('templates flat readable typography', $templatesFlatReadable);
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);
