@@ -436,6 +436,13 @@ final class Renderer
             'added_text' => __('Added text', 'padangkita-calendar-page'),
             'export' => __('Export', 'padangkita-calendar-page'),
             'download' => __('Download', 'padangkita-calendar-page'),
+            'page' => __('Page', 'padangkita-calendar-page'),
+            'add_page' => __('Add page', 'padangkita-calendar-page'),
+            'duplicate_page' => __('Duplicate page', 'padangkita-calendar-page'),
+            'delete_page' => __('Delete page', 'padangkita-calendar-page'),
+            'move_page_left' => __('Move page left', 'padangkita-calendar-page'),
+            'move_page_right' => __('Move page right', 'padangkita-calendar-page'),
+            'global_edit' => __('Apply style to all pages', 'padangkita-calendar-page'),
             'format' => __('Format', 'padangkita-calendar-page'),
             'scale' => __('Scale', 'padangkita-calendar-page'),
             'quality' => __('Quality', 'padangkita-calendar-page'),
@@ -510,30 +517,8 @@ final class Renderer
         $html = '<div class="pkcal-tool" data-pkcal-root>';
         $html .= '<div class="pkcal-tool__head"><h1 class="pkcal-tool__title">'
             . esc_html($title) . '</h1>'
-            . '<p class="pkcal-tool__subtitle">' . esc_html($defaults['subtitle']) . '</p>'
-            . '<div class="pkcal-tool__actions">'
-            . '<button type="button" class="pkcal-btn pkcal-btn--primary pkcal-open-editor"'
-            . ' data-pkcal-open-editor aria-expanded="false">'
-            . esc_html__('Edit with Editor', 'padangkita-calendar-page')
-            . '</button>'
-            . '<button type="button" class="pkcal-btn pkcal-download-default"'
-            . ' data-pkcal-download-default>'
-            . esc_html__('Download', 'padangkita-calendar-page')
-            . '</button></div></div>';
-        $html .= '<div class="pkcal-landing"><aside class="pkcal-sidebar" aria-label="'
-            . esc_attr__('Templates', 'padangkita-calendar-page') . '">'
-            . '<section class="pkcal-gallery"><h2>'
-            . esc_html__('Templates', 'padangkita-calendar-page') . '</h2>'
-            . '<div class="pkcal-gallery__grid">';
-        foreach (self::templates() as $template) {
-            $html .= '<button type="button" class="pkcal-gallery__card"'
-                . ' data-pkcal-gallery-template="' . esc_attr($template['id']) . '">'
-                . '<canvas class="pkcal-gallery__canvas"'
-                . ' data-pkcal-gallery-preview="' . esc_attr($template['id'])
-                . '" width="480" height="360" aria-hidden="true"></canvas>'
-                . '<span>' . esc_html($template['name']) . '</span></button>';
-        }
-        $html .= '</div></section></aside><div class="pkcal-main">';
+            . '<p class="pkcal-tool__subtitle">' . esc_html($defaults['subtitle']) . '</p></div>';
+        $html .= '<div class="pkcal-landing"><div class="pkcal-main pkcal-preview-card">';
         $html .= '<section class="pkcal-app" data-pkcal-app aria-label="'
             . esc_attr__('Calendar preview and export', 'padangkita-calendar-page') . '">';
         $html .= self::topbarHtml($title);
@@ -563,6 +548,7 @@ final class Renderer
             . ' aria-label="' . esc_attr__('Show toolbar', 'padangkita-calendar-page') . '">'
             . '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"'
             . ' stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
+            . '<div class="pkcal-pages" data-pkcal-pages></div>'
             . self::zoombarHtml()
             . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
             . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'
@@ -571,7 +557,35 @@ final class Renderer
             . '<span>' . esc_html__('Preparing your calendar...', 'padangkita-calendar-page')
             . '</span></div>'
             . '</div>';
-        $html .= '</section>';
+        $html .= '</section></div>';
+        $html .= '<aside class="pkcal-action-panel" aria-label="'
+            . esc_attr__('Download and edit', 'padangkita-calendar-page') . '">'
+            . '<button type="button" class="pkcal-btn pkcal-action pkcal-action--primary"'
+            . ' data-pkcal-landing-export="pdf">'
+            . esc_html__('Download PDF', 'padangkita-calendar-page') . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-action"'
+            . ' data-pkcal-landing-export="print">'
+            . esc_html__('Print', 'padangkita-calendar-page') . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-action"'
+            . ' data-pkcal-landing-export="png">'
+            . esc_html__('Download PNG image', 'padangkita-calendar-page') . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-action pkcal-open-editor"'
+            . ' data-pkcal-open-editor aria-expanded="false">'
+            . esc_html__('Make your own version', 'padangkita-calendar-page')
+            . '<span>' . esc_html__('Edit with Editor', 'padangkita-calendar-page')
+            . '</span></button>'
+            . '<section class="pkcal-gallery"><h2>'
+            . esc_html__('Templates', 'padangkita-calendar-page') . '</h2>'
+            . '<div class="pkcal-gallery__grid">';
+        foreach (self::templates() as $template) {
+            $html .= '<button type="button" class="pkcal-gallery__card"'
+                . ' data-pkcal-gallery-template="' . esc_attr($template['id']) . '">'
+                . '<canvas class="pkcal-gallery__canvas"'
+                . ' data-pkcal-gallery-preview="' . esc_attr($template['id'])
+                . '" width="480" height="360" aria-hidden="true"></canvas>'
+                . '<span>' . esc_html($template['name']) . '</span></button>';
+        }
+        $html .= '</div></section></aside></div>';
         $html .= '<script type="application/json" data-pkcal-config>'
             . wp_json_encode($payload) . '</script>';
         $html .= '<noscript><style>.pkcal-app{display:none}'
@@ -579,7 +593,7 @@ final class Renderer
         $html .= '<div class="pkcal-fallback">'
             . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays)
             . '</div>';
-        $html .= '</div></div>';
+        $html .= '</div>';
         $html .= self::templatesPopupHtml();
         $html .= self::editorPopupsHtml();
         $html .= '</div>';

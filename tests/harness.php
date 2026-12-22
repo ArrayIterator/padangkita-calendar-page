@@ -599,7 +599,7 @@ check('export loading state blocks double click',
     && str_contains($canvasJs, 'download.disabled = false')
     && str_contains($canvasJs, "setAttribute('aria-busy', 'true')")
     && str_contains($canvasJs, 'pkcal-btn__spinner')
-    && str_contains($canvasJs, "download.addEventListener('click', run)")
+    && str_contains($canvasJs, "download.addEventListener('click', () => run())")
     && str_contains($css, '.pkcal-btn__spinner'));
 
 check('canva chrome rail drawer zoombar',
@@ -782,19 +782,24 @@ check('landing preview clean, editor stage only when open',
     str_contains($css, '.pkcal-app:not(.is-editor-open) { background: transparent;')
     && str_contains($css, '.pkcal-app:not(.is-editor-open) .pkcal-viewport::before { content: none; }')
     && str_contains($canvasJs, 'app.style.height'));
-check('landing sidebar templates preview main download default',
-    str_contains($html, 'pkcal-gallery__grid')
-    && str_contains($html, 'data-pkcal-gallery-template="year-grid"')
-    && str_contains($html, 'data-pkcal-gallery-preview=')
-    && str_contains($html, 'pkcal-landing')
-    && str_contains($html, 'pkcal-sidebar')
-    && str_contains($html, 'pkcal-main')
-    && str_contains($html, 'data-pkcal-download-default')
-    && str_contains($css, 'grid-template-columns: 280px minmax(0, 1fr)')
-    && str_contains($canvasJs, 'drawGallery()')
-    && str_contains($canvasJs, 'applyPreset(preset);')
-    && str_contains($canvasJs, "exportCanvas('png', 2)")
-    && str_contains($canvasJs, 'viewport.clientWidth - 2'));
+check('landing preview left action panel right simple',
+    str_contains($html, 'pkcal-preview-card')
+    && str_contains($html, 'pkcal-action-panel')
+    && str_contains($html, 'data-pkcal-landing-export="pdf"')
+    && str_contains($html, 'data-pkcal-landing-export="print"')
+    && str_contains($html, 'data-pkcal-landing-export="png"')
+    && str_contains($html, 'Download PDF')
+    && str_contains($html, 'Make your own version')
+    && str_contains($html, 'pkcal-gallery__grid')
+    && str_contains($css, 'grid-template-columns: minmax(0, 1fr) 300px')
+    && str_contains($canvasJs, 'ResizeObserver')
+    && str_contains($canvasJs, "querySelector('.pkcal-main')"));
+check('multi page editor strip and export all pdf',
+    str_contains($html, 'data-pkcal-pages')
+    && str_contains($canvasJs, 'renderPageStrip')
+    && str_contains($canvasJs, 'applyStyleToPages')
+    && str_contains($canvasJs, 'doc.addPage')
+    && str_contains($css, '.pkcal-app.is-editor-open .pkcal-pages'));
 
 check('print wraps full, no decree or ellipsis in design',
     !str_contains($canvasJs, 'truncate(')

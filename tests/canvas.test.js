@@ -1,7 +1,8 @@
 'use strict';
 
 const assert = require('assert');
-const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geometry, SPECS } =
+const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geometry, SPECS,
+    pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages } =
     require('../assets/js/calendar-canvas.js');
 
 assert.strictEqual(parseTrace('fl=1\nloc=ID\n'), 'id');
@@ -755,3 +756,17 @@ const keptText = applyTemplate(
 assert.strictEqual(keptText.headerTitle, 'Judulku');
 assert.strictEqual(keptText.subtitle, 'Subku');
 console.log('DEFAULT TEXT TESTS PASSED');
+
+const pageState = { layout: 'month', months: 1, startMonth: 1, font: 'g:Inter',
+    colors: { text: '#111111' }, elements: [] };
+ensurePages(pageState);
+syncActivePage(pageState);
+pageState.pages.push({ id: 'page-2', name: 'Page 2',
+    state: { ...pageSnapshot(pageState), startMonth: 2 } });
+const loadedPage = loadPageState(pageState, 1);
+assert.strictEqual(loadedPage.startMonth, 2);
+assert.strictEqual(loadedPage.pages.length, 2);
+loadedPage.colors = { text: '#ff0000' };
+applyStyleToPages(loadedPage);
+assert.strictEqual(loadedPage.pages[0].state.colors.text, '#ff0000');
+console.log('MULTI PAGE TESTS PASSED');

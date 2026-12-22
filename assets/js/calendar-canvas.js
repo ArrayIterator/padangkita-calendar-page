@@ -1277,6 +1277,57 @@ function geometry(state, holidayCount) {
         baseWeekdayH: spec.weekdayH * widthScale };
 }
 
+/* Multi-page designs: each page keeps its own full design state. */
+function pageSnapshot(state) {
+    const copy = JSON.parse(JSON.stringify(state || {}));
+    delete copy.pages;
+    delete copy.activePage;
+    delete copy.globalEdit;
+    return copy;
+}
+function ensurePages(state) {
+    if (!Array.isArray(state.pages) || !state.pages.length) {
+        state.pages = [{ id: 'page-1', name: 'Page 1', state: null }];
+    }
+    state.activePage = Math.max(0, Math.min(state.pages.length - 1,
+        state.activePage || 0));
+    return state.pages;
+}
+function syncActivePage(state) {
+    ensurePages(state);
+    state.pages[state.activePage].state = pageSnapshot(state);
+    return state;
+}
+function loadPageState(state, index) {
+    syncActivePage(state);
+    const pages = state.pages;
+    const next = Math.max(0, Math.min(pages.length - 1, index));
+    const loaded = pages[next].state
+        ? JSON.parse(JSON.stringify(pages[next].state))
+        : pageSnapshot(state);
+    loaded.pages = pages;
+    loaded.activePage = next;
+    loaded.globalEdit = !!state.globalEdit;
+    return loaded;
+}
+const STYLE_KEYS = ['font', 'colors', 'typography', 'bgMode', 'bgColor',
+    'bgPattern', 'bgPatternColor', 'designStyle', 'accentStyle',
+    'gridStyle', 'markerStyle', 'headerColor', 'titleColor',
+    'subtitleColor', 'titleAlign', 'size'];
+function applyStyleToPages(state) {
+    syncActivePage(state);
+    const style = {};
+    STYLE_KEYS.forEach((key) => {
+        if (state[key] !== undefined) {
+            style[key] = JSON.parse(JSON.stringify(state[key]));
+        }
+    });
+    state.pages.forEach((page) => {
+        if (page.state) Object.assign(page.state, JSON.parse(JSON.stringify(style)));
+    });
+    return state;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
         defaultElements, elementInsideSheet, fitElementToSheet,
@@ -1298,7 +1349,8 @@ if (typeof module !== 'undefined' && module.exports) {
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
         holidayDisplayName, holidayCellLayout,
-        SIZE_PRESETS, normalizeDesignSize };
+        SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
+        syncActivePage, loadPageState, applyStyleToPages };
 }
 
 function ready(fn) {
@@ -1351,13 +1403,20 @@ function setupTool(root) {
     let fontCategory = 'all';
     let fontFetching = false;
     let recentUploads = [];
+    let drawingPageThumbs = false;
 
     function freshState() {
         const s = JSON.parse(JSON.stringify(defaults));
         s.countryChoice = 'auto';
+        s.layout = 'twelve-grid';
+        s.months = 12;
+        s.startMonth = 1;
         s.headerImage = false;
         s.bgImage = false;
         s.elements = [];
+        s.pages = [{ id: 'page-1', name: 'Page 1', state: null }];
+        s.activePage = 0;
+        s.globalEdit = false;
         s.typography = normalizeTypography(s.typography);
         return clampToYears(s, config.years);
     }
@@ -1440,6 +1499,7 @@ function setupTool(root) {
     }
 
     function render() {
+        if (!drawingPageThumbs) syncActivePage(state);
         const scale = Math.max(2, window.devicePixelRatio || 1);
         draw(canvas, scale);
         const box = root.querySelector('[data-pkcal-canvas-box]');
@@ -1466,6 +1526,7 @@ function setupTool(root) {
         syncSizeInputs();
         updateNote();
         renderOverlay();
+        renderPageStrip();
         scheduleSave();
     }
 
@@ -1518,7 +1579,8 @@ function setupTool(root) {
         }
         if (!editorOpen && app) {
             /* Landing preview: whole design, no stage frame. */
-            const availW = Math.max(1, viewport.clientWidth - 2);
+            const availW = Math.max(1, Math.min(viewport.clientWidth,
+                (root.querySelector('.pkcal-main') || viewport).clientWidth) - 2);
             const scale = Math.min(availW / design.w, 760 / design.h);
             view = { scale,
                 x: Math.max(0, (viewport.clientWidth - design.w * scale) / 2),
@@ -1526,8 +1588,17 @@ function setupTool(root) {
             app.style.height = Math.ceil(design.h * scale) + 'px';
         } else {
             if (app) app.style.height = '';
-            view = fitView(viewport.clientWidth, viewport.clientHeight,
-                design.w, design.h, topInset, bottomInset, leftInset, rightInset);
+            if (editorOpen && state.pages && state.pages.length > 1) {
+                const availW = Math.max(200,
+                    viewport.clientWidth - leftInset - rightInset - 48);
+                const scale = Math.min(1, availW / design.w);
+                view = { scale,
+                    x: leftInset + (availW - design.w * scale) / 2,
+                    y: topInset };
+            } else {
+                view = fitView(viewport.clientWidth, viewport.clientHeight,
+                    design.w, design.h, topInset, bottomInset, leftInset, rightInset);
+            }
         }
         viewTouched = false;
         applyView();
@@ -4395,6 +4466,17 @@ function setupTool(root) {
         return store.get('current').then((saved) => {
             if (!saved || !saved.state || !Array.isArray(saved.state.elements)) return null;
             state = { ...freshState(), ...saved.state };
+            ensurePages(state);
+            const coreOnly = (state.elements || []).every((el) =>
+                ['background','header','title','subtitle','calendar','list','footer'].includes(el.id));
+            if (state.pages.length === 1 && state.months === 1
+                && (state.layout === 'month' || state.layout === 'month-side')
+                && state.startMonth === 12 && coreOnly) {
+                state.layout = 'twelve-grid';
+                state.months = 12;
+                state.startMonth = 1;
+                state.elements = [];
+            }
             const legacySubtitles = [
                 'Public holidays and joint leave, straight from the official decree.',
                 'Hari libur nasional dan cuti bersama, langsung dari keputusan resmi.',
@@ -5712,6 +5794,157 @@ function setupTool(root) {
         }, true);
     }
 
+
+    function renderPageStack() {
+        const transform = root.querySelector('[data-pkcal-transform]');
+        const app = root.querySelector('[data-pkcal-app]');
+        if (!transform || !app) return;
+        transform.querySelectorAll('.pkcal-stack-page').forEach((el) => el.remove());
+        const box = root.querySelector('[data-pkcal-canvas-box]');
+        if (box) box.style.order = String(state.activePage);
+        if (!app.classList.contains('is-editor-open') || state.pages.length < 2) return;
+        state.pages.forEach((page, index) => {
+            if (index === state.activePage || !page.state) return;
+            const wrap = document.createElement('button');
+            wrap.type = 'button';
+            wrap.className = 'pkcal-stack-page';
+            wrap.style.order = String(index);
+            wrap.setAttribute('aria-label', config.labels.page + ' ' + (index + 1));
+            const cv = document.createElement('canvas');
+            wrap.appendChild(cv);
+            wrap.addEventListener('click', () => switchPage(index));
+            transform.appendChild(wrap);
+            const saved = state;
+            const savedDesign = design;
+            drawingPageThumbs = true;
+            state = { ...JSON.parse(JSON.stringify(page.state)),
+                pages: saved.pages, activePage: index };
+            try {
+                const g = geometry(state, 0);
+                draw(cv, Math.min(1, 900 / Math.max(1, g.w)));
+                cv.style.width = g.w + 'px';
+                cv.style.height = g.h + 'px';
+            } catch (e) { /* stack page is best effort */ }
+            state = saved;
+            design = savedDesign;
+            drawingPageThumbs = false;
+        });
+    }
+    function renderPageStrip() {
+        const strip = root.querySelector('[data-pkcal-pages]');
+        if (!strip || drawingPageThumbs) return;
+        renderPageStack();
+        ensurePages(state);
+        strip.innerHTML = '';
+        state.pages.forEach((page, index) => {
+            const item = document.createElement('div');
+            item.className = 'pkcal-page' + (index === state.activePage ? ' is-active' : '');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pkcal-page__thumb';
+            btn.setAttribute('aria-label', config.labels.page + ' ' + (index + 1));
+            const cv = document.createElement('canvas');
+            cv.width = 144; cv.height = 108;
+            btn.appendChild(cv);
+            const label = document.createElement('span');
+            label.textContent = config.labels.page + ' ' + (index + 1);
+            btn.appendChild(label);
+            btn.addEventListener('click', () => switchPage(index));
+            item.appendChild(btn);
+            [['duplicate_page', 'D', () => duplicatePage(index)],
+             ['move_page_left', '<', () => movePage(index, -1)],
+             ['move_page_right', '>', () => movePage(index, 1)],
+             ['delete_page', 'x', () => deletePage(index)]].forEach(([key, glyph, fn]) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'pkcal-page__tool';
+                b.textContent = glyph;
+                b.title = config.labels[key];
+                b.setAttribute('aria-label', config.labels[key]);
+                b.addEventListener('click', fn);
+                item.appendChild(b);
+            });
+            strip.appendChild(item);
+            if (page.state) {
+                const saved = state;
+                const savedDesign = design;
+                drawingPageThumbs = true;
+                state = { ...JSON.parse(JSON.stringify(page.state)),
+                    pages: saved.pages, activePage: index };
+                try { draw(cv, 144 / Math.max(1, geometry(state, 0).w)); }
+                catch (e) { /* thumbnail is best effort */ }
+                state = saved;
+                design = savedDesign;
+                drawingPageThumbs = false;
+            }
+        });
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'pkcal-page__add';
+        add.textContent = '+ ' + config.labels.add_page;
+        add.addEventListener('click', addPage);
+        strip.appendChild(add);
+        const globalLabel = document.createElement('label');
+        globalLabel.className = 'pkcal-pages__global';
+        const globalBox = document.createElement('input');
+        globalBox.type = 'checkbox';
+        globalBox.checked = !!state.globalEdit;
+        globalBox.addEventListener('change', () => {
+            state.globalEdit = globalBox.checked;
+            if (state.globalEdit) applyStyleToPages(state);
+            render();
+        });
+        globalLabel.appendChild(globalBox);
+        globalLabel.appendChild(document.createTextNode(' ' + config.labels.global_edit));
+        strip.appendChild(globalLabel);
+    }
+    function switchPage(index) {
+        if (index === state.activePage) return;
+        state = loadPageState(state, index);
+        selectedIds = []; selectedId = null;
+        viewFitted = false;
+        syncPanel();
+        render();
+        fitStage();
+    }
+    function addPage() {
+        syncActivePage(state);
+        const copy = pageSnapshot(state);
+        copy.startMonth = (copy.startMonth % 12) + 1;
+        copy.elements = (copy.elements || []).filter((el) =>
+            ['background','header','title','subtitle','calendar','list','footer'].includes(el.id));
+        state.pages.push({ id: uniqueElementId('page'), name: 'Page', state: copy });
+        switchPage(state.pages.length - 1);
+    }
+    function duplicatePage(index) {
+        syncActivePage(state);
+        const copy = JSON.parse(JSON.stringify(state.pages[index]));
+        copy.id = uniqueElementId('page');
+        state.pages.splice(index + 1, 0, copy);
+        switchPage(index + 1);
+    }
+    function deletePage(index) {
+        if (state.pages.length < 2) return;
+        syncActivePage(state);
+        state.pages.splice(index, 1);
+        state.activePage = Math.max(0, Math.min(index, state.pages.length - 1));
+        const loaded = loadPageState({ ...state, activePage: state.activePage },
+            state.activePage);
+        state = loaded;
+        viewFitted = false;
+        syncPanel(); render(); fitStage();
+    }
+    function movePage(index, dir) {
+        const next = index + dir;
+        if (next < 0 || next >= state.pages.length) return;
+        syncActivePage(state);
+        const [page] = state.pages.splice(index, 1);
+        state.pages.splice(next, 0, page);
+        if (state.activePage === index) state.activePage = next;
+        else if (state.activePage === next) state.activePage = index;
+        render();
+    }
+
     function bindExport() {
         const panel = root.querySelector('[data-pkcal-export-panel]');
         const opener = root.querySelector('[data-pkcal-export-open]');
@@ -5808,14 +6041,16 @@ function setupTool(root) {
             }
         }
 
-        function run() {
+        function run(trigger) {
             if (exporting) return Promise.resolve();
             exporting = true;
-            const original = download.innerHTML;
+            const btn = trigger || download;
+            const original = btn.innerHTML;
+            btn.disabled = true;
             download.disabled = true;
             opener.disabled = true;
-            download.setAttribute('aria-busy', 'true');
-            download.innerHTML = '<span class="pkcal-btn__spinner"'
+            btn.setAttribute('aria-busy', 'true');
+            btn.innerHTML = '<span class="pkcal-btn__spinner"'
                 + ' aria-hidden="true"></span> ' + config.labels.preparing;
             setStatus(config.labels.preparing);
             const task = ensureDesignFonts().then(() => {
@@ -5840,20 +6075,36 @@ function setupTool(root) {
                         if (normalizeBg(state).mode === 'transparent') {
                             setStatus(config.labels.transparent_white_note);
                         }
-                        const off = exportWithOptions();
-                        const orientation = opts.orientation === 'auto'
-                            ? (off.width > off.height ? 'landscape' : 'portrait')
-                            : opts.orientation;
-                        const doc = new window.jspdf.jsPDF({
-                            orientation, unit: 'mm', format: opts.pageSize
+                        syncActivePage(state);
+                        const savedState = state;
+                        const savedDesign = design;
+                        const pageStates = state.pages.map((page) => page.state);
+                        let doc = null;
+                        pageStates.forEach((pageState, pageIndex) => {
+                            state = { ...JSON.parse(JSON.stringify(pageState)),
+                                pages: savedState.pages, activePage: pageIndex };
+                            const off = exportWithOptions();
+                            const orientation = opts.orientation === 'auto'
+                                ? (off.width > off.height ? 'landscape' : 'portrait')
+                                : opts.orientation;
+                            if (!doc) {
+                                doc = new window.jspdf.jsPDF({
+                                    orientation, unit: 'mm', format: opts.pageSize
+                                });
+                            } else {
+                                doc.addPage(opts.pageSize, orientation);
+                            }
+                            const pageW = doc.internal.pageSize.getWidth();
+                            const pageH = doc.internal.pageSize.getHeight();
+                            const scale = Math.min(pageW / off.width, pageH / off.height);
+                            const w = off.width * scale;
+                            const h = off.height * scale;
+                            doc.addImage(off.toDataURL('image/jpeg', opts.quality / 100),
+                                'JPEG', (pageW - w) / 2, (pageH - h) / 2, w, h);
                         });
-                        const pageW = doc.internal.pageSize.getWidth();
-                        const pageH = doc.internal.pageSize.getHeight();
-                        const scale = Math.min(pageW / off.width, pageH / off.height);
-                        const w = off.width * scale;
-                        const h = off.height * scale;
-                        doc.addImage(off.toDataURL('image/jpeg', opts.quality / 100),
-                            'JPEG', (pageW - w) / 2, (pageH - h) / 2, w, h);
+                        state = savedState;
+                        design = savedDesign;
+                        render();
                         doc.save(fileName('pdf'));
                     });
                 }
@@ -5895,13 +6146,20 @@ function setupTool(root) {
                 setStatus(config.labels.export_failed);
             }).then(() => {
                 exporting = false;
+                btn.disabled = false;
                 download.disabled = false;
                 opener.disabled = false;
-                download.removeAttribute('aria-busy');
-                download.innerHTML = original;
+                btn.removeAttribute('aria-busy');
+                btn.innerHTML = original;
             });
         }
-        download.addEventListener('click', run);
+        download.addEventListener('click', () => run());
+        root.querySelectorAll('[data-pkcal-landing-export]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                opts.format = btn.getAttribute('data-pkcal-landing-export');
+                run(btn);
+            });
+        });
     }
 
     function loadPdf() {
@@ -5918,6 +6176,22 @@ function setupTool(root) {
         return pdfPromise;
     }
 
+    if (typeof ResizeObserver !== 'undefined') {
+        const observed = root.querySelector('[data-pkcal-viewport]');
+        if (observed) {
+            let lastW = 0;
+            new ResizeObserver(() => {
+                const w = observed.clientWidth;
+                if (w && Math.abs(w - lastW) > 2) {
+                    lastW = w;
+                    const app = root.querySelector('[data-pkcal-app]');
+                    if (!viewTouched || !(app && app.classList.contains('is-editor-open'))) {
+                        fitStage();
+                    }
+                }
+            }).observe(observed);
+        }
+    }
     let resizeTimer = null;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
@@ -5955,7 +6229,40 @@ function setupTool(root) {
     });
 
     function applyPreset(preset) {
+        if (state.globalEdit && state.pages && state.pages.length > 1) {
+            syncActivePage(state);
+            const active = state.activePage;
+            state.pages.forEach((page, i) => {
+                if (!page.state) return;
+                const keep = { year: page.state.year,
+                    startMonth: page.state.startMonth, months: page.state.months,
+                    headerTitle: page.state.headerTitle, subtitle: page.state.subtitle };
+                applyTemplate(page.state, preset, config.monthCounts,
+                    config.years, defaults);
+                Object.assign(page.state, keep);
+                page.state.elements = [];
+            });
+            state = loadPageState({ ...state, activePage: active }, active);
+        }
         applyTemplate(state, preset, config.monthCounts, config.years, defaults);
+        if (state.layout === 'month' || state.layout === 'month-side') {
+            const base = pageSnapshot(state);
+            state.pages = Array.from({ length: 12 }, (_, i) => {
+                const pageState = JSON.parse(JSON.stringify(base));
+                pageState.startMonth = i + 1;
+                pageState.months = 1;
+                pageState.elements = [];
+                return { id: 'page-' + (i + 1), name: 'Page ' + (i + 1),
+                    state: pageState };
+            });
+            state.activePage = 0;
+            state.startMonth = 1;
+            state.months = 1;
+        } else if (!state.globalEdit) {
+            state.pages = [{ id: 'page-1', name: 'Page 1', state: null }];
+            state.activePage = 0;
+            state.startMonth = 1;
+        }
         state.elements = (state.elements || []).filter((el) =>
             el.type === 'text' || (el.type === 'image' && images[el.id]));
         const months = monthSequence(state.year, state.startMonth, state.months);

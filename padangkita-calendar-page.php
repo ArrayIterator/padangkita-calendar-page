@@ -4,7 +4,7 @@
  * Plugin Name: Padangkita Calendar Builder
  * Plugin URI: https://padangkita.com
  * Description: Client-side calendar builder tool on a landing page: printed-calendar layouts, canvas render, PNG/PDF/print export, official public holidays by country. Visitors customize on the page itself; only theme assets are dequeued.
- * Version: 0.7.1
+ * Version: 0.7.2
  * Author: Padangkita
  * Author URI: https://padangkita.com
  * License: GPLv3
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
     return;
 }
 
-define('PKCAL_VERSION', '0.7.1');
+define('PKCAL_VERSION', '0.7.2');
 define('PKCAL_FILE', __FILE__);
 define('PKCAL_DIR', plugin_dir_path(__FILE__));
 define('PKCAL_URL', plugin_dir_url(__FILE__));
