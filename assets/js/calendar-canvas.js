@@ -1260,16 +1260,19 @@ function geometry(state, holidayCount) {
     const listCols = designW >= 1200 ? 3 : 2;
     let listH = 0;
     if (state.showHolidays && state.showList && state.country !== 'none') {
-        const rowH = 25 * typo.list.size / 100 * typo.list.lineHeight / 130;
         const listW = designW - pad * 2
             - (state.layout === 'month-side'
                 ? Math.round(designW * 0.34) + gap : 0);
         const colW = (listW - (listCols - 1) * gap) / listCols;
         const chars = Math.max(12, colW / (8.2 * typo.list.size / 100));
-        const linesPerItem = Math.max(1, Math.ceil(40 / chars));
-        listH = Math.round(40 * typo.list.size / 100
+        const linesPerItem = Math.max(1, Math.ceil(52 / chars));
+        /* Match drawList exactly: heading offset, wrapped lines,
+         * and entry spacing at full readable type size. */
+        const listLineH = 16 * typo.list.size / 100
+            * typo.list.lineHeight / 100;
+        listH = Math.round(48 * typo.list.size / 100
             + Math.ceil(Math.max(1, holidayCount) / listCols)
-            * rowH * linesPerItem + 8);
+            * (linesPerItem * listLineH + listLineH * 0.28) + 8);
     }
     let footerH = state.footerText
         ? Math.round(38 * Math.max(0.8, Math.min(1.9, typo.footer.size / 100))) : 0;
@@ -1296,25 +1299,22 @@ function geometry(state, holidayCount) {
             }
             if (legendH) {
                 legendH = Math.round(Math.min(legendH,
-                    Math.max(Math.min(28, contentH * 0.08),
+                    Math.max(Math.min(36, contentH * 0.08),
                         legendH * share)));
             }
             if (footerH) {
                 footerH = Math.round(Math.min(footerH,
-                    Math.max(Math.min(30, contentH * 0.08),
+                    Math.max(Math.min(36, contentH * 0.08),
                         footerH * share)));
             }
             const remaining = Math.max(36,
                 contentH - headerH - legendH - footerH);
             const monthsShare = monthsH / Math.max(1, monthsH + listH);
-            /* The list keeps a readable floor; the month cells
+            /* Holiday list text stays at full readable size:
+             * it gets its natural height and the month cells
              * give up the space, they have far more of it. */
-            const listFloor = Math.min(naturalListH,
-                Math.max(72, remaining * 0.12));
             const listAlloc = listH
-                ? Math.min(remaining * 0.42,
-                    Math.max(listFloor,
-                        remaining * (1 - monthsShare))) : 0;
+                ? Math.min(naturalListH, remaining * 0.5) : 0;
             const monthsAlloc = remaining - listAlloc;
             if (listH) listH = Math.round(listAlloc);
             const blockAlloc = Math.max(12,

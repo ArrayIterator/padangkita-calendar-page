@@ -74,6 +74,10 @@ assert.ok(header.h > noHeader.h);
     const overlaps = (a, b) => a.x < b.x + b.w - 0.5
         && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5
         && b.y < a.y + a.h - 0.5;
+    const navyCorporate = templates.filter((template) =>
+        /navy|corporate|company|classic|master|spiral|contact/
+            .test(template.id));
+    assert.ok(navyCorporate.length >= 12, 'navy corporate templates');
     templates.forEach((template) => {
         [false, true].forEach((adversarial) => {
             const base = { year: 2026, startMonth: 1, months: 12,
@@ -140,8 +144,15 @@ assert.ok(header.h > noHeader.h);
             assert.ok(dayFont * 1.15 <= g.cellH - 2, tag + ' day font');
             if (state.showList) {
                 assert.ok(g.listH >= 48, tag + ' list height ' + g.listH);
+                /* Full readable list type, never tiny: the list
+                 * keeps its natural height on every template,
+                 * Navy and Corporate included. */
+                assert.ok(g.listScale >= 0.98,
+                    tag + ' list scale ' + g.listScale);
+                assert.ok(16 * g.listScale * 1.08 >= 16,
+                    tag + ' list font readable');
             }
-            assert.ok(g.legendH >= 20, tag + ' legend height');
+            assert.ok(g.legendH >= 36, tag + ' legend height');
         });
     });
 }
