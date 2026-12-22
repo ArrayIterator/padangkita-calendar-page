@@ -422,7 +422,7 @@ foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting
 check('render H1 page title', str_contains($html, '<h1 class="pkcal-tool__title">Kalender</h1>'));
 check('render has no monthly holiday section', !str_contains($html, '25 Desember 2026')
     && !str_contains($html, 'Public holidays this month'));
-check('render landmarks', str_contains($html, '<aside') && str_contains($html, '<section class="pkcal-app"'));
+check('render landmarks', str_contains($html, '<aside') && str_contains($html, '<section class="pkcal-app is-canvas-loading"'));
 check('render all 8 layouts offered', substr_count($html, 'pkcal-dropdown__option') >= 8
     && str_contains($html, 'data-value="twelve-poster"')
     && str_contains($html, 'data-value="descending"'));
@@ -911,6 +911,21 @@ check('preloader editor only, lazy editor load, preview pager',
     && !str_contains($canvasJs, 'restoreDesign().then(detectCountry)')
     && str_contains($html, 'data-pkcal-preview-pager')
     && str_contains($canvasJs, 'renderPreviewPager'));
+
+check('canvas skeleton server printed, removed after first paint',
+    str_contains($html, 'class="pkcal-app is-canvas-loading"')
+    && str_contains($html, 'aria-busy="true"')
+    && str_contains($html, 'data-pkcal-canvas-skeleton role="status">')
+    && !str_contains($html, 'data-pkcal-canvas-skeleton role="status" hidden')
+    && substr_count($html, 'pkcal-canvas-skeleton__month') === 12
+    && substr_count($html, 'Preparing your calendar...') === 2
+    && str_contains($canvasJs, 'function clearCanvasSkeleton()')
+    && str_contains($canvasJs, "app.classList.remove('is-canvas-loading')")
+    && str_contains($canvasJs, 'skeleton.remove()')
+    && str_contains($css, '.pkcal-canvas-skeleton { position: absolute;')
+    && str_contains($css, '.pkcal-canvas-skeleton.is-done { opacity: 0; }')
+    && str_contains($css,
+        '.pkcal-app.is-canvas-loading .pkcal-preview-actions,'));
 
 check('landing country and language custom dropdowns',
     substr_count($html, 'data-pkcal-setting="country"') >= 2

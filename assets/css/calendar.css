@@ -1850,3 +1850,65 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-font-upload__toggle svg { flex: none; }
 .pkcal-font-upload__toggle.is-open svg { transform: rotate(180deg); }
 .pkcal-font-upload__body .pkcal-font-dropzone { margin-top: 10px; }
+
+/* Canvas loading skeleton: server-printed sheet placeholder over
+ * the canvas area only, until the first rendered frame replaces
+ * it. Flat, square sheet like the design itself, bars radius 4px,
+ * status chip radius 6px, no shadow anywhere. */
+.pkcal-canvas-skeleton { position: absolute; inset: 0; z-index: 36;
+    display: grid; place-items: start center; pointer-events: none;
+    transition: opacity 180ms ease; }
+.pkcal-canvas-skeleton[hidden] { display: none; }
+.pkcal-canvas-skeleton.is-done { opacity: 0; }
+.pkcal-canvas-skeleton__sheet { position: relative; box-sizing: border-box;
+    width: min(100%, calc(min(72vh, 760px) * 1.368));
+    aspect-ratio: 1600 / 1170; display: flex; flex-direction: column;
+    gap: clamp(10px, 2vh, 18px); padding: clamp(16px, 4%, 44px);
+    background: #ffffff; border: 1px solid #d7e0ec; border-radius: 0;
+    overflow: hidden; }
+.pkcal-canvas-skeleton__title,
+.pkcal-canvas-skeleton__subtitle { display: block; border-radius: 4px;
+    animation: pkcal-skeleton-pulse 1400ms ease-in-out infinite alternate; }
+.pkcal-canvas-skeleton__title { width: 42%;
+    height: clamp(18px, 3.4vw, 36px); background: #d7e0ec; }
+.pkcal-canvas-skeleton__subtitle { width: 26%;
+    height: clamp(10px, 1.6vw, 16px); background: #e6ebf3; }
+.pkcal-canvas-skeleton__grid { flex: 1; min-height: 0; display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: clamp(10px, 2vw, 24px);
+    animation: pkcal-skeleton-pulse 1400ms ease-in-out infinite alternate; }
+.pkcal-canvas-skeleton__month { border-radius: 4px;
+    background-image: linear-gradient(#c9d4e4, #c9d4e4),
+        repeating-linear-gradient(to bottom,
+            #e6ebf3 0, #e6ebf3 6px, transparent 6px, transparent 15px);
+    background-size: 55% 11px, 100% calc(100% - 24px);
+    background-position: 0 0, 0 24px; background-repeat: no-repeat; }
+.pkcal-canvas-skeleton__chip { position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%); display: inline-flex;
+    align-items: center; gap: 10px; padding: 10px 16px;
+    border-radius: 6px; background: #052962; color: #ffffff;
+    font-size: 14px; font-weight: 700; white-space: nowrap; }
+@keyframes pkcal-skeleton-pulse {
+    from { opacity: 0.55; } to { opacity: 1; } }
+/* Editor stage: sheet centered clear of the rail, on the dark
+ * stage, still only sheet-sized. */
+.pkcal-app.is-editor-open .pkcal-canvas-skeleton {
+    place-items: center; padding-left: 72px; box-sizing: border-box; }
+.pkcal-app.is-editor-open .pkcal-canvas-skeleton__sheet {
+    width: min(880px, calc(100% - 48px),
+        calc((100vh - 220px) * 1.368)); }
+/* Hover actions wait for the first frame: no floating icons over
+ * a blank or skeleton sheet. */
+.pkcal-app.is-canvas-loading .pkcal-preview-actions,
+.pkcal-app.is-canvas-loading .pkcal-fullscreen-btn {
+    opacity: 0 !important; pointer-events: none !important; }
+.pkcal-app.is-canvas-loading .pkcal-canvas-box { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+    .pkcal-canvas-skeleton { transition: none; }
+    .pkcal-canvas-skeleton__title,
+    .pkcal-canvas-skeleton__subtitle,
+    .pkcal-canvas-skeleton__grid,
+    .pkcal-canvas-skeleton__chip .pkcal-btn__spinner {
+        animation: none; }
+}

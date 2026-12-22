@@ -1726,6 +1726,7 @@ function setupTool(root) {
     let recentUploads = [];
     let drawingPageThumbs = false;
     let editorReady = null;
+    let canvasPainted = false;
     let landingDirty = false;
     let urlState = { template: null, editor: false, popup: null };
     let applyingUrl = false;
@@ -1854,6 +1855,31 @@ function setupTool(root) {
         renderPreviewPager();
         syncYearControl();
         scheduleSave();
+        clearCanvasSkeleton();
+    }
+
+    /*
+     * The server prints a skeleton over the sheet area so the
+     * landing preview is never a blank canvas while this script
+     * loads. Drop it only once a rendered frame has painted, in
+     * whichever mode that first frame lands.
+     */
+    function clearCanvasSkeleton() {
+        if (canvasPainted) return;
+        canvasPainted = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            const app = root.querySelector('[data-pkcal-app]');
+            if (app) {
+                app.classList.remove('is-canvas-loading');
+                app.removeAttribute('aria-busy');
+            }
+            const skeleton = root.querySelector(
+                '[data-pkcal-canvas-skeleton]');
+            if (skeleton) {
+                skeleton.classList.add('is-done');
+                setTimeout(() => skeleton.remove(), 220);
+            }
+        }));
     }
 
     function applyView() {

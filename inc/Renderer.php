@@ -799,6 +799,32 @@ final class Renderer
         ];
     }
 
+    /*
+     * In-canvas placeholder printed by the server, so the landing
+     * preview (and the editor stage, when it opens before the first
+     * paint) shows a calendar-shaped skeleton instead of a blank
+     * sheet while the canvas script loads and draws. It covers only
+     * the sheet area, never the whole screen; the editor preloader
+     * stays the only full-screen loader. calendar-canvas.js removes
+     * it after the first rendered frame.
+     */
+    private static function canvasSkeletonHtml(): string
+    {
+        $months = str_repeat(
+            '<span class="pkcal-canvas-skeleton__month"></span>', 12);
+        return '<div class="pkcal-canvas-skeleton"'
+            . ' data-pkcal-canvas-skeleton role="status">'
+            . '<div class="pkcal-canvas-skeleton__sheet">'
+            . '<span class="pkcal-canvas-skeleton__title" aria-hidden="true"></span>'
+            . '<span class="pkcal-canvas-skeleton__subtitle" aria-hidden="true"></span>'
+            . '<div class="pkcal-canvas-skeleton__grid" aria-hidden="true">'
+            . $months . '</div>'
+            . '<span class="pkcal-canvas-skeleton__chip">'
+            . '<span class="pkcal-btn__spinner" aria-hidden="true"></span>'
+            . esc_html__('Preparing your calendar...', 'padangkita-calendar-page')
+            . '</span></div></div>';
+    }
+
     public static function render(string $pageTitle = '', string $articleHtml = ''): string
     {
         $defaults = self::defaults($pageTitle);
@@ -813,7 +839,8 @@ final class Renderer
             . esc_html($title) . '</h1>'
             . '<p class="pkcal-tool__subtitle">' . esc_html($defaults['subtitle']) . '</p></div>';
         $html .= '<div class="pkcal-landing"><div class="pkcal-main pkcal-preview-card">';
-        $html .= '<section class="pkcal-app" data-pkcal-app aria-label="'
+        $html .= '<section class="pkcal-app is-canvas-loading" data-pkcal-app'
+            . ' aria-busy="true" aria-label="'
             . esc_attr__('Calendar preview and export', 'padangkita-calendar-page') . '">';
         $html .= self::topbarHtml($title);
         $html .= self::railHtml();
@@ -834,6 +861,7 @@ final class Renderer
             . ' aria-label="' . esc_attr__('Edit text', 'padangkita-calendar-page')
             . '"></textarea>'
             . '</div></div>'
+            . self::canvasSkeletonHtml()
             . self::drawerHtml()
             . self::panelHtml($defaults)
             . self::exportPanelHtml()
