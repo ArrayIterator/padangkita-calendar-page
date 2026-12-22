@@ -827,16 +827,20 @@ final class Renderer
             . '</button>'
             . '<div class="pkcal-preview-actions">'
             . '<button type="button" class="pkcal-preview-actions__btn"'
-            . ' data-pkcal-fullscreen-center>'
-            . self::icon('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 18)
-            . '<span>' . esc_html__('Full Screen', 'padangkita-calendar-page')
-            . '</span></button>'
+            . ' data-pkcal-fullscreen-center aria-label="'
+            . esc_attr__('Full Screen', 'padangkita-calendar-page')
+            . '" title="' . esc_attr__('Full Screen', 'padangkita-calendar-page')
+            . '">'
+            . self::icon('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 22)
+            . '</button>'
             . '<button type="button" class="pkcal-preview-actions__btn"'
-            . ' data-pkcal-fullpage>'
+            . ' data-pkcal-fullpage aria-label="'
+            . esc_attr__('Full Page', 'padangkita-calendar-page')
+            . '" title="' . esc_attr__('Full Page', 'padangkita-calendar-page')
+            . '">'
             . self::icon('<rect x="5" y="3" width="14" height="18"/>'
-                . '<path d="M9 8h6M9 12h6M9 16h4"/>', 18)
-            . '<span>' . esc_html__('Full Page', 'padangkita-calendar-page')
-            . '</span></button></div>'
+                . '<path d="M9 8h6M9 12h6M9 16h4"/>', 22)
+            . '</button></div>'
             . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
             . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'
             . '<div class="pkcal-preloader" data-pkcal-preloader role="status" hidden>'

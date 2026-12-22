@@ -441,12 +441,11 @@ check('flat buttons, no translate or scale theatrics',
     && !str_contains($css, 'pkcal-menu-in')
     && !str_contains($css, 'transition: all')
     && !str_contains($css, 'transition: transform'));
-check('no heavy or glow shadows',
+check('flat design has no drop shadows',
     preg_match_all('/box-shadow: ([^;]+);/', $css, $shadowMatches) > 0
+    && !str_contains($css, 'drop-shadow')
     && array_filter($shadowMatches[1], static function ($shadow) {
-        return $shadow !== 'none'
-            && $shadow !== '0 1px 3px rgba(3, 29, 70, 0.12)'
-            && !preg_match('/^0 0 0 \d+px rgba\(/', $shadow);
+        return $shadow !== 'none';
     }) === []);
 check('selection label chip styled', str_contains($css, '.pkcal-element__label')
     && str_contains($canvasJs, 'pkcal-element__label'));
@@ -994,8 +993,12 @@ check('joint leave marker distinct from national holiday',
 check('center hover actions and full page gallery pagination',
     str_contains($html, 'data-pkcal-fullscreen-center')
     && str_contains($html, 'data-pkcal-fullpage')
-    && str_contains($html, 'Full Screen')
-    && str_contains($html, 'Full Page')
+    && str_contains($html, 'aria-label="Full Screen"')
+    && str_contains($html, 'aria-label="Full Page"')
+    && !str_contains($html, '<span>Full Screen</span>')
+    && !str_contains($html, '<span>Full Page</span>')
+    && str_contains($css, '.pkcal-preview-actions__btn { display: inline-flex;')
+    && str_contains($css, 'width: 48px; height: 48px; padding: 0;')
     && str_contains($html, 'data-pkcal-preview-thumbs')
     && str_contains($css, '.pkcal-app:hover .pkcal-preview-actions')
     && str_contains($css, '.pkcal-preview-thumb.is-active')
