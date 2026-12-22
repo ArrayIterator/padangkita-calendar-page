@@ -725,9 +725,10 @@ check('font helper translated once, not concatenated',
     substr_count($po, 'Pilih font, atau ketik nama font Google Fonts lalu tekan Enter.') === 1
     && !str_contains($po, 'ambil langsung.Pilih font'));
 
-check('no header group in settings, header edited on canvas',
+check('no header group in settings, header edited on canvas or gear popover',
     !str_contains($html, 'data-pkcal-group="header"')
-    && !str_contains($html, 'data-pkcal-setting="headerTitle"')
+    && substr_count($html, 'data-pkcal-setting="headerTitle"') === 1
+    && str_contains($html, 'data-pkcal-text-popover')
     && !str_contains($html, 'data-pkcal-setting="showHeader"')
     && !str_contains($html, 'data-pkcal-file="headerImage"')
     && ($defaults['showHeader'] ?? false) === true
@@ -898,6 +899,66 @@ check('landing preview read-only, year changeable',
     && str_contains($canvasJs, 'function editorIsOpen()')
     && str_contains($canvasJs, 'function setYear(year)')
     && str_contains($canvasJs, "overlay.innerHTML = '';"));
+
+check('full page preview hover button, esc, pager, read-only',
+    str_contains($html, 'data-pkcal-fullscreen')
+    && str_contains($html, 'Full page preview')
+    && str_contains($css, '.pkcal-app:hover .pkcal-fullscreen-btn')
+    && str_contains($css, '.pkcal-app:focus-within .pkcal-fullscreen-btn')
+    && str_contains($css, '.pkcal-main.is-fullscreen-preview .pkcal-preview-pager')
+    && str_contains($canvasJs, 'requestFullscreen')
+    && str_contains($canvasJs, 'fullscreenchange')
+    && str_contains($canvasJs, "event.key === 'Escape' && app && app.classList.contains('is-preview')")
+    && str_contains($canvasJs, 'renderPreviewPager();')
+    && str_contains($css, '.pkcal-app.is-preview .pkcal-overlay'));
+check('holiday label on date off by default, marker and list remain',
+    ($defaults['showHolidayLabel'] ?? null) === false
+    && ($defaults['showLegend'] ?? null) === true
+    && str_contains($canvasJs, 'holiday && state.showHolidayLabel')
+    && str_contains($canvasJs, "state.holidayStyle === 'dot'")
+    && str_contains($canvasJs, 'function drawList')
+    && str_contains($canvasJs, 'normalizeOptionDefaults'));
+check('sidebar option toggles landing and editor',
+    substr_count($html, 'data-pkcal-setting="showHolidayLabel"') === 2
+    && substr_count($html, 'data-pkcal-setting="showList"') === 2
+    && substr_count($html, 'data-pkcal-setting="showLegend"') === 2
+    && substr_count($html, 'data-pkcal-setting="showHijri"') === 2
+    && substr_count($html, 'data-pkcal-setting="showWeton"') === 2
+    && str_contains($html, 'Holiday label on date')
+    && str_contains($html, 'Show legend')
+    && str_contains($html, 'Show Hijri month')
+    && str_contains($html, 'Show weton')
+    && str_contains($canvasJs, 'pageOptionKeys'));
+check('sidebar compact collapsible, not full height',
+    str_contains($html, 'data-pkcal-side-toggle="options"')
+    && str_contains($html, 'data-pkcal-side-toggle="templates"')
+    && str_contains($html, 'data-pkcal-side-body="templates" hidden')
+    && str_contains($css, '.pkcal-action-panel { position: static; max-height: none;')
+    && str_contains($canvasJs, 'function bindSidebar()'));
+check('landing buttons compact, gear text popover',
+    str_contains($css, '.pkcal-action { min-height: 42px;')
+    && str_contains($html, 'pkcal-action-row')
+    && str_contains($html, 'data-pkcal-text-gear')
+    && substr_count($html, 'data-pkcal-setting="subtitle"') === 1
+    && substr_count($html, 'data-pkcal-setting="footerText"') === 1
+    && str_contains($css, '.pkcal-text-popover { top: 46px; }'));
+check('button contrast and year control narrow width',
+    str_contains($css, '.pkcal-action-panel .pkcal-btn { background: #fff; color: #052962;')
+    && str_contains($css, '.pkcal-action-panel .pkcal-open-editor { background: #052962; color: #fff;')
+    && str_contains($css, '.pkcal-year-control { flex-wrap: nowrap;')
+    && str_contains($css, '@media (max-width: 380px)'));
+check('landing sidebar hidden in editor and fullscreen preview',
+    str_contains($css, '.pkcal-landing:has(.pkcal-app.is-editor-open) .pkcal-action-panel')
+    && str_contains($css, '.pkcal-landing:has(.pkcal-app.is-preview) .pkcal-action-panel'));
+$legend = Renderer::legendLabels();
+check('legend localized by language and country, joint Indonesia only',
+    $legend['id']['id'] === 'Hari libur nasional'
+    && $legend['id']['joint'] === 'Cuti bersama'
+    && $legend['en']['us'] === 'Federal holiday'
+    && $legend['en']['gb'] === 'Bank holiday'
+    && str_contains($canvasJs, 'function legendEntries')
+    && str_contains($canvasJs, "country === 'id'")
+    && !str_contains($canvasJs, 'config.labels.today'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

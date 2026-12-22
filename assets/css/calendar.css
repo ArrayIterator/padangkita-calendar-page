@@ -1402,3 +1402,153 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     .pkcal-action-panel { max-height: none; overflow: visible; }
     .pkcal-action-panel .pkcal-gallery__grid { max-height: 380px; }
 }
+
+/* Compact landing sidebar: collapsible sections, smaller buttons,
+ * gear text popover. The sidebar sizes to its content, never to
+ * the full viewport height. */
+.pkcal-action-panel { position: static; max-height: none;
+    overflow: visible; gap: 10px; }
+.pkcal-side-section { position: relative; border: 1px solid #d7e0ec;
+    border-radius: 14px; background: #fff; }
+.pkcal-side-section__head { display: flex; align-items: center; }
+.pkcal-side-section__toggle { flex: 1; min-width: 0; display: flex;
+    align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border: none; background: none; font: inherit;
+    font-size: 15px; font-weight: 800; color: #052962; text-align: left;
+    cursor: pointer; border-radius: 14px; }
+.pkcal-side-section__toggle:focus-visible,
+.pkcal-side-gear:focus-visible, .pkcal-fullscreen-btn:focus-visible {
+    outline: none; box-shadow: 0 0 0 3px rgba(244,185,66,0.45); }
+.pkcal-side-section__chev { width: 8px; height: 8px; flex: none;
+    border-right: 2px solid #8aa0ba; border-bottom: 2px solid #8aa0ba;
+    transform: rotate(-45deg); }
+.pkcal-side-section__toggle[aria-expanded="true"] .pkcal-side-section__chev {
+    transform: rotate(45deg); }
+.pkcal-side-gear { flex: none; display: inline-flex; align-items: center;
+    justify-content: center; width: 34px; height: 34px; margin-right: 6px;
+    padding: 0; border: none; border-radius: 10px; background: transparent;
+    color: #43506a; cursor: pointer; }
+.pkcal-side-gear:hover, .pkcal-side-gear[aria-expanded="true"] {
+    background: #eef3fa; color: #052962; }
+.pkcal-side-section__body { display: grid; gap: 10px; padding: 2px 12px 12px; }
+.pkcal-side-section__body[hidden] { display: none; }
+.pkcal-side-section .pkcal-landing-options {
+    grid-template-columns: 1fr 1fr; gap: 8px; }
+.pkcal-side-toggles { display: grid; gap: 6px; }
+.pkcal-side-toggles .pkcal-field--check { padding: 6px 10px;
+    border-radius: 10px; }
+.pkcal-side-toggles .pkcal-field--check > span { font-size: 13px; }
+.pkcal-action-panel .pkcal-gallery { margin-top: 0; }
+.pkcal-action-panel .pkcal-gallery__grid { max-height: 320px; }
+.pkcal-text-popover { position: absolute; top: calc(100% + 8px); right: 0;
+    z-index: 60; width: min(320px, calc(100vw - 28px));
+    display: grid; gap: 10px; padding: 14px; box-sizing: border-box;
+    border: 1px solid #d7e0ec; border-radius: 14px; background: #fff;
+    box-shadow: 0 1px 3px rgba(3, 29, 70, 0.12); }
+.pkcal-text-popover[hidden] { display: none; }
+.pkcal-text-popover h3 { margin: 0; font-size: 15px; color: #052962; }
+.pkcal-text-popover .pkcal-field input[type="text"] { min-height: 40px; }
+
+/* Smaller landing buttons. */
+.pkcal-action { min-height: 42px; padding: 8px 14px; font-size: 14px;
+    border-radius: 10px; }
+.pkcal-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pkcal-action-row .pkcal-action { width: auto; min-width: 0; }
+.pkcal-open-editor { min-height: 42px; padding: 8px 14px; font-size: 14px; }
+.pkcal-action span { display: inline; margin-left: 6px; font-size: 12px; }
+.pkcal-year-control__btn { width: 36px; height: 36px; font-size: 20px; }
+.pkcal-year-control__value { font-size: 17px; min-width: 48px; }
+.pkcal-preview-pager { margin-top: 10px; gap: 10px; }
+.pkcal-preview-pager .pkcal-btn { min-height: 36px; padding: 6px 14px;
+    font-size: 13px; }
+.pkcal-gallery__more { min-height: 38px; }
+
+/* Editor settings panel floats at content height, not full height. */
+.pkcal-panel { top: 64px; left: 80px; bottom: auto;
+    max-height: calc(100dvh - 80px); border-radius: 16px;
+    border: 1px solid #33343c; }
+.pkcal-export { left: auto; right: 12px; }
+@media (max-width: 760px) {
+    .pkcal-panel { left: 66px; }
+    .pkcal-export { left: auto; right: 8px; }
+}
+
+/* Full page preview: hover/focus button on landing and editor,
+ * read-only sheet with the pager inside. */
+.pkcal-fullscreen-btn { position: absolute; top: 12px; right: 12px;
+    z-index: 37; display: inline-flex; align-items: center;
+    justify-content: center; width: 40px; height: 40px; padding: 0;
+    border: 1px solid rgba(5,41,98,0.16); border-radius: 10px;
+    background: rgba(255,255,255,0.94); color: #052962; cursor: pointer;
+    opacity: 0; pointer-events: none;
+    transition: opacity 150ms ease, background-color 150ms ease; }
+.pkcal-fullscreen-btn:hover { background: #eef3fa; }
+.pkcal-app:hover .pkcal-fullscreen-btn,
+.pkcal-app:focus-within .pkcal-fullscreen-btn,
+.pkcal-fullscreen-btn:focus-visible { opacity: 1; pointer-events: auto; }
+.pkcal-app.is-editor-open .pkcal-fullscreen-btn { top: 76px; right: 14px;
+    border-color: #3a3b44; background: rgba(38,39,46,0.94); color: #eceef4; }
+.pkcal-app.is-editor-open .pkcal-fullscreen-btn:hover { background: #3a3b44; }
+.pkcal-app.is-preview .pkcal-fullscreen-btn,
+.pkcal-app.is-preview .pkcal-pages,
+.pkcal-app.is-preview .pkcal-export,
+.pkcal-app.is-preview .pkcal-topbar-expand { display: none !important; }
+@media (hover: none) {
+    .pkcal-fullscreen-btn { opacity: 1; pointer-events: auto; }
+}
+.pkcal-main.is-fullscreen-preview { position: fixed; inset: 0;
+    z-index: 9997; background: #17181c; }
+.pkcal-main.is-fullscreen-preview .pkcal-app { background: #17181c; }
+.pkcal-main.is-fullscreen-preview .pkcal-viewport { background: #17181c; }
+.pkcal-main.is-fullscreen-preview .pkcal-viewport::before { content: none; }
+.pkcal-main.is-fullscreen-preview .pkcal-preview-pager {
+    position: fixed; left: 50%; bottom: 16px; z-index: 10001;
+    transform: translateX(-50%); margin: 0; padding: 6px 8px;
+    border-radius: 999px; background: rgba(38,39,46,0.94); color: #eceef4; }
+.pkcal-main.is-fullscreen-preview .pkcal-preview-pager[hidden] {
+    display: none; }
+.pkcal-main.is-fullscreen-preview .pkcal-preview-pager .pkcal-btn {
+    border-color: transparent; background: transparent; color: #eceef4; }
+.pkcal-main.is-fullscreen-preview .pkcal-preview-pager .pkcal-btn:hover {
+    background: #3a3b44; }
+.pkcal-main.is-fullscreen-preview .pkcal-preview-pager .pkcal-btn:disabled {
+    background: transparent; color: #6b7280; }
+
+/* Contrast and narrow-width hardening: explicit button colors so
+ * no theme or cascade order can wash the text out, and the year
+ * control always fits the sidebar. */
+.pkcal-action-panel .pkcal-btn { background: #fff; color: #052962;
+    border: 1px solid #052962; }
+.pkcal-action-panel .pkcal-btn:hover { background: #eef3fa; color: #052962; }
+.pkcal-action-panel .pkcal-action--primary,
+.pkcal-action-panel .pkcal-open-editor { background: #052962; color: #fff;
+    border-color: #052962; }
+.pkcal-action-panel .pkcal-action--primary:hover,
+.pkcal-action-panel .pkcal-open-editor:hover { background: #0a3a7d;
+    color: #fff; }
+.pkcal-action-panel .pkcal-btn:disabled { background: #d9e1ec;
+    color: #33445e; border-color: #c3cedd; }
+.pkcal-side-section .pkcal-landing-options .pkcal-field {
+    grid-column: auto; min-width: 0; }
+.pkcal-side-section .pkcal-dropdown__trigger { min-height: 40px;
+    padding: 8px 10px; font-size: 13px; }
+.pkcal-year-control { flex-wrap: nowrap; min-width: 0; }
+.pkcal-year-control__label { flex: 1; min-width: 0; }
+.pkcal-year-control__btn, .pkcal-year-control__value { flex: none; }
+.pkcal-action-row .pkcal-action { height: 100%; }
+@media (max-width: 380px) {
+    .pkcal-side-section .pkcal-landing-options {
+        grid-template-columns: minmax(0, 1fr); }
+    .pkcal-action-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Editor and full page preview own the screen: the landing
+ * sidebar is hidden completely, and the preview sheet is as tall
+ * as the viewport, not the landing card height. */
+.pkcal-landing:has(.pkcal-app.is-editor-open) .pkcal-action-panel,
+.pkcal-landing:has(.pkcal-app.is-preview) .pkcal-action-panel {
+    display: none; }
+.pkcal-landing:has(.pkcal-app.is-editor-open) .pkcal-main,
+.pkcal-landing:has(.pkcal-app.is-preview) .pkcal-main { z-index: 9999; }
+.pkcal-app.is-preview { height: auto; min-height: 0; }
+.pkcal-text-popover { top: 46px; }

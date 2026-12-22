@@ -32,7 +32,17 @@ keyboard shortcuts. Typography controls live in the Settings side
 panel. The topbar collapses to a floating handle and remembers its
 state. Zoom with the slider, Ctrl+wheel, or pinch; drag empty stage for marquee selection;
 pan with Space, middle button, or plain wheel. Preview hides all chrome for a clean
-full-screen calendar (Esc exits). A branded preloader covers the
+full-screen calendar (Esc exits). Hovering or focusing the landing
+or editor preview shows a full page button opening the same
+read-only preview with the page pager inside. The landing sidebar
+is compact collapsible sections (Options, Templates) with small
+download buttons, option toggles (holiday label on date, off by
+default so dates carry only a marker; holiday list; legend;
+Hijri month; weton), and a gear popover editing title, subtitle,
+and footer text. The legend follows the picked language and
+country, joint leave appears only for Indonesia, and today has no
+legend row. The landing sidebar hides completely while the editor
+or full page preview is open. A branded preloader covers the
 stage until the saved design, holidays, and fonts are ready. Live
 canvas redraw on every change:
 

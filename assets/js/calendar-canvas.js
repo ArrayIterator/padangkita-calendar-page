@@ -171,6 +171,33 @@ function typoSize(base, typo) {
     return Math.max(6, base * typo.size / 100);
 }
 
+function normalizeOptionDefaults(state) {
+    if (!state) return state;
+    if (state.showHolidayLabel === undefined) state.showHolidayLabel = false;
+    if (state.showLegend === undefined) state.showLegend = true;
+    (state.pages || []).forEach((page) => {
+        if (page.state) normalizeOptionDefaults(page.state);
+    });
+    return state;
+}
+
+/*
+ * Legend entries for the picked language and country. Joint leave
+ * is an Indonesian pack entry only; today is marked on the date
+ * itself and never gets a legend row.
+ */
+function legendEntries(legend, language, country, colors, fallback) {
+    const words = (legend && (legend[language] || legend.en)) || {};
+    const national = words[country] || (fallback && fallback.national)
+        || 'National holiday';
+    const entries = [[colors.holiday, national]];
+    if (country === 'id') {
+        entries.push([colors.joint, words.joint
+            || (fallback && fallback.joint_leave) || 'Joint leave']);
+    }
+    return entries;
+}
+
 function holidayDisplayName(holiday, jointLabel) {
     if (!holiday) return '';
     return holiday.type === 'joint_leave'
@@ -282,7 +309,7 @@ function applyTemplate(state, preset, monthCounts, years, defaults) {
             state.subtitle = defaults.subtitle || '';
         }
     }
-    return clampToYears(state, years);
+    return clampToYears(normalizeOptionDefaults(state), years);
 }
 
 /*
@@ -1227,7 +1254,8 @@ function geometry(state, holidayCount) {
             + Math.max(0, typo.subtitle.size - 100) * 0.35;
         headerH = Math.round(baseHeader + titleExtra);
     }
-    let legendH = state.showHolidays && state.country !== 'none'
+    let legendH = state.showHolidays && state.showLegend !== false
+        && state.country !== 'none'
         ? Math.round(36 * Math.max(0.8, Math.min(1.8, typo.list.size / 100))) : 0;
     const listCols = designW >= 1200 ? 3 : 2;
     let listH = 0;
@@ -1338,7 +1366,8 @@ function loadPageState(state, index) {
 const STYLE_KEYS = ['font', 'colors', 'typography', 'bgMode', 'bgColor',
     'bgPattern', 'bgPatternColor', 'designStyle', 'accentStyle',
     'gridStyle', 'markerStyle', 'headerColor', 'titleColor',
-    'subtitleColor', 'titleAlign', 'size', 'showHijri', 'showWeton'];
+    'subtitleColor', 'titleAlign', 'size', 'showHijri', 'showWeton',
+    'showHolidayLabel', 'showList', 'showLegend'];
 function applyStyleToPages(state) {
     syncActivePage(state);
     const style = {};
@@ -1373,7 +1402,8 @@ if (typeof module !== 'undefined' && module.exports) {
         normalizeHex, hexToHsl, hslToHex, dropdownNextIndex,
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
-        holidayDisplayName, holidayCellLayout,
+        holidayDisplayName, holidayCellLayout, normalizeOptionDefaults,
+        legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
         syncActivePage, loadPageState, applyStyleToPages };
 }
@@ -1609,7 +1639,13 @@ function setupTool(root) {
                 rightInset += exportPanel.offsetWidth + 12;
             }
         }
-        if (!editorOpen && app) {
+        if (preview && app) {
+            app.style.height = '';
+            const pager = root.querySelector('[data-pkcal-preview-pager]');
+            const pagerInset = pager && !pager.hidden ? 84 : 16;
+            view = fitView(viewport.clientWidth, viewport.clientHeight,
+                design.w, design.h, 16, pagerInset, 16, 16);
+        } else if (!editorOpen && app) {
             /* Landing preview: whole design, no stage frame. */
             const availW = Math.max(1, Math.min(viewport.clientWidth,
                 (root.querySelector('.pkcal-main') || viewport).clientWidth) - 2);
@@ -2414,7 +2450,7 @@ function setupTool(root) {
                     numSize * 0.72, 0, Math.PI * 2);
                 ctx.stroke();
             }
-            if (holiday && cellLayout.maxLines > 0) {
+            if (holiday && state.showHolidayLabel && cellLayout.maxLines > 0) {
                 ctx.font = font(holidayTypo.bold ? '700' : '500', labelSize);
                 ctx.letterSpacing = holidayTypo.letterSpacing + 'px';
                 ctx.fillStyle = dayColor(isoWeekday, holiday);
@@ -2434,11 +2470,8 @@ function setupTool(root) {
 
     function drawLegend(ctx, x, y, height) {
         const c = state.colors;
-        const entries = [
-            [c.holiday, config.labels.national],
-            [c.joint, config.labels.joint_leave],
-            [c.accent, config.labels.today]
-        ];
+        const entries = legendEntries(config.legend, state.language,
+            state.country, c, config.labels);
         const typo = typoFor(state, 'list');
         const scale = Math.min(1, Math.max(0.45, (height || 36) / 36));
         const size = typoSize(16 * scale, typo);
@@ -2959,9 +2992,19 @@ function setupTool(root) {
     }
 
     function bindPanel() {
+        const pageOptionKeys = ['showHolidayLabel', 'showList',
+            'showLegend', 'showHijri', 'showWeton', 'headerTitle',
+            'subtitle', 'footerText'];
         function applySetting(key, value, checked) {
             if (checked !== undefined) {
                 state[key] = checked;
+                if (pageOptionKeys.indexOf(key) !== -1) {
+                    landingDirty = true;
+                    syncActivePage(state);
+                    (state.pages || []).forEach((page) => {
+                        if (page.state) page.state[key] = checked;
+                    });
+                }
                 if (checked && (key === 'showHeader' || key === 'showList')) {
                     ['headerImage', 'title', 'subtitle', 'list'].forEach((id) => {
                         const el = elementById(id);
@@ -3003,6 +3046,13 @@ function setupTool(root) {
                 state.dayNames[Number(key.slice(7))] = String(value).trim();
             } else {
                 state[key] = value;
+                if (pageOptionKeys.indexOf(key) !== -1) {
+                    landingDirty = true;
+                    syncActivePage(state);
+                    (state.pages || []).forEach((page) => {
+                        if (page.state) page.state[key] = value;
+                    });
+                }
             }
             if (key === 'sizePreset') {
                 applySizePreset(value);
@@ -3037,6 +3087,7 @@ function setupTool(root) {
                 const key = input.getAttribute('data-pkcal-setting');
                 applySetting(key, input.value,
                     input.type === 'checkbox' ? input.checked : undefined);
+                if (input.type === 'checkbox') syncPanel();
             });
         });
         root.querySelectorAll('[data-pkcal-dropdown]').forEach((dropdown) => {
@@ -4712,7 +4763,8 @@ function setupTool(root) {
         restoring = true;
         return store.get('current').then((saved) => {
             if (!saved || !saved.state || !Array.isArray(saved.state.elements)) return null;
-            state = { ...freshState(), ...saved.state };
+            state = normalizeOptionDefaults(
+                { ...freshState(), ...saved.state });
             ensurePages(state);
             const coreOnly = (state.elements || []).every((el) =>
                 ['background','headerImage','title','subtitle','calendar','list','footer'].includes(el.id));
@@ -5561,19 +5613,66 @@ function setupTool(root) {
             if (target > 0) zoomBy(target / view.scale);
         });
 
+        let previewReturnFocus = null;
+        let previewNative = false;
         function setPreview(on) {
             if (!app) return;
+            const was = app.classList.contains('is-preview');
+            if (on === was) return;
+            const main = root.querySelector('.pkcal-main');
             app.classList.toggle('is-preview', on);
+            if (main) main.classList.toggle('is-fullscreen-preview', on);
             const exit = root.querySelector('[data-pkcal-preview-exit]');
             if (exit) exit.hidden = !on;
+            const fullBtn = root.querySelector('[data-pkcal-fullscreen]');
+            if (fullBtn) {
+                fullBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            }
             selectedIds = []; selectedId = null;
             renderOverlay();
+            renderPreviewPager();
+            lockScroll(on);
+            if (on) {
+                previewReturnFocus = document.activeElement;
+                if (main && main.requestFullscreen
+                    && !document.fullscreenElement) {
+                    const request = main.requestFullscreen();
+                    if (request && request.catch) request.catch(() => {});
+                }
+                if (exit) exit.focus({ preventScroll: true });
+            } else {
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    const exitRequest = document.exitFullscreen();
+                    if (exitRequest && exitRequest.catch) {
+                        exitRequest.catch(() => {});
+                    }
+                }
+                if (previewReturnFocus && previewReturnFocus.focus) {
+                    previewReturnFocus.focus({ preventScroll: true });
+                }
+                previewReturnFocus = null;
+            }
             requestAnimationFrame(fitStage);
         }
         const preview = root.querySelector('[data-pkcal-preview]');
         const previewExit = root.querySelector('[data-pkcal-preview-exit]');
         if (preview) preview.addEventListener('click', () => setPreview(true));
         if (previewExit) previewExit.addEventListener('click', () => setPreview(false));
+        const fullscreenBtn = root.querySelector('[data-pkcal-fullscreen]');
+        if (fullscreenBtn) {
+            fullscreenBtn.addEventListener('click', () => setPreview(true));
+        }
+        document.addEventListener('fullscreenchange', () => {
+            const main = root.querySelector('.pkcal-main');
+            if (document.fullscreenElement) {
+                previewNative = document.fullscreenElement === main;
+            } else if (previewNative) {
+                /* Esc left native fullscreen: close the preview too. */
+                previewNative = false;
+                setPreview(false);
+            }
+            requestAnimationFrame(fitStage);
+        });
 
         root.querySelectorAll('[data-pkcal-history-open]').forEach((historyOpen) =>
             historyOpen.addEventListener('click', () => {
@@ -6806,6 +6905,50 @@ function setupTool(root) {
                 });
         });
     });
+    function bindSidebar() {
+        root.querySelectorAll('[data-pkcal-side-toggle]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const key = btn.getAttribute('data-pkcal-side-toggle');
+                const body = root.querySelector(
+                    '[data-pkcal-side-body="' + key + '"]');
+                if (!body) return;
+                body.hidden = !body.hidden;
+                btn.setAttribute('aria-expanded',
+                    body.hidden ? 'false' : 'true');
+                if (key === 'templates' && !body.hidden) {
+                    idle(() => drawGallery());
+                }
+            });
+        });
+        const gear = root.querySelector('[data-pkcal-text-gear]');
+        const popover = root.querySelector('[data-pkcal-text-popover]');
+        if (!gear || !popover) return;
+        function setPopover(open, focus) {
+            popover.hidden = !open;
+            gear.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) {
+                const first = popover.querySelector('input');
+                if (first) first.focus({ preventScroll: true });
+            } else if (focus) {
+                gear.focus({ preventScroll: true });
+            }
+        }
+        gear.addEventListener('click', (event) => {
+            event.stopPropagation();
+            setPopover(popover.hidden, false);
+        });
+        popover.addEventListener('click', (event) =>
+            event.stopPropagation());
+        document.addEventListener('click', () => {
+            if (!popover.hidden) setPopover(false, false);
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !popover.hidden) {
+                setPopover(false, true);
+            }
+        });
+    }
+    bindSidebar();
     bindPanel();
     bindTemplates();
     bindFontPicker();

@@ -2,7 +2,8 @@
 
 const assert = require('assert');
 const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geometry, SPECS,
-    pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages } =
+    pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages,
+    normalizeOptionDefaults, legendEntries } =
     require('../assets/js/calendar-canvas.js');
 
 assert.strictEqual(parseTrace('fl=1\nloc=ID\n'), 'id');
@@ -789,3 +790,45 @@ assert.deepStrictEqual(
     [yearSheet.startMonth, yearSheet.months, yearSheet.gridStyle],
     [1, 12, 'none'], 'full 12-month sheet, no grid boxes');
 console.log('NO BOX TEMPLATE TESTS PASSED');
+
+// Sidebar options: label on date off, legend on, saved designs
+// without the keys get the same defaults on every page.
+const optionState = normalizeOptionDefaults({ pages: [
+    { id: 'page-1', state: {} }, { id: 'page-2', state: null }] });
+assert.strictEqual(optionState.showHolidayLabel, false);
+assert.strictEqual(optionState.showLegend, true);
+assert.strictEqual(optionState.pages[0].state.showHolidayLabel, false);
+assert.strictEqual(optionState.pages[0].state.showLegend, true);
+const keptOptions = normalizeOptionDefaults(
+    { showHolidayLabel: true, showLegend: false, pages: [] });
+assert.strictEqual(keptOptions.showHolidayLabel, true);
+assert.strictEqual(keptOptions.showLegend, false);
+const legendOff = geometry({ ...base, layout: 'month', months: 1,
+    showLegend: false }, 2);
+const legendOn = geometry({ ...base, layout: 'month', months: 1,
+    showLegend: true }, 2);
+assert.strictEqual(legendOff.legendH, 0);
+assert.ok(legendOn.legendH > 0);
+console.log('SIDEBAR OPTION TESTS PASSED');
+
+// Legend wording follows language and country; joint leave is
+// Indonesia only and today never appears.
+const legendWords = {
+    id: { id: 'Hari libur nasional', us: 'Hari libur federal',
+        joint: 'Cuti bersama' },
+    en: { id: 'National holiday', us: 'Federal holiday',
+        gb: 'Bank holiday', joint: 'Joint leave' } };
+const legendColors = { holiday: '#d00', joint: '#a60', accent: '#00d' };
+assert.deepStrictEqual(
+    legendEntries(legendWords, 'id', 'id', legendColors, {}),
+    [['#d00', 'Hari libur nasional'], ['#a60', 'Cuti bersama']]);
+assert.deepStrictEqual(
+    legendEntries(legendWords, 'en', 'us', legendColors, {}),
+    [['#d00', 'Federal holiday']]);
+assert.deepStrictEqual(
+    legendEntries(legendWords, 'en', 'gb', legendColors, {}),
+    [['#d00', 'Bank holiday']]);
+assert.deepStrictEqual(
+    legendEntries(legendWords, 'id', 'us', legendColors, {}),
+    [['#d00', 'Hari libur federal']]);
+console.log('LEGEND TESTS PASSED');

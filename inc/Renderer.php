@@ -102,7 +102,9 @@ final class Renderer
             'subtitle' => $supported['defaultSubtitle'],
             'footerText' => '',
             'showHolidays' => true,
+            'showHolidayLabel' => false,
             'showList' => false,
+            'showLegend' => true,
             'showHeader' => true,
             'showToday' => true,
             'showHijri' => false,
@@ -200,6 +202,7 @@ final class Renderer
     {
         $t = 'padangkita-calendar-page';
         $preset = static function (string $id, string $name, string $category, array $settings): array {
+            $settings += ['showHolidayLabel' => false, 'showLegend' => true];
             $settings['typography'] = array_replace_recursive(
                 self::typographyDefaults(), $settings['typography'] ?? []);
             return ['id' => $id, 'name' => $name, 'category' => $category,
@@ -808,6 +811,11 @@ final class Renderer
             . ' stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
             . '<div class="pkcal-pages" data-pkcal-pages></div>'
             . self::zoombarHtml()
+            . '<button type="button" class="pkcal-fullscreen-btn" data-pkcal-fullscreen'
+            . ' aria-pressed="false" aria-label="'
+            . esc_attr__('Full page preview', 'padangkita-calendar-page') . '">'
+            . self::icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 18)
+            . '</button>'
             . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
             . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'
             . '<div class="pkcal-preloader" data-pkcal-preloader role="status" hidden>'
@@ -829,8 +837,29 @@ final class Renderer
         foreach (Admin::supportedCountries() as $code => $name) {
             $countryOptions[$code] = $name;
         }
+        $t = 'padangkita-calendar-page';
         $html .= '<aside class="pkcal-action-panel" aria-label="'
-            . esc_attr__('Download and edit', 'padangkita-calendar-page') . '">'
+            . esc_attr__('Download and edit', $t) . '">'
+            . '<section class="pkcal-side-section" data-pkcal-side-section="options">'
+            . '<div class="pkcal-side-section__head">'
+            . '<button type="button" class="pkcal-side-section__toggle"'
+            . ' data-pkcal-side-toggle="options" aria-expanded="true">'
+            . '<span>' . esc_html__('Options', $t) . '</span>'
+            . '<span class="pkcal-side-section__chev" aria-hidden="true"></span></button>'
+            . '<button type="button" class="pkcal-side-gear" data-pkcal-text-gear'
+            . ' aria-haspopup="dialog" aria-expanded="false" aria-label="'
+            . esc_attr__('Settings', $t) . '">'
+            . self::icon('<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/>'
+                . '<circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/>', 17)
+            . '</button></div>'
+            . '<div class="pkcal-text-popover" data-pkcal-text-popover role="dialog"'
+            . ' aria-label="' . esc_attr__('Settings', $t) . '" hidden>'
+            . '<h3>' . esc_html__('Settings', $t) . '</h3>'
+            . self::text('headerTitle', __('Title', $t), $defaults['headerTitle'])
+            . self::text('subtitle', __('Subtitle', $t), $defaults['subtitle'])
+            . self::text('footerText', __('Footer text', $t), $defaults['footerText'])
+            . '</div>'
+            . '<div class="pkcal-side-section__body" data-pkcal-side-body="options">'
             . '<div class="pkcal-landing-options">'
             . self::select('country', __('Country', 'padangkita-calendar-page'),
                 $countryOptions, 'auto')
@@ -854,22 +883,42 @@ final class Renderer
             . ' data-pkcal-year-next aria-label="'
             . esc_attr__('Next year', 'padangkita-calendar-page')
             . '">&rsaquo;</button></div>'
+            . '<div class="pkcal-side-toggles">'
+            . self::check('showHolidayLabel', __('Holiday label on date', $t),
+                $defaults['showHolidayLabel'])
+            . self::check('showList', __('Show holiday list', $t),
+                $defaults['showList'])
+            . self::check('showLegend', __('Show legend', $t),
+                $defaults['showLegend'])
+            . self::check('showHijri', __('Show Hijri month', $t),
+                $defaults['showHijri'])
+            . self::check('showWeton', __('Show weton', $t),
+                $defaults['showWeton'])
+            . '</div></div></section>'
             . '<button type="button" class="pkcal-btn pkcal-action pkcal-action--primary"'
             . ' data-pkcal-landing-export="pdf">'
-            . esc_html__('Download PDF', 'padangkita-calendar-page') . '</button>'
+            . esc_html__('Download PDF', $t) . '</button>'
+            . '<div class="pkcal-action-row">'
             . '<button type="button" class="pkcal-btn pkcal-action"'
             . ' data-pkcal-landing-export="print">'
-            . esc_html__('Print', 'padangkita-calendar-page') . '</button>'
+            . esc_html__('Print', $t) . '</button>'
             . '<button type="button" class="pkcal-btn pkcal-action"'
             . ' data-pkcal-landing-export="png">'
-            . esc_html__('Download PNG image', 'padangkita-calendar-page') . '</button>'
+            . esc_html__('Download PNG image', $t) . '</button></div>'
             . '<button type="button" class="pkcal-btn pkcal-action pkcal-open-editor"'
             . ' data-pkcal-open-editor aria-expanded="false">'
             . esc_html__('Make your own version', 'padangkita-calendar-page')
             . '<span>' . esc_html__('Edit with Editor', 'padangkita-calendar-page')
             . '</span></button>'
-            . '<section class="pkcal-gallery"><h2>'
-            . esc_html__('Templates', 'padangkita-calendar-page') . '</h2>'
+            . '<section class="pkcal-side-section pkcal-gallery"'
+            . ' data-pkcal-side-section="templates">'
+            . '<div class="pkcal-side-section__head">'
+            . '<button type="button" class="pkcal-side-section__toggle"'
+            . ' data-pkcal-side-toggle="templates" aria-expanded="false">'
+            . '<span>' . esc_html__('Templates', $t) . '</span>'
+            . '<span class="pkcal-side-section__chev" aria-hidden="true"></span>'
+            . '</button></div>'
+            . '<div class="pkcal-side-section__body" data-pkcal-side-body="templates" hidden>'
             . self::templateFilterHtml('gallery')
             . '<div class="pkcal-gallery__grid">';
         foreach (self::templates() as $template) {
@@ -890,7 +939,7 @@ final class Renderer
         $html .= '</div><button type="button" class="pkcal-btn pkcal-gallery__more"'
             . ' data-pkcal-gallery-more aria-expanded="false">'
             . esc_html__('Show more templates', 'padangkita-calendar-page')
-            . '</button></section></aside></div>';
+            . '</button></div></section></aside></div>';
         $html .= '<script type="application/json" data-pkcal-config>'
             . wp_json_encode($payload) . '</script>';
         $html .= '<noscript><style>.pkcal-app{display:none}'
@@ -951,11 +1000,41 @@ final class Renderer
                 'id' => ['months' => self::monthNames('id'), 'days' => self::dayNames('id')],
                 'en' => ['months' => self::monthNames('en'), 'days' => self::dayNames('en')],
             ],
+            'legend' => self::legendLabels(),
             'holidays' => $holidays,
             'decrees' => $decrees,
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'pdfUrl' => PKCAL_URL . 'assets/vendor/jspdf-2.5.2.umd.min.js',
             'labels' => self::labels(),
+        ];
+    }
+
+    /*
+     * Legend wording follows the calendar language and country the
+     * visitor picked, not the site locale. Joint leave exists only
+     * in Indonesia, so only that pack gets a joint entry.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function legendLabels(): array
+    {
+        return [
+            'id' => [
+                'id' => 'Hari libur nasional',
+                'us' => 'Hari libur federal',
+                'gb' => 'Hari libur bank',
+                'ca' => 'Hari libur resmi',
+                'au' => 'Hari libur umum',
+                'joint' => 'Cuti bersama',
+            ],
+            'en' => [
+                'id' => 'National holiday',
+                'us' => 'Federal holiday',
+                'gb' => 'Bank holiday',
+                'ca' => 'Statutory holiday',
+                'au' => 'Public holiday',
+                'joint' => 'Joint leave',
+            ],
         ];
     }
 
@@ -1369,7 +1448,12 @@ final class Renderer
                 array_intersect_key(Admin::LANGUAGES, array_flip(Admin::supported()['languages'])),
                 $d['language'])
             . self::check('showHolidays', __('Show holidays', $t), true)
-            . self::check('showList', __('Show holiday list', $t), true)
+            . self::check('showHolidayLabel', __('Holiday label on date', $t),
+                $d['showHolidayLabel'])
+            . self::check('showList', __('Show holiday list', $t), $d['showList'])
+            . self::check('showLegend', __('Show legend', $t), $d['showLegend'])
+            . self::check('showHijri', __('Show Hijri month', $t), $d['showHijri'])
+            . self::check('showWeton', __('Show weton', $t), $d['showWeton'])
             . self::check('showToday', __('Mark today', $t), true));
 
         $bgPresets = '<div class="pkcal-bg-presets" role="group" aria-label="'
