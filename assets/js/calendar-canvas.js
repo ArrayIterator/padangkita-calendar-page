@@ -237,6 +237,77 @@ function pruneEmptyImages(elements, imageIds) {
  * where it sat on the title baseline. Push it clear of the title
  * descenders, keeping a visible gap at the actual title size.
  */
+/*
+ * Layer order: the layout background is always the bottom layer.
+ * Every other element, added images included, can move freely
+ * above it - behind the calendar, header, or text, or on top.
+ */
+function normalizeLayerOrder(elements) {
+    const sorted = [...(elements || [])].sort((a, b) => {
+        if (a.type === 'background') return -1;
+        if (b.type === 'background') return 1;
+        return (a.z || 0) - (b.z || 0);
+    });
+    sorted.forEach((el, i) => { el.z = i; });
+    return elements;
+}
+
+function moveLayerOrder(elements, id, action) {
+    const sorted = [...(elements || [])].sort((a, b) => {
+        if (a.type === 'background') return -1;
+        if (b.type === 'background') return 1;
+        return (a.z || 0) - (b.z || 0);
+    });
+    const index = sorted.findIndex((el) => el.id === id);
+    if (index < 0 || sorted[index].type === 'background') return false;
+    const floor = sorted[0] && sorted[0].type === 'background' ? 1 : 0;
+    let target = index;
+    if (action === 'front') target = sorted.length - 1;
+    else if (action === 'forward') target = Math.min(sorted.length - 1, index + 1);
+    else if (action === 'backward') target = Math.max(floor, index - 1);
+    else if (action === 'back') target = floor;
+    else return false;
+    if (target === index) return false;
+    const [el] = sorted.splice(index, 1);
+    sorted.splice(target, 0, el);
+    sorted.forEach((item, i) => {
+        item.z = i;
+        item.dirty = true;
+    });
+    return true;
+}
+
+function nextLayerZ(elements) {
+    return (elements || []).reduce(
+        (max, el) => Math.max(max, el.z || 0), 0) + 1;
+}
+
+/*
+ * A free image element: independent of the layout background,
+ * sized to its own aspect ratio, cascaded so several uploads
+ * do not land exactly on top of each other.
+ */
+function newImageElement(id, design, naturalW, naturalH, point, index) {
+    const maxW = Math.min(420, design.w * 0.45);
+    const maxH = Math.min(420, design.h * 0.45);
+    const scale = Math.min(maxW / Math.max(1, naturalW),
+        maxH / Math.max(1, naturalH), 1);
+    const w = Math.max(24, Math.round(naturalW * scale));
+    const h = Math.max(24, Math.round(naturalH * scale));
+    const offset = (index || 0) * 28;
+    const cx = point ? point.x : design.w / 2;
+    const cy = point ? point.y : design.h / 2;
+    return {
+        id, type: 'image',
+        x: Math.round(Math.max(-w / 2,
+            Math.min(design.w - w / 2, cx - w / 2 + offset))),
+        y: Math.round(Math.max(-h / 2,
+            Math.min(design.h - h / 2, cy - h / 2 + offset))),
+        w, h, z: 0, hidden: false, dirty: true,
+        fit: 'cover', align: 'left', bold: false
+    };
+}
+
 function fixSubtitleGap(elements) {
     const title = (elements || []).find((el) => el.id === 'title');
     const subtitle = (elements || []).find((el) => el.id === 'subtitle');
@@ -552,7 +623,8 @@ function geometry(state, holidayCount) {
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
-        defaultElements, pruneEmptyImages, fixSubtitleGap, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
+        defaultElements, pruneEmptyImages, normalizeLayerOrder,
+        moveLayerOrder, nextLayerZ, newImageElement, fixSubtitleGap, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
         createDesignStore, fitView, clampView, zoomAt, dragDelta, createInlineEdit,
         inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
@@ -650,6 +722,7 @@ function setupTool(root) {
         });
         const footer = elementById('footer');
         if (footer && state.footerText) footer.hidden = false;
+        normalizeLayerOrder(state.elements);
     }
 
     function monthNames() {
@@ -1905,6 +1978,10 @@ function setupTool(root) {
         renderOverlay();
     }
 
+    function applyLayer(el, action) {
+        if (el && moveLayerOrder(state.elements, el.id, action)) render();
+    }
+
     function startDrag(event, el, div) {
         if (inlineEditor && !inlineEditor.hidden) return;
         event.preventDefault();
@@ -2005,6 +2082,20 @@ function setupTool(root) {
         if (el.type === 'calendar') {
             controls += control(L.layout_model, '<span data-tb-dropdown="layout"></span>')
                 + '<span>' + L.calendar_hint + '</span>';
+        }
+        if (el.type !== 'background') {
+            controls += '<button type="button" class="pkcal-btn" data-tb="layer-front"'
+                + ' title="' + L.bring_to_front + ' (Ctrl+Shift+])">'
+                + L.bring_to_front + '</button>'
+                + '<button type="button" class="pkcal-btn" data-tb="layer-forward"'
+                + ' title="' + L.bring_forward + ' (Ctrl+])">'
+                + L.bring_forward + '</button>'
+                + '<button type="button" class="pkcal-btn" data-tb="layer-backward"'
+                + ' title="' + L.send_backward + ' (Ctrl+[)">'
+                + L.send_backward + '</button>'
+                + '<button type="button" class="pkcal-btn" data-tb="layer-back"'
+                + ' title="' + L.send_to_back + ' (Ctrl+Shift+[)">'
+                + L.send_to_back + '</button>';
         }
         const added = ['text', 'image'].indexOf(el.type) !== -1;
         if (added) {
@@ -2114,7 +2205,9 @@ function setupTool(root) {
             control.addEventListener('click', () => {
                 if (action === 'edit') openTextEdit(el);
                 else if (action === 'font') openFontPicker(el.id);
-                else if (action === 'upload') openUpload(el.id);
+                else if (action.indexOf('layer-') === 0) {
+                    applyLayer(el, action.slice(6));
+                } else if (action === 'upload') openUpload(el.id);
                 else if (action === 'removeImage') removeElementImage(el.id);
                 else if (action === 'delete') {
                     state.elements = state.elements.filter((item) => item.id !== el.id);
@@ -2231,11 +2324,14 @@ function setupTool(root) {
     }
 
     function openUpload(elementId, create) {
-        pendingUpload = { elementId, blob: null, img: null, create: !!create };
+        pendingUpload = { elementId, blob: null, img: null, create: !!create,
+            results: [] };
         const popup = openPopup('[data-pkcal-upload]');
         popup.querySelector('[data-pkcal-upload-preview]').hidden = true;
         popup.querySelector('[data-pkcal-upload-use]').disabled = true;
-        popup.querySelector('[data-pkcal-upload-input]').value = '';
+        const input = popup.querySelector('[data-pkcal-upload-input]');
+        input.value = '';
+        input.multiple = !!create;
     }
 
     function loadImageFromBlob(blob) {
@@ -2729,12 +2825,49 @@ function setupTool(root) {
         });
     }
 
+    let imageSeq = 0;
+    function addImageResults(results, point) {
+        results.forEach((result, i) => {
+            imageSeq += 1;
+            const id = 'image-' + Date.now() + '-' + imageSeq;
+            const el = newImageElement(id, design,
+                result.width, result.height, point, i);
+            el.z = nextLayerZ(state.elements);
+            state.elements.push(el);
+            images[id] = { img: result.img, blob: result.blob };
+            selectedId = id;
+        });
+        normalizeLayerOrder(state.elements);
+    }
+
+    function addImageFiles(fileList, point) {
+        const files = [...(fileList || [])]
+            .filter((file) => file.type.indexOf('image/') === 0);
+        if (!files.length) return;
+        setStatus(config.labels.preparing);
+        Promise.all(files.map(compressImageFile)).then((results) => {
+            addImageResults(results, point);
+            setStatus('');
+            render();
+        }).catch(() => setStatus(config.labels.export_failed));
+    }
+
+    function stagePoint(event) {
+        const box = root.querySelector('[data-pkcal-canvas-box]');
+        if (!box) return null;
+        const rect = box.getBoundingClientRect();
+        return {
+            x: (event.clientX - rect.left) / view.scale,
+            y: (event.clientY - rect.top) / view.scale
+        };
+    }
+
     function bindEditor() {
         const addText = root.querySelector('[data-pkcal-add-text]');
         if (addText) addText.addEventListener('click', () => {
             const id = 'text-' + Date.now();
             const el = { id, type: 'text', x: design.w / 2 - 160, y: design.h / 2 - 30,
-                w: 320, h: 60, z: 20 + state.elements.length, hidden: false, dirty: true,
+                w: 320, h: 60, z: nextLayerZ(state.elements), hidden: false, dirty: true,
                 text: config.labels.elements.text, fontSize: 36, color: state.colors.text,
                 bold: true, align: 'center', fit: 'cover' };
             state.elements.push(el);
@@ -2745,6 +2878,34 @@ function setupTool(root) {
         const addImage = root.querySelector('[data-pkcal-add-image]');
         if (addImage) addImage.addEventListener('click', () => {
             openUpload('image-' + Date.now(), true);
+        });
+        const viewport = root.querySelector('[data-pkcal-viewport]');
+        if (viewport) {
+            viewport.addEventListener('dragover', (event) => {
+                if (event.dataTransfer
+                    && [...event.dataTransfer.types].indexOf('Files') !== -1) {
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'copy';
+                }
+            });
+            viewport.addEventListener('drop', (event) => {
+                if (!event.dataTransfer || !event.dataTransfer.files.length) {
+                    return;
+                }
+                event.preventDefault();
+                addImageFiles(event.dataTransfer.files, stagePoint(event));
+            });
+        }
+        document.addEventListener('paste', (event) => {
+            if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+                return;
+            }
+            const files = [...((event.clipboardData
+                && event.clipboardData.files) || [])];
+            if (files.length) {
+                event.preventDefault();
+                addImageFiles(files, null);
+            }
         });
         root.querySelectorAll('[data-pkcal-popup-close]').forEach((el) => {
             el.addEventListener('click', () => closePopup(el.closest('.pkcal-popup')));
@@ -2757,6 +2918,15 @@ function setupTool(root) {
             }
             const el = elementById(selectedId);
             if (!el || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+            if ((event.ctrlKey || event.metaKey)
+                && (event.code === 'BracketRight'
+                    || event.code === 'BracketLeft')) {
+                event.preventDefault();
+                applyLayer(el, event.code === 'BracketRight'
+                    ? (event.shiftKey ? 'front' : 'forward')
+                    : (event.shiftKey ? 'back' : 'backward'));
+                return;
+            }
             const step = event.shiftKey ? 10 : 1;
             if (event.key.indexOf('Arrow') === 0) {
                 event.preventDefault();
@@ -2783,20 +2953,27 @@ function setupTool(root) {
             const input = uploadPopup.querySelector('[data-pkcal-upload-input]');
             const dropzone = uploadPopup.querySelector('[data-pkcal-dropzone]');
             const use = uploadPopup.querySelector('[data-pkcal-upload-use]');
-            function handleFile(file) {
-                if (!file || !pendingUpload) return;
+            function handleFiles(fileList) {
+                const files = [...(fileList || [])]
+                    .filter((file) => file.type.indexOf('image/') === 0);
+                if (!files.length || !pendingUpload) return;
+                const chosen = pendingUpload.create ? files : files.slice(0, 1);
                 setStatus(config.labels.preparing);
-                compressImageFile(file).then((result) => {
-                    pendingUpload.blob = result.blob;
-                    pendingUpload.img = result.img;
+                Promise.all(chosen.map(compressImageFile)).then((results) => {
+                    pendingUpload.results = results;
+                    pendingUpload.blob = results[0].blob;
+                    pendingUpload.img = results[0].img;
                     const preview = uploadPopup.querySelector('[data-pkcal-upload-preview]');
                     preview.hidden = false;
                     preview.querySelector('[data-pkcal-upload-img]').src =
-                        URL.createObjectURL(result.blob);
+                        URL.createObjectURL(results[0].blob);
                     preview.querySelector('[data-pkcal-upload-sizes]').textContent =
-                        formatBytes(result.originalSize) + ' -> '
-                        + formatBytes(result.blob.size) + ' ('
-                        + result.width + 'x' + result.height + ')';
+                        (results.length > 1
+                            ? config.labels.images_selected.replace(
+                                '%d', String(results.length)) + ' - ' : '')
+                        + formatBytes(results[0].originalSize) + ' -> '
+                        + formatBytes(results[0].blob.size) + ' ('
+                        + results[0].width + 'x' + results[0].height + ')';
                     use.disabled = false;
                     setStatus('');
                 }).catch(() => setStatus(config.labels.export_failed));
@@ -2813,7 +2990,7 @@ function setupTool(root) {
                     input.click();
                 }
             });
-            input.addEventListener('change', () => handleFile(input.files[0]));
+            input.addEventListener('change', () => handleFiles(input.files));
             ['dragover', 'dragenter'].forEach((name) => dropzone.addEventListener(name, (event) => {
                 event.preventDefault();
                 dropzone.classList.add('is-over');
@@ -2823,24 +3000,24 @@ function setupTool(root) {
                 dropzone.classList.remove('is-over');
             }));
             dropzone.addEventListener('drop', (event) => {
-                handleFile(event.dataTransfer.files[0]);
+                handleFiles(event.dataTransfer.files);
             });
             use.addEventListener('click', () => {
-                if (!pendingUpload || !pendingUpload.blob) return;
-                if (pendingUpload.create
-                    && !elementById(pendingUpload.elementId)) {
-                    state.elements.push({ id: pendingUpload.elementId, type: 'image',
-                        x: design.w / 2 - 180, y: design.h / 2 - 135,
-                        w: 360, h: 270, z: 20 + state.elements.length,
-                        hidden: false, dirty: true, fit: 'cover',
-                        align: 'left', bold: false });
-                    selectedId = pendingUpload.elementId;
+                if (!pendingUpload || !pendingUpload.results.length) return;
+                if (pendingUpload.create) {
+                    addImageResults(pendingUpload.results, null);
+                } else {
+                    const result = pendingUpload.results[0];
+                    images[pendingUpload.elementId] = {
+                        img: result.img, blob: result.blob
+                    };
+                    if (pendingUpload.elementId === 'headerImage') {
+                        state.headerImage = true;
+                    }
+                    if (pendingUpload.elementId === 'background') {
+                        state.bgImage = true;
+                    }
                 }
-                images[pendingUpload.elementId] = {
-                    img: pendingUpload.img, blob: pendingUpload.blob
-                };
-                if (pendingUpload.elementId === 'headerImage') state.headerImage = true;
-                if (pendingUpload.elementId === 'background') state.bgImage = true;
                 closePopup(uploadPopup);
                 render();
             });
@@ -3057,10 +3234,7 @@ function setupTool(root) {
 
         const uploadOpen = root.querySelector('[data-pkcal-upload-open]');
         if (uploadOpen) uploadOpen.addEventListener('click', () => {
-            const el = elementById(selectedId);
-            const target = el && ['background', 'headerImage', 'image'].indexOf(el.type) !== -1
-                ? el.id : 'background';
-            openUpload(target);
+            openUpload('image-' + Date.now(), true);
         });
         const undoBtn = root.querySelector('[data-pkcal-undo]');
         const redoBtn = root.querySelector('[data-pkcal-redo]');
@@ -3237,26 +3411,13 @@ function setupTool(root) {
             }
             copy.x += 24;
             copy.y += 24;
-            copy.z = Math.max(...state.elements.map((item) => item.z)) + 1;
+            copy.z = nextLayerZ(state.elements);
             copy.dirty = true;
             copy.hidden = false;
             delete copy.hiddenByUser;
             state.elements.push(copy);
             if (images[el.id]) images[copy.id] = images[el.id];
             selectedId = copy.id;
-            render();
-        }
-
-        function moveLayer(el, direction) {
-            const sorted = [...state.elements].sort((a, b) => a.z - b.z);
-            const index = sorted.indexOf(el);
-            const swap = index + direction;
-            if (swap < 0 || swap >= sorted.length) return;
-            [sorted[index], sorted[swap]] = [sorted[swap], sorted[index]];
-            sorted.forEach((item, i) => {
-                item.z = i;
-                item.dirty = true;
-            });
             render();
         }
 
@@ -3304,9 +3465,11 @@ function setupTool(root) {
                     item(L.reset_view, () => fitStage())
                 ];
             }
-            const layer = [
-                item(L.bring_forward, () => moveLayer(el, 1)),
-                item(L.send_backward, () => moveLayer(el, -1))
+            const layer = el.type === 'background' ? [] : [
+                item(L.bring_to_front, () => applyLayer(el, 'front')),
+                item(L.bring_forward, () => applyLayer(el, 'forward')),
+                item(L.send_backward, () => applyLayer(el, 'backward')),
+                item(L.send_to_back, () => applyLayer(el, 'back'))
             ];
             if (isTextElement(el)) {
                 return [
@@ -3373,9 +3536,7 @@ function setupTool(root) {
                     pattern('grid', L.pattern_grid),
                     pattern('checker', L.pattern_checker),
                     sep(),
-                    item(L.upload_replace, () => openUpload(el.id)),
-                    sep(),
-                    ...layer
+                    item(L.upload_replace, () => openUpload(el.id))
                 ];
             }
             if (el.type === 'headerImage') {
@@ -3448,14 +3609,48 @@ function setupTool(root) {
     }
 
     function bindExport() {
-        const png = root.querySelector('[data-pkcal-export-png]');
-        if (png) png.addEventListener('click', () => {
+        const buttons = ['[data-pkcal-print]', '[data-pkcal-export-png]',
+            '[data-pkcal-export-pdf]']
+            .map((selector) => root.querySelector(selector))
+            .filter(Boolean);
+        let exporting = false;
+
+        /*
+         * One export at a time: every export button disables while
+         * processing, the clicked one shows a spinner and label, and
+         * all restore on success or failure. Repeat clicks no-op.
+         */
+        function runExport(button, task) {
+            if (exporting) return;
+            exporting = true;
+            const original = button.innerHTML;
+            buttons.forEach((btn) => { btn.disabled = true; });
+            button.setAttribute('aria-busy', 'true');
+            button.innerHTML = '<span class="pkcal-btn__spinner"'
+                + ' aria-hidden="true"></span> '
+                + config.labels.preparing;
             setStatus(config.labels.preparing);
-            ensureDesignFonts().then(() => {
-            try {
+            Promise.resolve().then(task).then(() => {
+                if (!status.textContent
+                    || status.textContent === config.labels.preparing) {
+                    setStatus('');
+                }
+            }).catch(() => {
+                setStatus(config.labels.export_failed);
+            }).then(() => {
+                exporting = false;
+                buttons.forEach((btn) => { btn.disabled = false; });
+                button.removeAttribute('aria-busy');
+                button.innerHTML = original;
+            });
+        }
+
+        const png = root.querySelector('[data-pkcal-export-png]');
+        if (png) png.addEventListener('click', () => runExport(png, () =>
+            ensureDesignFonts().then(() => new Promise((resolve, reject) => {
                 exportCanvas('png').toBlob((blob) => {
                     if (!blob) {
-                        setStatus(config.labels.export_failed);
+                        reject(new Error('png'));
                         return;
                     }
                     const a = document.createElement('a');
@@ -3463,16 +3658,12 @@ function setupTool(root) {
                     a.download = fileName('png');
                     a.click();
                     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-                    setStatus('');
+                    resolve();
                 }, 'image/png');
-            } catch (error) {
-                setStatus(config.labels.export_failed);
-            }
-            });
-        });
+            }))));
+
         const pdf = root.querySelector('[data-pkcal-export-pdf]');
-        if (pdf) pdf.addEventListener('click', () => {
-            setStatus(config.labels.preparing);
+        if (pdf) pdf.addEventListener('click', () => runExport(pdf, () =>
             Promise.all([loadPdf(), ensureDesignFonts()]).then(() => {
                 if (normalizeBg(state).mode === 'transparent') {
                     setStatus(config.labels.transparent_white_note);
@@ -3491,29 +3682,27 @@ function setupTool(root) {
                 doc.addImage(off.toDataURL('image/png'), 'PNG',
                     (pageW - w) / 2, (pageH - h) / 2, w, h);
                 doc.save(fileName('pdf'));
-                setStatus('');
-            }).catch(() => setStatus(config.labels.export_failed));
-        });
+            })));
+
         const print = root.querySelector('[data-pkcal-print]');
-        if (print) print.addEventListener('click', () => {
-            ensureDesignFonts().then(() => {
-            let area = document.querySelector('.pkcal-print-area');
-            if (!area) {
-                area = document.createElement('div');
-                area.className = 'pkcal-print-area';
-                document.body.appendChild(area);
-            }
-            area.innerHTML = '';
-            const img = document.createElement('img');
-            if (normalizeBg(state).mode === 'transparent') {
-                setStatus(config.labels.transparent_white_note);
-            }
-            img.src = exportCanvas('print').toDataURL('image/png');
-            img.alt = '';
-            area.appendChild(img);
-            window.print();
-            });
-        });
+        if (print) print.addEventListener('click', () =>
+            runExport(print, () => ensureDesignFonts().then(() => {
+                let area = document.querySelector('.pkcal-print-area');
+                if (!area) {
+                    area = document.createElement('div');
+                    area.className = 'pkcal-print-area';
+                    document.body.appendChild(area);
+                }
+                area.innerHTML = '';
+                const img = document.createElement('img');
+                if (normalizeBg(state).mode === 'transparent') {
+                    setStatus(config.labels.transparent_white_note);
+                }
+                img.src = exportCanvas('print').toDataURL('image/png');
+                img.alt = '';
+                area.appendChild(img);
+                window.print();
+            })));
     }
 
     function loadPdf() {

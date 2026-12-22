@@ -346,8 +346,11 @@ final class Renderer
             'storage_unavailable' => __('Browser storage unavailable, design kept for this visit only.', 'padangkita-calendar-page'),
             'selected' => __('Selected:', 'padangkita-calendar-page'),
             'duplicate' => __('Duplicate', 'padangkita-calendar-page'),
+            'bring_to_front' => __('Bring to front', 'padangkita-calendar-page'),
             'bring_forward' => __('Bring forward', 'padangkita-calendar-page'),
             'send_backward' => __('Send backward', 'padangkita-calendar-page'),
+            'send_to_back' => __('Send to back', 'padangkita-calendar-page'),
+            'images_selected' => __('%d images selected', 'padangkita-calendar-page'),
             'add_text' => __('Add text', 'padangkita-calendar-page'),
             'add_image' => __('Add image', 'padangkita-calendar-page'),
             'templates' => __('Templates', 'padangkita-calendar-page'),
@@ -532,7 +535,7 @@ final class Renderer
             . '<p class="pkcal-dropzone__or">' . esc_html__('or', $t) . '</p>'
             . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-upload-pick>'
             . esc_html__('Choose file', $t) . '</button>'
-            . '<input type="file" accept="image/*" data-pkcal-upload-input hidden>'
+            . '<input type="file" accept="image/*" multiple data-pkcal-upload-input hidden>'
             . '<p class="pkcal-dropzone__hint">'
             . esc_html__('Large images are compressed in your browser before use. Nothing is uploaded to the server.', $t)
             . '</p></div>'

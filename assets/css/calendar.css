@@ -212,6 +212,11 @@
     border: 4px solid rgba(244,185,66,0.2); border-top-color: #f4b942;
     animation: pkcal-spin 800ms linear infinite; }
 @keyframes pkcal-spin { to { transform: rotate(360deg); } }
+.pkcal-btn__spinner { display: inline-block; width: 13px; height: 13px;
+    vertical-align: -2px; border-radius: 50%;
+    border: 2px solid currentColor; border-top-color: transparent;
+    animation: pkcal-spin 700ms linear infinite; }
+.pkcal-btn[aria-busy="true"] { cursor: progress; }
 .pkcal-template { transition: border-color 150ms ease; }
 .pkcal-history { display: grid; gap: 10px; max-height: 50vh; overflow: auto;
     scrollbar-width: none; }

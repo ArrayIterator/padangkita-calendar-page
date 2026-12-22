@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.5.8');
+define('PKCAL_VERSION', '0.5.9');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -551,6 +551,34 @@ check('popup buttons readable contrast', str_contains($css,
 check('id_ID fully translated no fuzzy',
     !str_contains(file_get_contents(PKCAL_DIR
         . 'languages/padangkita-calendar-page-id_ID.po'), '#, fuzzy'));
+
+check('free images independent of background',
+    str_contains($html, 'multiple data-pkcal-upload-input')
+    && str_contains($canvasJs, 'addImageFiles(event.dataTransfer.files, stagePoint(event))')
+    && str_contains($canvasJs, "document.addEventListener('paste'")
+    && str_contains($canvasJs, 'pendingUpload.create ? files : files.slice(0, 1)')
+    && substr_count($canvasJs, "openUpload('image-' + Date.now(), true)") >= 2
+    && !str_contains($canvasJs, "? el.id : 'background'"));
+check('layer controls toolbar context keyboard',
+    str_contains($canvasJs, 'data-tb="layer-front"')
+    && str_contains($canvasJs, 'data-tb="layer-back"')
+    && str_contains($canvasJs, "applyLayer(el, 'front')")
+    && str_contains($canvasJs, "applyLayer(el, 'back')")
+    && str_contains($canvasJs, "event.code === 'BracketRight'")
+    && str_contains($canvasJs, 'moveLayerOrder(state.elements, el.id, action)')
+    && str_contains($html, 'Bring to front')
+    && str_contains($html, 'Send to back'));
+
+check('export loading state blocks double click',
+    str_contains($canvasJs, 'if (exporting) return;')
+    && str_contains($canvasJs, 'btn.disabled = true')
+    && str_contains($canvasJs, 'btn.disabled = false')
+    && str_contains($canvasJs, "setAttribute('aria-busy', 'true')")
+    && str_contains($canvasJs, 'pkcal-btn__spinner')
+    && str_contains($canvasJs, "runExport(png")
+    && str_contains($canvasJs, "runExport(pdf")
+    && str_contains($canvasJs, "runExport(print")
+    && str_contains($css, '.pkcal-btn__spinner'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

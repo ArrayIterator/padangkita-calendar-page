@@ -49,7 +49,6 @@ const noHeader = geometry({ ...base, layout: 'month', months: 1, showHeader: fal
 const header = geometry({ ...base, layout: 'month', months: 1 }, 2);
 assert.ok(header.h > noHeader.h);
 
-console.log('CANVAS TESTS PASSED');
 
 // Editor element model.
 const { defaultElements, hitTest, moveElement, resizeElement, compressPlan,
@@ -337,3 +336,60 @@ assert.strictEqual(bgPaintPlan(bgState, 'png').pattern, 'checker',
     'checker pattern exports when background is a color');
 assert.strictEqual(normalizeBg({ bgMode: 'x', bgPattern: 'x' }).pattern,
     'plain');
+
+// Free images and layer order: background pinned at the bottom,
+// images move behind calendar/text/header but never below it.
+const { normalizeLayerOrder, moveLayerOrder, nextLayerZ,
+    newImageElement } = require('../assets/js/calendar-canvas.js');
+function layerFixture() {
+    return [
+        { id: 'background', type: 'background', z: 0 },
+        { id: 'headerImage', type: 'headerImage', z: 1 },
+        { id: 'calendar', type: 'calendar', z: 2 },
+        { id: 'title', type: 'title', z: 3 },
+        { id: 'image-1', type: 'image', z: 4 },
+        { id: 'image-2', type: 'image', z: 5 }
+    ];
+}
+const order = (els) => [...els].sort((a, b) => a.z - b.z)
+    .map((el) => el.id).join(',');
+let els = layerFixture();
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'back'), true);
+assert.strictEqual(order(els),
+    'background,image-2,headerImage,calendar,title,image-1',
+    'send to back lands above background, behind header/calendar/text');
+assert.strictEqual(els.find((el) => el.id === 'image-2').z, 1);
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'backward'), false,
+    'cannot go below background');
+assert.strictEqual(moveLayerOrder(els, 'background', 'front'), false,
+    'background never moves');
+assert.strictEqual(order(els).split(',')[0], 'background');
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'forward'), true);
+assert.strictEqual(order(els),
+    'background,headerImage,image-2,calendar,title,image-1');
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'front'), true);
+assert.strictEqual(order(els),
+    'background,headerImage,calendar,title,image-1,image-2');
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'front'), false);
+assert.strictEqual(moveLayerOrder(els, 'calendar', 'back'), true);
+assert.strictEqual(order(els).split(',')[1], 'calendar',
+    'calendar can go behind images, above background');
+els = layerFixture();
+els[0].z = 99;
+normalizeLayerOrder(els);
+assert.strictEqual(order(els),
+    'background,headerImage,calendar,title,image-1,image-2',
+    'normalize pins background bottom and renumbers');
+assert.deepStrictEqual(els.map((el) => el.z), [0, 1, 2, 3, 4, 5]);
+assert.strictEqual(nextLayerZ(els), 6);
+const imgEl = newImageElement('image-x', { w: 1440, h: 1000 },
+    1600, 800, { x: 720, y: 500 }, 2);
+assert.strictEqual(imgEl.type, 'image');
+assert.ok(Math.abs(imgEl.w / imgEl.h - 2) < 0.02, 'aspect kept');
+assert.ok(imgEl.w <= 420 && imgEl.h <= 420);
+assert.strictEqual(imgEl.x, Math.round(720 - imgEl.w / 2 + 56),
+    'cascade offset at drop point');
+const tall = newImageElement('image-y', { w: 900, h: 900 },
+    400, 1600, null, 0);
+assert.ok(tall.h <= 405 && tall.w < tall.h);
+console.log('CANVAS TESTS PASSED');
