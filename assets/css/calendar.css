@@ -6,7 +6,7 @@
 .pkcal-tool__subtitle { margin: 6px 0 0; color: #687386; }
 .pkcal-tool__body { display: grid; grid-template-columns: 320px minmax(0, 1fr);
     gap: 20px; align-items: start; }
-.pkcal-panel { background: #fff; border: 1px solid #dce2ea; border-radius: 14px;
+.pkcal-panel { background: #fff; border: 1px solid #dce2ea; border-radius: 6px;
     padding: 16px; position: sticky; top: 16px; max-height: calc(100vh - 32px);
     overflow: auto; scrollbar-width: none; }
 .pkcal-panel::-webkit-scrollbar { display: none; }
@@ -18,7 +18,7 @@
 .pkcal-field { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #43506a; }
 .pkcal-field input[type="text"], .pkcal-field input[type="number"] {
     width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #dce2ea;
-    border-radius: 8px; font: inherit; font-weight: 400; background: #fff; color: #202b3c; }
+    border-radius: 6px; font: inherit; font-weight: 400; background: #fff; color: #202b3c; }
 .pkcal-field--color { grid-template-columns: 1fr auto; align-items: center; }
 .pkcal-field--check { grid-template-columns: auto 1fr; align-items: center; }
 .pkcal-field__hint { margin: 0; font-size: 12px; color: #687386; }
@@ -31,19 +31,19 @@
 .pkcal-stage__note { color: #687386; font-size: 14px; }
 .pkcal-stage__actions { display: flex; gap: 8px; margin-left: auto; }
 .pkcal-btn { background: #fff; color: #052962; border: 1px solid #052962;
-    border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+    border-radius: 6px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
 .pkcal-btn:hover { background: #eef3fa; }
 .pkcal-btn--primary { background: #052962; color: #fff; }
 .pkcal-btn--primary:hover { background: #1b4a88; }
 .pkcal-stage__status { min-height: 20px; margin: 0 0 8px; color: #b42318; font-size: 14px; }
-.pkcal-canvas-wrap { background: #fff; border: 1px solid #dce2ea; border-radius: 14px;
+.pkcal-canvas-wrap { background: #fff; border: 1px solid #dce2ea; border-radius: 6px;
     padding: 14px; overflow: auto; scrollbar-width: none; }
 .pkcal-canvas-wrap::-webkit-scrollbar { display: none; }
 .pkcal-canvas { display: block; width: 100%; height: auto; }
 .pkcal-fallback { display: none; }
 .pkcal-fallback__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .pkcal-content { margin-top: 22px; background: #fff; border: 1px solid #dce2ea;
-    border-radius: 14px; padding: 16px 20px; line-height: 1.65; }
+    border-radius: 6px; padding: 16px 20px; line-height: 1.65; }
 .pkcal-footer { text-align: center; margin-top: 24px; }
 .pkcal-footer a { color: #052962; font-weight: 600; text-decoration: none; }
 .pkcal-print-area { display: none; }
@@ -52,7 +52,7 @@
 .pkcal-popup[hidden] { display: none; }
 .pkcal-popup__backdrop { position: absolute; inset: 0; background: rgba(3, 29, 70, 0.45);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.pkcal-popup__card { position: relative; background: #fff; border-radius: 16px;
+.pkcal-popup__card { position: relative; background: #fff; border-radius: 6px;
     width: min(880px, 100%); max-height: calc(100vh - 40px); overflow: auto;
     scrollbar-width: none; padding: 20px; box-sizing: border-box;
     box-shadow: none; }
@@ -87,7 +87,7 @@
 .pkcal-handle--sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
 .pkcal-handle--se { right: -8px; bottom: -8px; cursor: nwse-resize; }
 .pkcal-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-    background: #fff; border: 1px solid #dce2ea; border-radius: 12px;
+    background: #fff; border: 1px solid #dce2ea; border-radius: 6px;
     padding: 10px 14px; margin-bottom: 10px; font-size: 14px; }
 .pkcal-toolbar[hidden] { display: none; }
 .pkcal-toolbar__name { font-weight: 700; color: #052962; margin-right: auto; }
@@ -96,19 +96,19 @@
 .pkcal-toolbar input[type="number"] { width: 72px; }
 .pkcal-popup__card--small { width: min(520px, 100%); }
 .pkcal-popup__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.pkcal-dropzone { border: 1px solid #d7e0ec; border-radius: 12px; padding: 28px 16px;
+.pkcal-dropzone { border: 1px solid #d7e0ec; border-radius: 6px; padding: 28px 16px;
     text-align: center; color: #43506a; }
 .pkcal-dropzone.is-over { border-color: #052962; background: #eef3fa; }
 .pkcal-upload-preview { margin-top: 16px; text-align: center; }
 .pkcal-upload-preview[hidden] { display: none; }
-.pkcal-upload-preview img { max-width: 100%; max-height: 260px; border-radius: 10px;
+.pkcal-upload-preview img { max-width: 100%; max-height: 260px; border-radius: 6px;
     border: 1px solid #dce2ea; }
 .pkcal-upload-preview p { color: #687386; font-size: 14px; }
 .pkcal-textarea { width: 100%; box-sizing: border-box; padding: 10px;
-    border: 1px solid #dce2ea; border-radius: 10px; font: inherit; }
+    border: 1px solid #dce2ea; border-radius: 6px; font: inherit; }
 
 /* Full-canvas builder chrome */
-.pkcal-app { background: #0b1220; border-radius: 20px; overflow: hidden;
+.pkcal-app { background: #0b1220; border-radius: 6px; overflow: hidden;
     box-shadow: none; font-family: -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
 .pkcal-topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -123,7 +123,7 @@
     flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
 .pkcal-topbar__actions::-webkit-scrollbar { display: none; }
 .pkcal-topbar .pkcal-btn { background: rgba(255,255,255,0.08); color: #e8eef7;
-    border: 1px solid rgba(255,255,255,0.16); border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 6px;
     padding: 8px 14px; font-size: 13px; font-weight: 700; white-space: nowrap;
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; min-height: 40px; }
 .pkcal-topbar .pkcal-btn:hover { background: rgba(255,255,255,0.18); }
@@ -132,7 +132,7 @@
 .pkcal-topbar .pkcal-btn--primary:hover { background: #ffc95e; }
 .pkcal-topbar .pkcal-btn--danger { background: #b42318; color: #fff; }
 .pkcal-app .pkcal-icon-btn { background: transparent; border: none; color: #c9d6ea;
-    width: 40px; height: 40px; border-radius: 12px; display: inline-flex;
+    width: 40px; height: 40px; border-radius: 6px; display: inline-flex;
     align-items: center; justify-content: center; cursor: pointer; flex: none;
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; font: inherit; font-size: 13px; font-weight: 700; }
 .pkcal-app .pkcal-icon-btn:hover, .pkcal-app .pkcal-icon-btn.is-active {
@@ -155,29 +155,29 @@
 .pkcal-toolbar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
     z-index: 25; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none;
     background: rgba(13,27,52,0.94); backdrop-filter: blur(14px);
-    border: 1px solid rgba(244,185,66,0.3); border-radius: 16px; color: #e8eef7;
+    border: 1px solid rgba(244,185,66,0.3); border-radius: 6px; color: #e8eef7;
     box-shadow: none; margin: 0; flex-wrap: nowrap; }
 .pkcal-toolbar::-webkit-scrollbar { display: none; }
 .pkcal-toolbar__name { color: #f4b942; white-space: nowrap; }
 .pkcal-toolbar label { color: #c9d6ea; white-space: nowrap; }
 .pkcal-toolbar input[type="number"] {
     background: rgba(255,255,255,0.1); color: #fff;
-    border: 1px solid rgba(255,255,255,0.2); border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
     min-height: 40px; padding: 6px 8px; font: inherit; width: 72px; }
 .pkcal-panel { position: absolute; top: 14px; right: 14px; bottom: 14px; width: min(340px, calc(100% - 28px));
-    z-index: 28; border-radius: 18px; border: 1px solid rgba(244,185,66,0.25);
+    z-index: 28; border-radius: 6px; border: 1px solid rgba(244,185,66,0.25);
     background: rgba(255,255,255,0.97); backdrop-filter: blur(16px);
     box-shadow: none; max-height: none; }
 .pkcal-panel[hidden] { display: none; }
 .pkcal-panel__head h2 { color: #052962; }
 .pkcal-panel .pkcal-icon-btn { color: #052962; width: auto; height: 40px; padding: 0 8px; }
 .pkcal-field input[type="text"], .pkcal-field input[type="number"] {
-    border-radius: 12px; border-color: #d7e0ec; padding: 10px 12px; min-height: 44px;
+    border-radius: 6px; border-color: #d7e0ec; padding: 10px 12px; min-height: 44px;
     transition: border-color 180ms ease; appearance: none; }
 .pkcal-field input:focus, .pkcal-textarea:focus {
     outline: none; border-color: #f4b942; box-shadow: none; }
 .pkcal-field--check input[type="checkbox"], .pkcal-toolbar input[type="checkbox"] {
-    appearance: none; width: 44px; height: 24px; border-radius: 999px; flex: none;
+    appearance: none; width: 44px; height: 24px; border-radius: 6px; flex: none;
     background: #cbd5e1; position: relative; cursor: pointer; transition: background 180ms ease; }
 .pkcal-field--check input[type="checkbox"]::after,
 .pkcal-toolbar input[type="checkbox"]::after { content: ""; position: absolute;
@@ -188,7 +188,7 @@
 .pkcal-field--check input[type="checkbox"]:checked::after,
 .pkcal-toolbar input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .pkcal-topbar-expand { position: absolute; top: 14px; right: 14px; z-index: 29;
-    width: 44px; height: 44px; border-radius: 14px; border: 1px solid rgba(244,185,66,0.4);
+    width: 44px; height: 44px; border-radius: 6px; border: 1px solid rgba(244,185,66,0.4);
     background: rgba(13,27,52,0.92); color: #f4b942; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     box-shadow: none; }
@@ -219,9 +219,9 @@
     scrollbar-width: none; }
 .pkcal-history::-webkit-scrollbar { display: none; }
 .pkcal-history__item { display: flex; align-items: center; gap: 12px;
-    border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px; }
+    border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; }
 .pkcal-history__item img { width: 72px; height: 54px; object-fit: cover;
-    border-radius: 8px; border: 1px solid #dce2ea; }
+    border-radius: 6px; border: 1px solid #dce2ea; }
 .pkcal-history__item span { margin-right: auto; font-weight: 600; color: #43506a; }
 .pkcal-stage__status { margin: 0; padding: 0 14px; background: #0b1220; }
 @media (max-width: 900px) {
@@ -234,7 +234,7 @@
 .pkcal-font-btn { width: 100%; box-sizing: border-box; display: flex;
     justify-content: space-between; align-items: center; gap: 8px;
     padding: 10px 12px; min-height: 44px; border: 1px solid #d7e0ec;
-    border-radius: 12px; background: #fff; color: #202b3c; font: inherit;
+    border-radius: 6px; background: #fff; color: #202b3c; font: inherit;
     font-size: 16px; cursor: pointer; transition: border-color 180ms ease; }
 .pkcal-font-btn:hover, .pkcal-font-btn:focus-visible { outline: none;
     border-color: #f4b942; box-shadow: none; }
@@ -245,7 +245,7 @@
     text-transform: uppercase; color: #687386; }
 .pkcal-font-group:first-child { margin-top: 0; }
 .pkcal-font-item { display: flex; align-items: center; gap: 6px;
-    border: 2px solid transparent; border-radius: 12px; }
+    border: 2px solid transparent; border-radius: 6px; }
 .pkcal-font-item:hover { background: #f4f6f9; }
 .pkcal-font-item__pick { flex: 1; display: flex; justify-content: space-between;
     align-items: baseline; gap: 12px; background: none; border: none;
@@ -278,7 +278,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-app { position: relative; height: 100%; border-radius: 0; box-shadow: none; }
 .pkcal-viewport { position: absolute; inset: 0; height: auto; min-height: 0; }
 .pkcal-topbar { position: absolute; top: 14px; left: 14px; right: 14px;
-    z-index: 35; border-radius: 18px; flex-wrap: nowrap;
+    z-index: 35; border-radius: 6px; flex-wrap: nowrap;
     border: 1px solid rgba(244,185,66,0.28);
     box-shadow: none; }
 .pkcal-topbar__title { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis;
@@ -295,7 +295,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 /* Buttons: flat, one system everywhere, including popups */
 .pkcal-btn { appearance: none; display: inline-flex; align-items: center;
     justify-content: center; gap: 8px; min-height: 42px; padding: 9px 18px;
-    border-radius: 12px; border: 1px solid rgba(5,41,98,0.16);
+    border-radius: 6px; border: 1px solid rgba(5,41,98,0.16);
     background: #fff; color: #052962;
     font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2;
     cursor: pointer; box-shadow: none;
@@ -333,10 +333,10 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     max-height: min(88dvh, calc(100dvh - 32px)); overflow-y: auto;
     overscroll-behavior: contain; scrollbar-width: thin;
     scrollbar-color: rgba(5,41,98,0.35) transparent; padding: 0 22px 22px;
-    border-radius: 22px; border: 1px solid rgba(5,41,98,0.10); }
+    border-radius: 6px; border: 1px solid rgba(5,41,98,0.10); }
 .pkcal-popup__card::-webkit-scrollbar { display: block; width: 6px; }
 .pkcal-popup__card::-webkit-scrollbar-thumb {
-    background: rgba(5,41,98,0.30); border-radius: 999px; }
+    background: rgba(5,41,98,0.30); border-radius: 6px; }
 .pkcal-popup__head { position: sticky; top: 0; z-index: 2;
     margin: 0 -22px; padding: 20px 22px 12px;
     background: #fff;
@@ -346,18 +346,18 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     margin: 18px -22px -22px; padding: 14px 22px 18px;
     background: #fff;
     border-top: 1px solid #eef1f5; gap: 10px; }
-.pkcal-dropzone { border-radius: 16px; background: #f8fafc;
+.pkcal-dropzone { border-radius: 6px; background: #f8fafc;
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
 .pkcal-dropzone .pkcal-btn { margin: 6px 0; }
-.pkcal-textarea { border-radius: 14px; padding: 12px 14px; resize: vertical; }
+.pkcal-textarea { border-radius: 6px; padding: 12px 14px; resize: vertical; }
 .pkcal-history { overscroll-behavior: contain; }
-.pkcal-history__item { border-radius: 16px; background: #f8fafc; }
+.pkcal-history__item { border-radius: 6px; background: #f8fafc; }
 .pkcal-font-list { overscroll-behavior: contain; }
 
 /* Settings slide-over: fixed head/foot, scrolling body, premium groups */
 .pkcal-panel { top: 0; right: 0; bottom: 0; width: min(372px, 100vw);
     display: flex; flex-direction: column; padding: 0; overflow: hidden;
-    border-radius: 22px 0 0 22px; border: none;
+    border-radius: 6px 0 0 6px; border: none;
     border-left: 1px solid rgba(244,185,66,0.35);
     background: #fff;
     box-shadow: none; }
@@ -375,18 +375,18 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     scrollbar-width: thin; scrollbar-color: rgba(5,41,98,0.35) transparent; }
 .pkcal-panel__body::-webkit-scrollbar { width: 6px; }
 .pkcal-panel__body::-webkit-scrollbar-thumb {
-    background: rgba(5,41,98,0.30); border-radius: 999px; }
+    background: rgba(5,41,98,0.30); border-radius: 6px; }
 .pkcal-panel__foot { flex: none; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
     border-top: 1px solid #e6edf5; background: rgba(255,255,255,0.96); }
 .pkcal-panel__foot .pkcal-btn { width: 100%; }
-.pkcal-group { border: 1px solid #e2eaf3; border-radius: 16px;
+.pkcal-group { border: 1px solid #e2eaf3; border-radius: 6px;
     background: #fff; padding: 0; overflow: hidden;
     box-shadow: none; }
 .pkcal-group summary { list-style: none; display: flex; align-items: center;
     gap: 10px; padding: 13px 14px; cursor: pointer; user-select: none; }
 .pkcal-group summary::-webkit-details-marker { display: none; }
 .pkcal-group__icon { width: 32px; height: 32px; flex: none; display: inline-flex;
-    align-items: center; justify-content: center; border-radius: 10px;
+    align-items: center; justify-content: center; border-radius: 6px;
     color: #052962; background: #eef3fa; }
 .pkcal-group__title { font-weight: 800; color: #052962; font-size: 14.5px; }
 .pkcal-group__chev { margin-left: auto; width: 8px; height: 8px; flex: none;
@@ -402,12 +402,12 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-field:has(.pkcal-font-btn), .pkcal-group__fields > .pkcal-field__hint {
     grid-column: 1 / -1; }
 .pkcal-field--check { display: flex; align-items: center; gap: 10px;
-    padding: 8px 10px; border: 1px solid #e2eaf3; border-radius: 12px;
+    padding: 8px 10px; border: 1px solid #e2eaf3; border-radius: 6px;
     background: #f8fafc; }
 .pkcal-field--check > span { color: #202b3c; font-size: 13px; }
 .pkcal-field--color { display: flex; align-items: center;
     justify-content: space-between; gap: 8px; padding: 6px 8px 6px 12px;
-    border: 1px solid #e2eaf3; border-radius: 12px; background: #f8fafc; }
+    border: 1px solid #e2eaf3; border-radius: 6px; background: #f8fafc; }
 .pkcal-field--color > span { color: #202b3c; font-size: 13px; }
 .pkcal-field input[type="file"] { padding: 8px; background: #f8fafc;
     font-size: 12.5px; }
@@ -424,11 +424,11 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-element:active { cursor: grabbing; }
 
 @media (max-width: 900px) {
-    .pkcal-topbar { top: 10px; left: 10px; right: 10px; border-radius: 16px; }
+    .pkcal-topbar { top: 10px; left: 10px; right: 10px; border-radius: 6px; }
     .pkcal-topbar__title { display: none; }
     .pkcal-panel { width: min(100vw, 400px); border-radius: 0; }
     .pkcal-popup { padding: 12px; }
-    .pkcal-popup__card { padding: 0 16px 16px; border-radius: 18px; }
+    .pkcal-popup__card { padding: 0 16px 16px; border-radius: 6px; }
     .pkcal-popup__head { margin: 0 -16px; padding: 16px 16px 10px; }
     .pkcal-popup__actions { margin: 14px -16px -16px; padding: 12px 16px 14px; }
 }
@@ -439,7 +439,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 
 /* Selection: solid accent outline, rounded, label chip, handles.
    Chip and handles counter-scale so they stay readable at any zoom. */
-.pkcal-element { border-radius: 10px; outline: 2px solid transparent;
+.pkcal-element { border-radius: 6px; outline: 2px solid transparent;
     outline-offset: 2px; background: transparent;
     transition: outline-color 150ms ease; }
 .pkcal-element.is-selected { outline-color: #f4b942;
@@ -447,7 +447,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-element__label { position: absolute; left: 0; bottom: 100%; z-index: 3;
     pointer-events: none; white-space: nowrap; padding: 4px 10px;
     margin-bottom: calc(7px * var(--pkcal-ui-scale, 1));
-    border-radius: 999px; background: #052962;
+    border-radius: 6px; background: #052962;
     color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
     box-shadow: none; opacity: 0;
     transform: scale(var(--pkcal-ui-scale, 1));
@@ -474,14 +474,14 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 /* Dropzones: flat card, medallion icon, color-only drag-over */
 .pkcal-dropzone { position: relative; overflow: hidden; cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    padding: 34px 22px 26px; border-radius: 20px; text-align: center;
+    padding: 34px 22px 26px; border-radius: 6px; text-align: center;
     border: 1px solid rgba(5,41,98,0.14);
     background: #f8fafc;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     box-shadow: none;
     transition: border-color 150ms ease; }
 .pkcal-dropzone::after { content: ""; position: absolute; inset: 8px;
-    border-radius: 14px; pointer-events: none;
+    border-radius: 6px; pointer-events: none;
     border: 1px solid rgba(5,41,98,0.10); transition: border-color 180ms ease; }
 .pkcal-dropzone:hover, .pkcal-dropzone:focus-visible { outline: none;
     border-color: rgba(244,185,66,0.75);
@@ -491,7 +491,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     box-shadow: none; }
 .pkcal-dropzone.is-over::after { border-color: rgba(244,185,66,0.8); }
 .pkcal-dropzone__icon { width: 64px; height: 64px; display: inline-flex;
-    align-items: center; justify-content: center; border-radius: 20px;
+    align-items: center; justify-content: center; border-radius: 6px;
     color: #052962; margin-bottom: 6px;
     background: #fdf3d7;
     border: 1px solid rgba(244,185,66,0.45);
@@ -513,7 +513,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     color: #8aa0ba; pointer-events: none; }
 .pkcal-font-search input[type="search"] { flex: 1; min-width: 0;
     box-sizing: border-box; min-height: 48px; padding: 11px 14px 11px 42px;
-    border: 1.5px solid #d7e0ec; border-radius: 14px; font: inherit;
+    border: 1.5px solid #d7e0ec; border-radius: 6px; font: inherit;
     font-size: 15px; background: #fff;
     color: #202b3c; appearance: none;
     transition: border-color 180ms ease; }
@@ -527,7 +527,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-dropdown__trigger { width: 100%; box-sizing: border-box;
     display: flex; align-items: center; justify-content: space-between;
     gap: 8px; min-height: 38px; padding: 7px 10px; cursor: pointer;
-    border: 1px solid #d7e0ec; border-radius: 10px; font: inherit;
+    border: 1px solid #d7e0ec; border-radius: 6px; font: inherit;
     font-size: 13px; font-weight: 600; color: #202b3c; text-align: left;
     background: #fff;
     transition: border-color 160ms ease; }
@@ -543,18 +543,18 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-dropdown.is-open .pkcal-dropdown__chev {
     transform: rotate(225deg); }
 .pkcal-dropdown__menu { position: fixed; z-index: 10001; box-sizing: border-box;
-    overflow-y: auto; padding: 6px; border-radius: 12px;
+    overflow-y: auto; padding: 6px; border-radius: 6px;
     background: #26272e; color: #eceef4;
     border: 1px solid #3a3b44;
     box-shadow: none;
     scrollbar-width: thin; scrollbar-color: #4a4b55 transparent; }
 .pkcal-dropdown__menu::-webkit-scrollbar { width: 6px; }
 .pkcal-dropdown__menu::-webkit-scrollbar-thumb {
-    background: #4a4b55; border-radius: 999px; }
+    background: #4a4b55; border-radius: 6px; }
 .pkcal-dropdown__menu[hidden] { display: none; }
 .pkcal-dropdown__option { width: 100%; box-sizing: border-box;
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; padding: 7px 10px; border: none; border-radius: 8px;
+    gap: 10px; padding: 7px 10px; border: none; border-radius: 6px;
     background: none; font: inherit; font-size: 13.5px; font-weight: 500;
     line-height: 1.35; color: #eceef4; text-align: left; cursor: pointer;
     min-height: 34px;
@@ -570,7 +570,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     transform: rotate(45deg); }
 .pkcal-dropdown--toolbar .pkcal-dropdown__trigger { min-height: 40px;
     background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.22);
-    color: #fff; border-radius: 11px; }
+    color: #fff; border-radius: 6px; }
 .pkcal-dropdown--toolbar .pkcal-dropdown__chev { border-color: #f4b942; }
 .pkcal-toolbar__control { display: inline-flex; align-items: center; gap: 7px;
     color: #c9d6ea; font-weight: 600; white-space: nowrap; }
@@ -579,28 +579,28 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 /* Custom color swatch + palette/hex/HSL popover */
 .pkcal-swatch { display: inline-flex; align-items: center; gap: 8px;
     min-height: 40px; padding: 5px 10px 5px 6px; cursor: pointer;
-    border: 1px solid #d7e0ec; border-radius: 12px; font: inherit;
+    border: 1px solid #d7e0ec; border-radius: 6px; font: inherit;
     background: #fff;
     transition: border-color 160ms ease; }
 .pkcal-swatch:hover { border-color: rgba(244,185,66,0.85); }
 .pkcal-swatch:focus-visible, .pkcal-swatch.is-open { outline: none;
     border-color: #f4b942; box-shadow: none; }
 .pkcal-swatch__chip { width: 28px; height: 28px; flex: none;
-    border-radius: 9px; border: 1px solid rgba(5,41,98,0.18);
+    border-radius: 6px; border: 1px solid rgba(5,41,98,0.18);
     box-shadow: none; }
 .pkcal-swatch__hex { font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
     color: #43506a; font-variant-numeric: tabular-nums; }
 .pkcal-swatch--toolbar { background: rgba(255,255,255,0.10);
-    border-color: rgba(255,255,255,0.22); border-radius: 11px; }
+    border-color: rgba(255,255,255,0.22); border-radius: 6px; }
 .pkcal-swatch--toolbar .pkcal-swatch__hex { color: #e8eef7; }
 .pkcal-color-pop { position: fixed; z-index: 10001; box-sizing: border-box;
-    padding: 12px; border-radius: 12px;
+    padding: 12px; border-radius: 6px;
     background: #26272e; color: #eceef4;
     border: 1px solid #3a3b44;
     box-shadow: none; }
 .pkcal-color-pop__grid { display: grid; grid-template-columns: repeat(5, 1fr);
     gap: 8px; margin-bottom: 14px; }
-.pkcal-color-pop__swatch { width: 100%; aspect-ratio: 1; border-radius: 11px;
+.pkcal-color-pop__swatch { width: 100%; aspect-ratio: 1; border-radius: 6px;
     border: 1px solid rgba(5,41,98,0.16); cursor: pointer; padding: 0;
     transition: border-color 150ms ease; }
 .pkcal-color-pop__swatch:hover {
@@ -609,7 +609,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     align-items: center; gap: 10px; margin-top: 10px;
     font-size: 12px; font-weight: 700; color: #a7abb8; }
 .pkcal-color-pop__row input[type="range"] { appearance: none;
-    -webkit-appearance: none; width: 100%; height: 14px; border-radius: 999px;
+    -webkit-appearance: none; width: 100%; height: 14px; border-radius: 6px;
     border: 1px solid rgba(5,41,98,0.16); cursor: pointer; }
 .pkcal-color-pop__row input[type="range"][data-hsl="h"] {
     background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
@@ -622,7 +622,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     border: 2px solid #052962; box-shadow: none; }
 .pkcal-color-pop__hex input { box-sizing: border-box; width: 100%;
     min-height: 34px; padding: 6px 10px; border: 1px solid #3a3b44;
-    border-radius: 8px; background: #1e1f24; font: inherit;
+    border-radius: 6px; background: #1e1f24; font: inherit;
     font-weight: 700; letter-spacing: 0.05em;
     text-transform: uppercase; color: #eceef4; }
 .pkcal-color-pop__hex input:focus { outline: none; border-color: #f4b942;
@@ -638,7 +638,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-file-pick__clear[hidden] { display: none; }
 .pkcal-font-btn__aa { flex: none; width: 34px; height: 34px;
     display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 10px; font-weight: 800; color: #231600;
+    border-radius: 6px; font-weight: 800; color: #231600;
     background: #f4b942; }
 .pkcal-font-btn__name { flex: 1; text-align: left; font-size: 17px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -646,7 +646,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 
 /* 0.5.3 live fixes: panel below topbar, preview exit, preloader. */
 .pkcal-panel { top: 92px; right: 14px; bottom: 14px; z-index: 34;
-    border-radius: 22px; border: 1px solid rgba(244,185,66,0.35); }
+    border-radius: 6px; border: 1px solid rgba(244,185,66,0.35); }
 .pkcal-preview-exit { display: none !important; }
 .pkcal-app.is-preview .pkcal-preview-exit { display: inline-flex !important;
     top: 16px; right: 16px; z-index: 10000; }
@@ -659,14 +659,14 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     pointer-events: none; }
 @media (max-width: 900px) {
     .pkcal-panel { top: 84px; right: 10px; bottom: 10px; left: auto;
-        width: min(100vw - 20px, 400px); border-radius: 20px; }
+        width: min(100vw - 20px, 400px); border-radius: 6px; }
 }
 
 /* Empty added image: editor hint only, never drawn on canvas. */
 .pkcal-element__empty { position: absolute; inset: 0; display: flex;
     flex-direction: column; align-items: center; justify-content: center;
     gap: 8px; pointer-events: none; border: 1.5px solid rgba(5,41,98,0.28);
-    border-radius: 12px; background: rgba(255,255,255,0.55);
+    border-radius: 6px; background: rgba(255,255,255,0.55);
     color: #052962; font-size: 15px; font-weight: 700; }
 .pkcal-app.is-preview .pkcal-element__empty { display: none; }
 
@@ -679,13 +679,13 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     scrollbar-width: thin; scrollbar-color: rgba(5,41,98,0.35) transparent; }
 .pkcal-tpl__row { display: flex; align-items: center; gap: 12px;
     width: 100%; box-sizing: border-box; padding: 10px 12px;
-    border: 1.5px solid #e2eaf3; border-radius: 12px; background: #fff;
+    border: 1.5px solid #e2eaf3; border-radius: 6px; background: #fff;
     font: inherit; text-align: left; cursor: pointer;
     transition: border-color 150ms ease, background-color 150ms ease; }
 .pkcal-tpl__row:hover { border-color: #b9c9de; background: #f8fafc; }
 .pkcal-tpl__row:focus-visible { outline: 2px solid #052962; outline-offset: 1px; }
 .pkcal-tpl__row.is-selected { border-color: #052962; background: #eef3fa; }
-.pkcal-tpl__swatch { flex: none; width: 34px; height: 34px; border-radius: 9px;
+.pkcal-tpl__swatch { flex: none; width: 34px; height: 34px; border-radius: 6px;
     display: flex; align-items: flex-end; padding: 5px; box-sizing: border-box;
     border: 1px solid rgba(3,29,70,0.14); }
 .pkcal-tpl__swatch > span { display: block; width: 14px; height: 4px;
@@ -697,7 +697,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pkcal-tpl__preview { display: grid; gap: 12px; min-width: 0; }
 .pkcal-tpl__stage { display: flex; align-items: center; justify-content: center;
-    background: #eef1f5; border: 1px solid #e2eaf3; border-radius: 14px;
+    background: #eef1f5; border: 1px solid #e2eaf3; border-radius: 6px;
     padding: 16px; box-sizing: border-box; }
 .pkcal-tpl__canvas { display: block; max-width: 100%; max-height: 62vh;
     width: auto; height: auto; background: #fff; border-radius: 6px;
@@ -731,11 +731,11 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 /* Right-click menu: flat, color-only hover, no motion. */
 .pkcal-context { position: fixed; z-index: 10003; min-width: 216px;
     padding: 6px; box-sizing: border-box; background: #fff;
-    border: 1px solid #dce2ea; border-radius: 12px;
+    border: 1px solid #dce2ea; border-radius: 6px;
     box-shadow: none; }
 .pkcal-context[hidden] { display: none; }
 .pkcal-context__item { display: block; width: 100%; box-sizing: border-box;
-    padding: 9px 12px; border: none; border-radius: 8px; background: none;
+    padding: 9px 12px; border: none; border-radius: 6px; background: none;
     font: inherit; font-size: 14px; font-weight: 600; color: #202b3c;
     text-align: left; cursor: pointer; }
 .pkcal-context__item:hover, .pkcal-context__item:focus-visible {
@@ -750,14 +750,14 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-bg-presets { grid-column: 1 / -1; display: grid;
     grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pkcal-bg-preset { display: grid; gap: 7px; justify-items: center;
-    padding: 10px 6px; border: 1.5px solid #e2eaf3; border-radius: 12px;
+    padding: 10px 6px; border: 1.5px solid #e2eaf3; border-radius: 6px;
     background: #fff; font: inherit; font-size: 12.5px; font-weight: 700;
     color: #202b3c; cursor: pointer;
     transition: border-color 150ms ease, background-color 150ms ease; }
 .pkcal-bg-preset:hover { border-color: #b9c9de; background: #f8fafc; }
 .pkcal-bg-preset:focus-visible { outline: 2px solid #052962; outline-offset: 1px; }
 .pkcal-bg-preset.is-selected { border-color: #052962; background: #eef3fa; }
-.pkcal-bg-preset__swatch { width: 100%; height: 34px; border-radius: 8px;
+.pkcal-bg-preset__swatch { width: 100%; height: 34px; border-radius: 6px;
     border: 1px solid #dce2ea; box-sizing: border-box; }
 .pkcal-bg-preset__swatch--light { background: #ffffff; }
 .pkcal-bg-preset__swatch--dark { background: #111827; }
@@ -809,7 +809,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 
 /* Typography controls */
 .pkcal-typo { grid-column: 1 / -1; border: 1px solid #e2eaf3;
-    border-radius: 12px; background: #f8fafc; padding: 10px 12px;
+    border-radius: 6px; background: #f8fafc; padding: 10px 12px;
     display: grid; gap: 7px; }
 .pkcal-typo__head { display: flex; align-items: center;
     justify-content: space-between; gap: 10px; font-weight: 800;
@@ -829,7 +829,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 /* Export sidebar */
 .pkcal-export__body { display: grid; gap: 14px; align-content: start;
     grid-auto-rows: max-content; }
-.pkcal-export__preview { border: 1px solid #e2eaf3; border-radius: 12px;
+.pkcal-export__preview { border: 1px solid #e2eaf3; border-radius: 6px;
     background: #f8fafc; padding: 10px; display: flex; overflow: hidden;
     align-items: center; justify-content: center; min-height: 180px; }
 .pkcal-export__preview canvas { display: block; flex: none; min-width: 0;
@@ -839,7 +839,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-export__formats { display: grid; grid-template-columns: repeat(3, 1fr);
     gap: 8px; }
 .pkcal-export__format { min-height: 44px; border: 1px solid #d7e0ec;
-    border-radius: 12px; background: #fff; color: #202b3c; font: inherit;
+    border-radius: 6px; background: #fff; color: #202b3c; font: inherit;
     font-weight: 800; cursor: pointer;
     transition: background-color 150ms ease, border-color 150ms ease,
         color 150ms ease; }
@@ -863,12 +863,12 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-topbar__title { font-size: 14px; gap: 12px; }
 .pkcal-topbar__size { color: #a7abb8; }
 .pkcal-topbar .pkcal-btn { min-height: 36px; padding: 7px 16px;
-    border-radius: 8px; background: transparent; border-color: transparent;
+    border-radius: 6px; background: transparent; border-color: transparent;
     color: #eceef4; }
 .pkcal-topbar .pkcal-btn:hover { background: #33343c; }
 .pkcal-topbar .pkcal-btn--primary { background: #f4b942; color: #231600; }
 .pkcal-topbar .pkcal-btn--primary:hover { background: #ffc95e; }
-.pkcal-app .pkcal-icon-btn { width: 36px; height: 36px; border-radius: 8px;
+.pkcal-app .pkcal-icon-btn { width: 36px; height: 36px; border-radius: 6px;
     color: #c9ccd6; }
 .pkcal-app .pkcal-icon-btn:hover, .pkcal-app .pkcal-icon-btn.is-active {
     background: #33343c; color: #fff; }
@@ -879,7 +879,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     overflow-y: auto; scrollbar-width: none; }
 .pkcal-rail::-webkit-scrollbar { display: none; }
 .pkcal-rail__btn { display: flex; flex-direction: column; align-items: center;
-    gap: 4px; padding: 9px 2px; border: none; border-radius: 10px;
+    gap: 4px; padding: 9px 2px; border: none; border-radius: 6px;
     background: transparent; color: #c9ccd6; font: inherit; font-size: 10.5px;
     font-weight: 600; cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease; }
@@ -900,10 +900,10 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     scrollbar-width: thin; scrollbar-color: #4a4b55 transparent; }
 .pkcal-drawer__body::-webkit-scrollbar { width: 6px; }
 .pkcal-drawer__body::-webkit-scrollbar-thumb { background: #4a4b55;
-    border-radius: 999px; }
+    border-radius: 6px; }
 .pkcal-drawer__action { display: flex; align-items: center; gap: 12px;
     width: 100%; box-sizing: border-box; min-height: 52px; padding: 10px 14px;
-    margin-bottom: 10px; border: 1px solid #3a3b44; border-radius: 12px;
+    margin-bottom: 10px; border: 1px solid #3a3b44; border-radius: 6px;
     background: #2e2f37; color: #eceef4; font: inherit; font-size: 14px;
     font-weight: 700; text-align: left; cursor: pointer;
     transition: background-color 150ms ease, border-color 150ms ease; }
@@ -920,7 +920,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     transform: none; z-index: 32; display: flex;
     align-items: center; gap: 6px; flex-wrap: nowrap; height: 48px;
     max-width: calc(100% - 112px); overflow-x: auto; scrollbar-width: none;
-    padding: 6px 10px; border-radius: 12px; background: #26272e;
+    padding: 6px 10px; border-radius: 6px; background: #26272e;
     border: 1px solid #3a3b44; color: #eceef4;
     box-shadow: none; backdrop-filter: none;
     -webkit-backdrop-filter: none; }
@@ -929,50 +929,50 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     white-space: nowrap; margin: 0 4px 0 2px; }
 .pkcal-toolbar__icon { flex: none; width: 36px; height: 36px; display: inline-flex;
     align-items: center; justify-content: center; border: none;
-    border-radius: 8px; background: transparent; color: #eceef4;
+    border-radius: 6px; background: transparent; color: #eceef4;
     font: inherit; cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease; }
 .pkcal-toolbar__icon:hover { background: #3a3b44; color: #fff; }
 .pkcal-toolbar__icon.is-active { background: #3a3b44; color: #f4b942; }
 .pkcal-toolbar__font { flex: none; max-width: 168px; height: 36px;
-    padding: 0 10px; border: none; border-radius: 8px; background: transparent;
+    padding: 0 10px; border: none; border-radius: 6px; background: transparent;
     color: #eceef4; font-size: 14px; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; cursor: pointer; }
 .pkcal-toolbar__font:hover { background: #3a3b44; }
 .pkcal-toolbar__font span { color: #f4b942; font-weight: 800; }
 .pkcal-toolbar__num { flex: none; width: 58px; height: 36px; box-sizing: border-box;
-    padding: 0 6px; border: 1px solid #3a3b44; border-radius: 8px;
+    padding: 0 6px; border: 1px solid #3a3b44; border-radius: 6px;
     background: #1e1f24; color: #fff; font: inherit; font-size: 13px;
     text-align: center; }
 .pkcal-toolbar .pkcal-dropdown__trigger { min-height: 36px; height: 36px;
-    padding: 0 10px; border-radius: 8px; background: transparent;
+    padding: 0 10px; border-radius: 6px; background: transparent;
     border-color: transparent; color: #eceef4; font-size: 13px; }
 .pkcal-toolbar .pkcal-dropdown__trigger:hover { background: #3a3b44; }
 .pkcal-toolbar .pkcal-swatch { min-height: 36px; height: 36px; padding: 4px 8px 4px 5px;
-    border-radius: 8px; background: transparent; border-color: transparent; }
+    border-radius: 6px; background: transparent; border-color: transparent; }
 .pkcal-toolbar .pkcal-swatch:hover { background: #3a3b44; }
 .pkcal-toolbar .pkcal-swatch__chip { width: 24px; height: 24px; border-radius: 6px; }
 .pkcal-toolbar .pkcal-swatch__hex { color: #c9ccd6; }
 .pkcal-zoombar { position: absolute; right: 14px; bottom: 14px; z-index: 32;
     display: flex; align-items: center; gap: 4px; height: 40px;
-    padding: 0 8px; border-radius: 10px; background: #26272e;
+    padding: 0 8px; border-radius: 6px; background: #26272e;
     border: 1px solid #3a3b44; color: #eceef4;
     box-shadow: none; }
 .pkcal-zoombar .pkcal-icon-btn { width: 30px; height: 30px; }
 .pkcal-zoombar__slider { width: 110px; accent-color: #f4b942; cursor: pointer; }
 .pkcal-zoombar__pct { min-width: 48px; height: 30px; border: none;
-    border-radius: 7px; background: transparent; color: #eceef4; font: inherit;
+    border-radius: 6px; background: transparent; color: #eceef4; font: inherit;
     font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums;
     cursor: pointer; }
 .pkcal-zoombar__pct:hover { background: #3a3b44; }
 .pkcal-context { min-width: 272px; padding: 6px; background: #26272e;
-    border: 1px solid #3a3b44; border-radius: 12px; color: #eceef4;
+    border: 1px solid #3a3b44; border-radius: 6px; color: #eceef4;
     box-shadow: none;
     max-height: calc(100dvh - 16px); overflow-y: auto;
     overscroll-behavior: contain; scrollbar-width: thin;
     scrollbar-color: #4a4b55 transparent; }
 .pkcal-context__item { display: flex; align-items: center; gap: 11px;
-    width: 100%; padding: 9px 10px; border-radius: 8px; color: #eceef4;
+    width: 100%; padding: 9px 10px; border-radius: 6px; color: #eceef4;
     font-size: 13.5px; font-weight: 500; }
 .pkcal-context__item:hover, .pkcal-context__item:focus-visible {
     background: #3a3b44; color: #fff; }
@@ -991,7 +991,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-app.is-preview .pkcal-zoombar { display: none !important; }
 .pkcal-app.is-topbar-collapsed .pkcal-topbar,
 .pkcal-app.is-topbar-collapsed .pkcal-rail { display: none; }
-.pkcal-topbar-expand { top: 10px; right: 10px; border-radius: 10px;
+.pkcal-topbar-expand { top: 10px; right: 10px; border-radius: 6px;
     background: #26272e; border-color: #3a3b44; color: #f4b942; }
 .pkcal-stage__status { bottom: 64px; }
 @media (max-width: 760px) {
@@ -1008,11 +1008,11 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 
 /* Font picker: premium segmented category filter. */
 .pkcal-font-cats { display: flex; flex-wrap: nowrap; gap: 2px; margin: 14px 0 4px;
-    padding: 4px; border-radius: 12px; background: #e9eef5;
+    padding: 4px; border-radius: 6px; background: #e9eef5;
     overflow-x: auto; scrollbar-width: none; }
 .pkcal-font-cats::-webkit-scrollbar { display: none; }
 .pkcal-font-cat { flex: 1 0 auto; min-height: 34px; padding: 7px 14px;
-    border: none; border-radius: 9px; background: transparent;
+    border: none; border-radius: 6px; background: transparent;
     color: #5b6a82; font: inherit; font-size: 13px; font-weight: 700;
     cursor: pointer; white-space: nowrap;
     transition: background-color 150ms ease, color 150ms ease; }
@@ -1025,7 +1025,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-toolbar__spacing input[type="range"] { width: 64px; accent-color: #f4b942; }
 .pkcal-font-fetch-row { display: flex; align-items: center; gap: 12px;
     width: 100%; box-sizing: border-box; margin: 8px 0; padding: 12px 14px;
-    border: 1px solid #d7e0ec; border-radius: 12px; background: #f8fafc;
+    border: 1px solid #d7e0ec; border-radius: 6px; background: #f8fafc;
     color: #202b3c; font: inherit; text-align: left; cursor: pointer; }
 .pkcal-font-fetch-row:hover { background: #eef3fa; }
 .pkcal-font-fetch-row__aa { flex: none; font-size: 20px; font-weight: 800; color: #052962; }
@@ -1061,12 +1061,12 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 /* Uploads panel: Canva-style left drawer. */
 .pkcal-uploads__button { width: 100%; min-height: 44px; display: flex;
     align-items: center; justify-content: center; gap: 9px; border: none;
-    border-radius: 10px; background: #f4b942; color: #202b3c; font: inherit;
+    border-radius: 6px; background: #f4b942; color: #202b3c; font: inherit;
     font-size: 14px; font-weight: 800; cursor: pointer; }
 .pkcal-uploads__button:hover { background: #ffc95e; }
 .pkcal-uploads__drop { margin-top: 14px; padding: 26px 16px; display: grid;
     justify-items: center; gap: 6px; text-align: center; cursor: pointer;
-    border: 1.5px solid #4a4b55; border-radius: 12px; color: #fff; }
+    border: 1.5px solid #4a4b55; border-radius: 6px; color: #fff; }
 .pkcal-uploads__drop span { color: #a7abb8; font-size: 12.5px; }
 .pkcal-uploads__drop:hover, .pkcal-uploads__drop.is-over {
     border-color: #f4b942; background: #33343c; }
@@ -1074,7 +1074,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-uploads__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pkcal-uploads__item { position: relative; }
 .pkcal-uploads__pick { width: 100%; padding: 0; border: 1px solid #3a3b44;
-    border-radius: 10px; overflow: hidden; background: #33343c; cursor: pointer; }
+    border-radius: 6px; overflow: hidden; background: #33343c; cursor: pointer; }
 .pkcal-uploads__pick:hover { border-color: #f4b942; }
 .pkcal-uploads__pick img { display: block; width: 100%; height: 92px;
     object-fit: cover; }
@@ -1164,7 +1164,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     background: #052962; color: #fff; border-color: #052962; }
 .pkcal-open-editor:hover { background: #0a3a7d; }
 .pkcal-app { position: relative; height: min(72vh, 760px); min-height: 420px;
-    border-radius: 16px; overflow: hidden; }
+    border-radius: 6px; overflow: hidden; }
 .pkcal-app:not(.is-editor-open) .pkcal-topbar,
 .pkcal-app:not(.is-editor-open) .pkcal-rail,
 .pkcal-app:not(.is-editor-open) .pkcal-zoombar,
@@ -1190,7 +1190,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-gallery__grid { display: grid; gap: 16px;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .pkcal-gallery__card { display: grid; gap: 10px; padding: 12px;
-    border: 1px solid #d7e0ec; border-radius: 14px; background: #fff;
+    border: 1px solid #d7e0ec; border-radius: 6px; background: #fff;
     color: #052962; font: inherit; font-weight: 700; text-align: left;
     cursor: pointer; box-shadow: none;
     transition: background-color 150ms ease, border-color 150ms ease; }
@@ -1251,11 +1251,11 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 /* Simple landing: preview card left, action panel right. */
 .pkcal-landing { grid-template-columns: minmax(0, 1fr) 300px; }
 .pkcal-preview-card { background: #fff; border: 1px solid #d7e0ec;
-    border-radius: 16px; padding: 20px; overflow: hidden; }
+    border-radius: 6px; padding: 20px; overflow: hidden; }
 .pkcal-action-panel { display: grid; gap: 12px; align-content: start;
     position: sticky; top: 20px; min-width: 0; }
 .pkcal-action { width: 100%; min-height: 54px; font-size: 16px;
-    border-radius: 12px; }
+    border-radius: 6px; }
 .pkcal-action--primary { background: #052962; color: #fff;
     border-color: #052962; }
 .pkcal-action--primary:hover { background: #0a3a7d; }
@@ -1276,11 +1276,11 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app.is-editor-open .pkcal-pages { display: flex; gap: 14px;
     position: absolute; left: 84px; right: 16px; bottom: 14px; z-index: 34;
     overflow-x: auto; overflow-y: hidden; padding: 12px 14px;
-    background: rgba(23,24,28,0.96); border-radius: 16px;
+    background: rgba(23,24,28,0.96); border-radius: 6px;
     scrollbar-width: none; align-items: stretch; }
 .pkcal-pages::-webkit-scrollbar { display: none; }
 .pkcal-page { position: relative; flex: none; padding: 6px;
-    border-radius: 12px; background: transparent; }
+    border-radius: 6px; background: transparent; }
 .pkcal-page:hover, .pkcal-page:focus-within { background: rgba(255,255,255,0.07); }
 .pkcal-page.is-active { background: rgba(244,185,66,0.12);
     outline: 2px solid #f4b942; outline-offset: -2px; }
@@ -1288,15 +1288,15 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     color: #e8eef7; font: inherit; font-size: 11px; font-weight: 700;
     cursor: pointer; padding: 0; text-align: left; }
 .pkcal-page__thumb canvas { width: 104px; height: 74px; object-fit: contain;
-    background: #fff; border-radius: 7px; display: block; }
+    background: #fff; border-radius: 6px; display: block; }
 .pkcal-page__thumb span { padding-left: 2px; }
 .pkcal-page__tools { position: absolute; top: 10px; right: 10px;
-    display: flex; gap: 3px; padding: 3px; border-radius: 999px;
+    display: flex; gap: 3px; padding: 3px; border-radius: 6px;
     background: rgba(18,19,23,0.88); opacity: 0; pointer-events: none; }
 .pkcal-page:hover .pkcal-page__tools,
 .pkcal-page:focus-within .pkcal-page__tools { opacity: 1; pointer-events: auto; }
 .pkcal-page__tool { position: relative; display: grid; place-items: center;
-    width: 28px; height: 28px; padding: 0; border: none; border-radius: 999px;
+    width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px;
     background: transparent; color: #e8eef7; cursor: pointer; }
 .pkcal-page__tool svg { width: 16px; height: 16px; display: block; }
 .pkcal-page__tool:hover:not(:disabled),
@@ -1314,7 +1314,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-page__tool:last-child::after { left: auto; right: 0; transform: none; }
 .pkcal-page__add { position: relative; flex: none; display: grid;
     place-items: center; align-content: center; gap: 6px; width: 104px;
-    min-height: 104px; padding: 10px; border-radius: 12px; border: none;
+    min-height: 104px; padding: 10px; border-radius: 6px; border: none;
     background: rgba(255,255,255,0.07); color: #e8eef7; font: inherit;
     font-size: 12px; font-weight: 700; cursor: pointer; }
 .pkcal-page__add svg { width: 24px; height: 24px; }
@@ -1322,7 +1322,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     background: rgba(255,255,255,0.14); color: #fff; }
 .pkcal-pages__global { flex: none; align-self: center; color: #e8eef7;
     font-size: 12px; font-weight: 700; display: flex; align-items: center;
-    gap: 8px; padding: 8px 10px; border-radius: 999px;
+    gap: 8px; padding: 8px 10px; border-radius: 6px;
     background: rgba(255,255,255,0.07); cursor: pointer; white-space: nowrap; }
 .pkcal-pages__global input { width: 16px; height: 16px; margin: 0;
     accent-color: #f4b942; cursor: pointer; }
@@ -1371,7 +1371,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 
 .pkcal-template-filter { display: flex; flex-wrap: wrap; gap: 6px;
     margin: 0 0 12px; }
-.pkcal-template-filter__btn { border: none; border-radius: 999px;
+.pkcal-template-filter__btn { border: none; border-radius: 6px;
     padding: 7px 11px; background: #eef3fa; color: #33445e;
     font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .pkcal-template-filter__btn:hover { background: #dfe9f5; color: #052962; }
@@ -1409,13 +1409,13 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-action-panel { position: static; max-height: none;
     overflow: visible; gap: 10px; }
 .pkcal-side-section { position: relative; border: 1px solid #d7e0ec;
-    border-radius: 14px; background: #fff; }
+    border-radius: 6px; background: #fff; }
 .pkcal-side-section__head { display: flex; align-items: center; }
 .pkcal-side-section__toggle { flex: 1; min-width: 0; display: flex;
     align-items: center; justify-content: space-between; gap: 10px;
     padding: 10px 12px; border: none; background: none; font: inherit;
     font-size: 15px; font-weight: 800; color: #052962; text-align: left;
-    cursor: pointer; border-radius: 14px; }
+    cursor: pointer; border-radius: 6px; }
 .pkcal-side-section__toggle:focus-visible,
 .pkcal-settings-toggle:focus-visible, .pkcal-fullscreen-btn:focus-visible {
     outline: none; box-shadow: none; }
@@ -1430,13 +1430,13 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     grid-template-columns: 1fr 1fr; gap: 8px; }
 .pkcal-side-toggles { display: grid; gap: 6px; }
 .pkcal-side-toggles .pkcal-field--check { padding: 6px 10px;
-    border-radius: 10px; }
+    border-radius: 6px; }
 .pkcal-side-toggles .pkcal-field--check > span { font-size: 13px; }
 .pkcal-action-panel .pkcal-gallery { margin-top: 0; }
 .pkcal-action-panel .pkcal-gallery__grid { max-height: 320px; }
 /* Smaller landing buttons. */
 .pkcal-action { min-height: 42px; padding: 8px 14px; font-size: 14px;
-    border-radius: 10px; }
+    border-radius: 6px; }
 .pkcal-open-editor { min-height: 42px; padding: 8px 14px; font-size: 14px; }
 .pkcal-action span { display: inline; margin-left: 6px; font-size: 12px; }
 .pkcal-year-control__btn { width: 36px; height: 36px; font-size: 20px; }
@@ -1448,7 +1448,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 
 /* Editor settings panel floats at content height, not full height. */
 .pkcal-panel { top: 64px; left: 80px; bottom: auto;
-    max-height: calc(100dvh - 80px); border-radius: 16px;
+    max-height: calc(100dvh - 80px); border-radius: 6px;
     border: 1px solid #33343c; }
 .pkcal-export { left: auto; right: 12px; }
 @media (max-width: 760px) {
@@ -1461,7 +1461,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-fullscreen-btn { position: absolute; top: 12px; right: 12px;
     z-index: 37; display: inline-flex; align-items: center;
     justify-content: center; width: 40px; height: 40px; padding: 0;
-    border: none; border-radius: 10px; background: transparent;
+    border: none; border-radius: 6px; background: transparent;
     color: #ffffff; cursor: pointer; opacity: 0; pointer-events: none;
     transition: opacity 150ms ease; }
 .pkcal-fullscreen-btn { background: rgba(23,24,28,0.88); }
@@ -1487,7 +1487,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-main.is-fullscreen-preview .pkcal-preview-pager {
     position: fixed; left: 50%; bottom: 16px; z-index: 10001;
     transform: translateX(-50%); margin: 0; padding: 6px 8px;
-    border-radius: 999px; background: rgba(38,39,46,0.94); color: #eceef4; }
+    border-radius: 6px; background: rgba(38,39,46,0.94); color: #eceef4; }
 .pkcal-main.is-fullscreen-preview .pkcal-preview-pager[hidden] {
     display: none; }
 .pkcal-main.is-fullscreen-preview .pkcal-preview-pager .pkcal-btn {
@@ -1554,7 +1554,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
  * so the sidebar stays short; country, language, year stay out. */
 .pkcal-settings-toggle { display: flex; align-items: center; gap: 8px;
     width: 100%; min-height: 40px; padding: 8px 10px; box-sizing: border-box;
-    border: 1px solid #d7e0ec; border-radius: 10px; background: transparent;
+    border: 1px solid #d7e0ec; border-radius: 6px; background: transparent;
     font: inherit; font-size: 14px; font-weight: 700; color: #052962;
     text-align: left; cursor: pointer; }
 .pkcal-settings-toggle:hover,
@@ -1581,11 +1581,11 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-download__menu { position: absolute; top: calc(100% + 6px);
     left: 0; right: 0; z-index: 60; display: grid; gap: 2px;
     padding: 6px; box-sizing: border-box; border: 1px solid #3a3b44;
-    border-radius: 12px; background: #26272e; color: #eceef4;
+    border-radius: 6px; background: #26272e; color: #eceef4;
     box-shadow: none; }
 .pkcal-download__menu[hidden] { display: none; }
 .pkcal-download__item { display: flex; align-items: center; gap: 10px;
-    min-height: 34px; padding: 7px 10px; border: none; border-radius: 8px;
+    min-height: 34px; padding: 7px 10px; border: none; border-radius: 6px;
     background: transparent; font: inherit; font-size: 13.5px;
     font-weight: 500; line-height: 1.35; color: #eceef4;
     text-align: left; cursor: pointer; }
@@ -1595,7 +1595,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 
 /* All templates popup: search above the filter chips. */
 .pkcal-tpl__search { display: flex; align-items: center; gap: 10px;
-    padding: 0 14px; border: 1px solid #d7e0ec; border-radius: 12px;
+    padding: 0 14px; border: 1px solid #d7e0ec; border-radius: 6px;
     background: #fff; color: #687386; }
 .pkcal-tpl__search:focus-within { border-color: #052962;
     box-shadow: none; }
@@ -1621,7 +1621,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-rotate-handle { position: absolute; left: 50%; top: 0; z-index: 5;
     display: flex; align-items: center; justify-content: center;
     width: 26px; height: 26px; box-sizing: border-box;
-    border-radius: 999px; background: #26272e; color: #f4b942;
+    border-radius: 6px; background: #26272e; color: #f4b942;
     border: 1.5px solid rgba(244,185,66,0.65); cursor: grab;
     touch-action: none;
     transform: translate(-50%, calc(-100% - 16px))
@@ -1677,19 +1677,19 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     padding: 2px; }
 .pkcal-preview-thumbs::-webkit-scrollbar { display: none; }
 .pkcal-preview-thumb { position: relative; flex: none; padding: 3px;
-    border: 2px solid transparent; border-radius: 10px;
+    border: 2px solid transparent; border-radius: 6px;
     background: rgba(255,255,255,0.08); cursor: pointer; }
 .pkcal-preview-thumb canvas { display: block; width: 64px; height: 48px;
     object-fit: cover; border-radius: 6px; background: #ffffff; }
 .pkcal-preview-thumb span { position: absolute; right: 6px; bottom: 5px;
-    padding: 1px 6px; border-radius: 999px;
+    padding: 1px 6px; border-radius: 6px;
     background: rgba(23,24,28,0.82); color: #ffffff; font-size: 11px;
     font-weight: 800; }
 .pkcal-preview-thumb:hover, .pkcal-preview-thumb:focus-visible {
     border-color: rgba(244,185,66,0.65); outline: none; }
 .pkcal-preview-thumb.is-active { border-color: #f4b942; }
 .pkcal-main.is-fullscreen-preview .pkcal-preview-pager {
-    border-radius: 18px; padding: 10px 12px; }
+    border-radius: 6px; padding: 10px 12px; }
 
 /* Flat design: focus is an outline, never a shadow ring. */
 .pkcal-tool :focus-visible { outline: 2px solid #f4b942;
@@ -1700,7 +1700,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app.is-editor-open .pkcal-pages-toggle { position: absolute;
     left: 50%; bottom: 156px; z-index: 35; display: inline-flex;
     align-items: center; justify-content: center; width: 44px;
-    height: 28px; padding: 0; border: none; border-radius: 999px;
+    height: 28px; padding: 0; border: none; border-radius: 6px;
     background: rgba(23,24,28,0.96); color: #eceef4; cursor: pointer;
     transform: translateX(-50%); }
 .pkcal-app.is-editor-open .pkcal-pages-toggle:hover { background: #052962;
@@ -1770,3 +1770,38 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-tool .pkcal-font-search input[type="search"]:focus,
 .pkcal-tool .pkcal-font-search input[type="search"]:focus-visible {
     outline: none; box-shadow: none; }
+
+/* Landing controls stay light and flat: year chevrons are plain
+ * transparent icons, landing menus match the light sidebar while
+ * editor menus keep the dark context-menu look. */
+.pkcal-action-panel .pkcal-year-control__btn {
+    background: transparent; border: none; color: #052962;
+    box-shadow: none; }
+.pkcal-action-panel .pkcal-year-control__btn:hover {
+    background: #eef3fa; color: #052962; border: none; }
+.pkcal-action-panel .pkcal-year-control__btn:focus-visible {
+    background: #eef3fa; outline: none; box-shadow: none; }
+.pkcal-action-panel .pkcal-year-control__btn:disabled {
+    background: transparent; border: none; color: #a7b4c6;
+    cursor: default; }
+.pkcal-dropdown__menu--light { background: #ffffff; color: #202b3c;
+    border: 1px solid #d7e0ec; padding: 4px;
+    scrollbar-color: #c3cedd transparent; }
+.pkcal-dropdown__menu--light::-webkit-scrollbar-thumb {
+    background: #c3cedd; }
+.pkcal-dropdown__menu--light .pkcal-dropdown__option {
+    color: #202b3c; min-height: 34px; padding: 7px 10px; }
+.pkcal-dropdown__menu--light .pkcal-dropdown__option:hover,
+.pkcal-dropdown__menu--light .pkcal-dropdown__option:focus-visible {
+    background: #eef3fa; color: #052962; }
+.pkcal-dropdown__menu--light .pkcal-dropdown__option.is-selected {
+    background: #e3ecf8; color: #052962; font-weight: 700; }
+.pkcal-dropdown__menu--light .pkcal-dropdown__check::after {
+    border-color: #052962; }
+.pkcal-action-panel .pkcal-download__menu { background: #ffffff;
+    color: #202b3c; border: 1px solid #d7e0ec; padding: 4px; }
+.pkcal-action-panel .pkcal-download__item { color: #202b3c; }
+.pkcal-action-panel .pkcal-download__item:hover,
+.pkcal-action-panel .pkcal-download__item:focus-visible {
+    background: #eef3fa; color: #052962; }
+.pkcal-action-panel .pkcal-download__item:disabled { color: #a7b4c6; }

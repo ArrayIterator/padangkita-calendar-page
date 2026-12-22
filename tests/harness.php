@@ -923,7 +923,7 @@ check('full page preview hover button, esc, pager, read-only',
     str_contains($html, 'data-pkcal-fullscreen')
     && str_contains($html, 'Full page preview')
     && str_contains($html, 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7')
-    && str_contains($css, 'border: none; border-radius: 10px; background: transparent;')
+    && str_contains($css, 'border: none; border-radius: 6px; background: transparent;')
     && str_contains($css, '.pkcal-fullscreen-btn { opacity: 0.55; pointer-events: auto; }')
     && str_contains($css, '.pkcal-app:hover .pkcal-fullscreen-btn')
     && str_contains($css, '.pkcal-app:focus-within .pkcal-fullscreen-btn')
@@ -1117,6 +1117,14 @@ check('template apply sticky footer, url state, background reset',
     && str_contains($canvasJs, 'delete images.background;')
     && str_contains($canvasJs, 'state.bgImage = false;')
     && str_contains($canvasJs, 'const bgImage = state.bgImage && images.background'));
+
+check('year chevrons transparent, landing dropdown light, radius capped',
+    str_contains($css, '.pkcal-action-panel .pkcal-year-control__btn {')
+    && str_contains($css, 'background: transparent; border: none; color: #052962;')
+    && str_contains($css, '.pkcal-dropdown__menu--light { background: #ffffff;')
+    && str_contains($canvasJs, "pkcal-dropdown__menu--light")
+    && str_contains($css, '.pkcal-action-panel .pkcal-download__menu { background: #ffffff;')
+    && !preg_match('/border-radius:[^;]*\b(?:[7-9]|[1-9][0-9]+)px/', $css));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

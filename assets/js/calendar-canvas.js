@@ -3030,6 +3030,8 @@ function setupTool(root) {
              * overflow, and theme transforms all make fixed
              * descendants clip or shift, so the list never showed
              * in the right place. */
+            menu.classList.toggle('pkcal-dropdown__menu--light',
+                !!wrapper.closest('.pkcal-action-panel'));
             document.body.appendChild(menu);
             positionMenu(trigger, menu, 190);
             wrapper.classList.add('is-open');
