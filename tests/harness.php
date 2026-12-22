@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.5.2');
+define('PKCAL_VERSION', '0.5.3');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -408,6 +408,11 @@ foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting
     'data-pkcal-topbar-collapse', 'data-pkcal-undo',
     'data-pkcal-font-open', 'data-pkcal-fonts', 'data-pkcal-font-list',
     'data-pkcal-font-upload', 'data-pkcal-font-input',
+    'data-pkcal-font-search', 'data-pkcal-font-fetch', 'data-pkcal-font-cats',
+    'data-pkcal-font-dropzone', 'pkcal-dropzone__icon', 'pkcal-dropzone__title',
+    'data-pkcal-dropdown', 'pkcal-dropdown__trigger', 'pkcal-dropdown__menu',
+    'role="listbox"', 'role="option"', 'data-pkcal-color="saturday"',
+    'pkcal-swatch__chip', 'data-pkcal-file-pick', 'pkcal-file-pick__btn',
     'accept=".woff2,.woff,.ttf,.otf"'] as $needle) {
     check('render contains ' . $needle, str_contains($html, $needle));
 }
@@ -415,9 +420,24 @@ check('render H1 page title', str_contains($html, '<h1 class="pkcal-tool__title"
 check('render SEO holiday list localized', str_contains($html, '25 Desember 2026')
     && str_contains($html, 'Kelahiran Yesus Kristus'));
 check('render landmarks', str_contains($html, '<aside') && str_contains($html, '<section class="pkcal-app"'));
-check('render all 8 layouts offered', substr_count($html, '<option value="') >= 8
-    && str_contains($html, 'twelve-poster') && str_contains($html, 'descending'));
+check('render all 8 layouts offered', substr_count($html, 'pkcal-dropdown__option') >= 8
+    && str_contains($html, 'data-value="twelve-poster"')
+    && str_contains($html, 'data-value="descending"'));
+check('no native select or color input in render', !str_contains($html, '<select')
+    && !str_contains($html, 'type="color"'));
 $canvasJs = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
+$css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
+check('no dashed lines in css', !str_contains($css, 'dashed'));
+check('selection label chip styled', str_contains($css, '.pkcal-element__label')
+    && str_contains($canvasJs, 'pkcal-element__label'));
+check('custom dropdown and color popover in js',
+    str_contains($canvasJs, 'function createDropdown')
+    && str_contains($canvasJs, 'function wireSwatch')
+    && str_contains($canvasJs, 'pkcal-color-pop')
+    && !str_contains($canvasJs, '<select')
+    && !str_contains($canvasJs, 'type="color"'));
+check('google fonts fetch in js', str_contains($canvasJs, 'fetchGoogleFamily')
+    && str_contains($canvasJs, 'fonts.googleapis.com/css2'));
 check('today bold accent, no circle', str_contains($canvasJs, 'isToday ? c.accent')
     && !str_contains($canvasJs, 'arc(cx'));
 check('editor indexeddb + compression in js', str_contains($canvasJs, 'createDesignStore')
@@ -429,17 +449,22 @@ check('google fonts cover categories', count(array_unique(array_column(
 check('templates may specify google fonts', str_contains(
     json_encode($templates), 'g:Inter'));
 check('font labels in payload', isset($payload['labels']['upload_custom_font'],
-    $payload['labels']['font_load_failed'], $payload['fontLabels']['sans']));
+    $payload['labels']['font_load_failed'], $payload['fontLabels']['sans'],
+    $payload['labels']['font_search'], $payload['labels']['font_fetch'],
+    $payload['labels']['font_not_found'], $payload['layouts']['month']));
 check('human date localized', Renderer::humanDate('2026-12-24') === '24 Desember 2026');
-check('year select options are supported years', str_contains($html, '<option value="2026" selected>2026</option>')
-    && str_contains($html, '<option value="2027">2027</option>')
-    && !str_contains($html, '<option value="2028">'));
+check('year dropdown options are supported years',
+    str_contains($html, 'data-pkcal-setting="year"')
+    && str_contains($html, 'data-value="2026"')
+    && str_contains($html, 'data-value="2027"')
+    && !str_contains($html, 'data-value="2028"'));
 $GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
     'yearMode' => 'custom', 'yearFrom' => 2024, 'yearTo' => 2025];
 $pastHtml = Renderer::render('Kalender');
-check('year select limited to custom range', str_contains($pastHtml, '<option value="2024">2024</option>')
-    && str_contains($pastHtml, '<option value="2025" selected>2025</option>')
-    && !str_contains($pastHtml, '<option value="2026">'));
+check('year dropdown limited to custom range',
+    str_contains($pastHtml, 'data-value="2024"')
+    && str_contains($pastHtml, 'data-value="2025"')
+    && !str_contains($pastHtml, 'data-value="2026"'));
 $GLOBALS['option'] = [];
 
 // Template: wp_head/wp_footer markers, H1, editor content SEO section.

@@ -87,11 +87,11 @@ function defaultElements(state, g) {
     const listY = calendarY + calendarH + (g.listH ? gap : 0);
     const footerY = listY + (g.listH ? g.listH + gap : 0);
     const titleSize = Math.min(64, Math.max(34, (g.w - pad * 2) * 0.055));
-    const headerBoxH = sideW ? blockH : Math.max(g.headerH, 196);
-    const headerTextH = titleSize + 64;
+    const headerBoxH = sideW ? blockH : Math.max(g.headerH, 236);
+    const headerTextH = titleSize + 104;
     const titleY = headerY + (sideW ? 44
-        : Math.max(48, headerBoxH - headerTextH - 28));
-    const subtitleY = titleY + titleSize + 16;
+        : Math.max(56, headerBoxH - headerTextH - 24));
+    const subtitleY = titleY + titleSize + 38;
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
     const elements = [
         { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
@@ -298,6 +298,95 @@ function customFontDisplayName(filename) {
     return name || 'Custom font';
 }
 
+/*
+ * Typed Google Fonts family: collapse whitespace, drop quotes, and
+ * title-case only when the visitor typed all lower or all upper, so
+ * names like "PT Serif" keep their casing. Returns '' when the name
+ * cannot be a family (empty, too long, or illegal characters).
+ */
+function normalizeGoogleFamily(input) {
+    let name = String(input || '').replace(/["']/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+    if (!name || name.length > 60) return '';
+    if (!/^[A-Za-z0-9][A-Za-z0-9 -]*$/.test(name)) return '';
+    if (name === name.toLowerCase() || name === name.toUpperCase()) {
+        name = name.toLowerCase().replace(/(^|[ -])([a-z])/g,
+            (match, sep, letter) => sep + letter.toUpperCase());
+    }
+    return name;
+}
+
+/* Regular-only CSS2 URL for a fetched family: requesting weights a
+ * family does not have makes Google answer 400 for a real family. */
+function googleFontFetchUrl(family) {
+    return 'https://fonts.googleapis.com/css2?family='
+        + encodeURIComponent(family).replace(/%20/g, '+')
+        + '&display=swap';
+}
+
+function filterGoogleFonts(list, query, category) {
+    const needle = String(query || '').trim().toLowerCase();
+    return (list || []).filter((spec) => {
+        if (category && category !== 'all' && spec.category !== category) {
+            return false;
+        }
+        return !needle || spec.family.toLowerCase().indexOf(needle) !== -1;
+    });
+}
+
+function normalizeHex(input) {
+    let hex = String(input || '').trim().toLowerCase();
+    if (hex.charAt(0) !== '#') hex = '#' + hex;
+    if (/^#[0-9a-f]{3}$/.test(hex)) {
+        hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+    }
+    return /^#[0-9a-f]{6}$/.test(hex) ? hex : '';
+}
+
+function hexToHsl(hex) {
+    const value = normalizeHex(hex) || '#000000';
+    const r = parseInt(value.slice(1, 3), 16) / 255;
+    const g = parseInt(value.slice(3, 5), 16) / 255;
+    const b = parseInt(value.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const light = (max + min) / 2;
+    if (max === min) return { h: 0, s: 0, l: Math.round(light * 100) };
+    const delta = max - min;
+    const sat = light > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+    let hue = 0;
+    if (max === r) hue = ((g - b) / delta) % 6;
+    else if (max === g) hue = (b - r) / delta + 2;
+    else hue = (r - g) / delta + 4;
+    hue = Math.round(hue * 60);
+    if (hue < 0) hue += 360;
+    return { h: hue, s: Math.round(sat * 100), l: Math.round(light * 100) };
+}
+
+function hslToHex(h, s, l) {
+    const hue = ((Number(h) % 360) + 360) % 360 / 360;
+    const sat = Math.max(0, Math.min(100, Number(s))) / 100;
+    const light = Math.max(0, Math.min(100, Number(l))) / 100;
+    const channel = (n) => {
+        const k = (n + hue * 12) % 12;
+        const a = sat * Math.min(light, 1 - light);
+        const value = light - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+        return Math.round(value * 255).toString(16).padStart(2, '0');
+    };
+    return '#' + channel(0) + channel(8) + channel(4);
+}
+
+/* Keyboard movement inside the custom dropdown list. */
+function dropdownNextIndex(current, key, count) {
+    if (!count) return -1;
+    if (key === 'Home') return 0;
+    if (key === 'End') return count - 1;
+    if (key === 'ArrowDown') return current < 0 ? 0 : (current + 1) % count;
+    if (key === 'ArrowUp') return current < 0 ? count - 1
+        : (current - 1 + count) % count;
+    return current;
+}
+
 function geometry(state, holidayCount) {
     const spec = SPECS[state.layout] || SPECS.month;
     const months = monthSequence(state.year, state.startMonth, state.months);
@@ -309,8 +398,8 @@ function geometry(state, holidayCount) {
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
         headerH = state.layout === 'twelve-poster'
-            ? (state.headerImage ? 450 : 232)
-            : (state.headerImage ? 300 : 196);
+            ? (state.headerImage ? 480 : 272)
+            : (state.headerImage ? 336 : 236);
     }
     const legendH = state.showHolidays && state.country !== 'none' ? 36 : 0;
     const listCols = spec.w >= 1200 ? 3 : 2;
@@ -333,7 +422,9 @@ if (typeof module !== 'undefined' && module.exports) {
         createDesignStore, fitView, zoomAt, dragDelta, createInlineEdit,
         inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
-        customFontDisplayName, CUSTOM_FONT_MAX_BYTES };
+        customFontDisplayName, CUSTOM_FONT_MAX_BYTES,
+        normalizeGoogleFamily, googleFontFetchUrl, filterGoogleFonts,
+        normalizeHex, hexToHsl, hslToHex, dropdownNextIndex };
 }
 
 function ready(fn) {
@@ -379,6 +470,9 @@ function setupTool(root) {
     let customFonts = [];
     const googleFontPromises = {};
     let fontTargetId = null;
+    let fontQuery = '';
+    let fontCategory = 'all';
+    let fontFetching = false;
 
     function freshState() {
         const s = JSON.parse(JSON.stringify(defaults));
@@ -492,6 +586,11 @@ function setupTool(root) {
         }
         const label = root.querySelector('[data-pkcal-zoom-fit]');
         if (label) label.textContent = Math.round(view.scale * 100) + '%';
+        const overlayEl = root.querySelector('[data-pkcal-overlay]');
+        if (overlayEl) {
+            overlayEl.style.setProperty('--pkcal-ui-scale',
+                String(1 / Math.max(0.2, view.scale)));
+        }
     }
 
     function fitStage() {
@@ -554,7 +653,8 @@ function setupTool(root) {
      * their stored blob. Failure resolves false and the canvas keeps
      * the system fallback stack, so the editor never breaks offline.
      */
-    function ensureFont(value) {
+    function ensureFont(value, options) {
+        const opts = options || {};
         const parsed = parseFontValue(value);
         if (parsed.kind === 'system') return Promise.resolve(true);
         if (parsed.kind === 'custom') {
@@ -564,18 +664,24 @@ function setupTool(root) {
         if (googleFontPromises[parsed.family]) return googleFontPromises[parsed.family];
         const spec = (config.googleFonts || [])
             .find((item) => item.family === parsed.family);
-        const weights = spec ? spec.weights : [400, 600, 700, 800];
+        const weights = spec ? spec.weights : [400];
+        const href = spec ? googleFontUrl(parsed.family, weights)
+            : googleFontFetchUrl(parsed.family);
         googleFontPromises[parsed.family] = new Promise((resolve) => {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = googleFontUrl(parsed.family, weights);
-            const timer = setTimeout(() => finish(false), 5000);
+            link.href = href;
+            const timer = setTimeout(() => finish(false), 6000);
             let done = false;
             function finish(ok) {
                 if (done) return;
                 done = true;
                 clearTimeout(timer);
-                if (!ok) setStatus(config.labels.font_load_failed);
+                if (!ok) {
+                    delete googleFontPromises[parsed.family];
+                    link.remove();
+                    if (!opts.quiet) setStatus(config.labels.font_load_failed);
+                }
                 resolve(ok);
             }
             link.onload = () => {
@@ -585,7 +691,9 @@ function setupTool(root) {
                 }
                 Promise.all(weights.map((weight) =>
                     document.fonts.load(weight + ' 32px "' + parsed.family + '"')))
-                    .then(() => finish(true)).catch(() => finish(false));
+                    .then((loaded) => finish(
+                        loaded.some((faces) => faces && faces.length > 0)))
+                    .catch(() => finish(false));
             };
             link.onerror = () => finish(false);
             document.head.appendChild(link);
@@ -668,11 +776,13 @@ function setupTool(root) {
                 drawImageFit(ctx, img, el);
                 ctx.restore();
             } else {
-                ctx.strokeStyle = c.accent;
-                ctx.setLineDash([8, 6]);
+                ctx.fillStyle = hexA(c.accent, 0.10);
                 roundRect(ctx, el.x, el.y, el.w, el.h, 12);
+                ctx.fill();
+                ctx.strokeStyle = hexA(c.accent, 0.45);
+                ctx.lineWidth = 2;
+                roundRect(ctx, el.x + 1, el.y + 1, el.w - 2, el.h - 2, 11);
                 ctx.stroke();
-                ctx.setLineDash([]);
             }
         } else {
             drawTextElement(ctx, el);
@@ -966,58 +1076,339 @@ function setupTool(root) {
         }).catch(() => {});
     }
 
-    function bindPanel() {
-        root.querySelectorAll('[data-pkcal-setting]').forEach((input) => {
-            input.addEventListener('input', () => {
-                const key = input.getAttribute('data-pkcal-setting');
-                if (input.type === 'checkbox') {
-                    state[key] = input.checked;
-                    if (input.checked && (key === 'showHeader' || key === 'showList')) {
-                        ['headerImage', 'title', 'subtitle', 'list'].forEach((id) => {
-                            const el = elementById(id);
-                            if (el) el.hiddenByUser = false;
-                        });
-                    }
-                } else if (input.type === 'number') {
-                    state[key] = Number(input.value) || defaults[key];
-                } else if (key === 'startMonth' || key === 'year') {
-                    state[key] = Number(input.value);
-                } else if (key === 'country') {
-                    state.countryChoice = input.value;
-                    if (input.value === 'auto') {
-                        setCountry(defaults.country);
-                        detectCountry();
-                        return;
-                    }
-                    setCountry(input.value);
-                    return;
-                } else if (key.indexOf('dayName') === 0) {
-                    state.dayNames[Number(key.slice(7))] = input.value.trim();
-                } else {
-                    state[key] = input.value;
-                }
-                if (key === 'layout') {
-                    state.months = config.monthCounts[state.layout] || 1;
-                }
-                if (key === 'layout' || key === 'year' || key === 'startMonth' || key === 'months') {
-                    clampToYears(state, config.years);
-                    ['year', 'startMonth', 'months'].forEach((field) => {
-                        const fieldInput = root.querySelector('[data-pkcal-setting="' + field + '"]');
-                        if (fieldInput) fieldInput.value = state[field];
-                    });
-                }
-                if (key === 'year' || key === 'startMonth' || key === 'months') {
-                    if (state.country !== 'none') {
-                        fetchHolidays(state.country).then(render);
-                        return;
-                    }
-                }
-                render();
+
+    /*
+     * Custom dropdown and color popover: the builder never shows a
+     * native select or color input. Menus are fixed-positioned from
+     * the trigger rect, so panel/toolbar overflow cannot clip them;
+     * they flip up when the space below is too small.
+     */
+    let openMenu = null;
+
+    function closeMenus(except) {
+        if (openMenu && openMenu !== except) {
+            openMenu.menu.hidden = true;
+            openMenu.trigger.setAttribute('aria-expanded', 'false');
+            openMenu.wrapper.classList.remove('is-open');
+            if (openMenu.popover) openMenu.popover.remove();
+            openMenu = null;
+        }
+    }
+
+    function positionMenu(trigger, menu, minWidth) {
+        const rect = trigger.getBoundingClientRect();
+        const width = Math.max(rect.width, minWidth || 0);
+        menu.style.width = width + 'px';
+        menu.style.left = Math.max(8,
+            Math.min(rect.left, window.innerWidth - width - 8)) + 'px';
+        menu.hidden = false;
+        const menuH = Math.min(menu.scrollHeight, 340);
+        const below = window.innerHeight - rect.bottom - 12;
+        const above = rect.top - 12;
+        if (below < menuH && above > below) {
+            menu.style.top = Math.max(8, rect.top - Math.min(menuH, above) - 6) + 'px';
+            menu.style.maxHeight = Math.min(340, above) + 'px';
+            menu.classList.add('is-up');
+        } else {
+            menu.style.top = (rect.bottom + 6) + 'px';
+            menu.style.maxHeight = Math.min(340, Math.max(120, below)) + 'px';
+            menu.classList.remove('is-up');
+        }
+    }
+
+    function setDropdownValue(wrapper, value) {
+        wrapper.dataset.value = value;
+        let label = value;
+        wrapper.querySelectorAll('.pkcal-dropdown__option').forEach((option) => {
+            const selected = option.dataset.value === String(value);
+            option.classList.toggle('is-selected', selected);
+            option.setAttribute('aria-selected', selected ? 'true' : 'false');
+            if (selected) label = option.querySelector('span').textContent;
+        });
+        const valueEl = wrapper.querySelector('.pkcal-dropdown__value');
+        if (valueEl) valueEl.textContent = label;
+    }
+
+    function wireDropdown(wrapper, onPick) {
+        const trigger = wrapper.querySelector('.pkcal-dropdown__trigger');
+        const menu = wrapper.querySelector('.pkcal-dropdown__menu');
+        const options = [...wrapper.querySelectorAll('.pkcal-dropdown__option')];
+        function open() {
+            closeMenus(wrapper);
+            positionMenu(trigger, menu, 190);
+            wrapper.classList.add('is-open');
+            trigger.setAttribute('aria-expanded', 'true');
+            openMenu = { wrapper, trigger, menu };
+            const selected = options.find((option) =>
+                option.classList.contains('is-selected')) || options[0];
+            if (selected) selected.focus();
+        }
+        function close(refocus) {
+            closeMenus(null);
+            if (refocus) trigger.focus();
+        }
+        trigger.addEventListener('click', () => {
+            if (menu.hidden) open();
+            else close(false);
+        });
+        trigger.addEventListener('keydown', (event) => {
+            if (['ArrowDown', 'ArrowUp', 'Enter', ' '].indexOf(event.key) !== -1
+                && menu.hidden) {
+                event.preventDefault();
+                open();
+            }
+        });
+        options.forEach((option) => {
+            option.addEventListener('click', () => {
+                setDropdownValue(wrapper, option.dataset.value);
+                close(true);
+                onPick(option.dataset.value);
             });
         });
-        root.querySelectorAll('[data-pkcal-color]').forEach((input) => {
+        wrapper.addEventListener('keydown', (event) => {
+            if (menu.hidden) return;
+            const index = options.indexOf(document.activeElement);
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                close(true);
+            } else if (event.key === 'Tab') {
+                close(false);
+            } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(event.key) !== -1) {
+                event.preventDefault();
+                const next = dropdownNextIndex(index, event.key, options.length);
+                if (options[next]) options[next].focus();
+            } else if (/^[a-z0-9]$/i.test(event.key)) {
+                const found = options.find((option) => option.textContent.trim()
+                    .toLowerCase().charAt(0) === event.key.toLowerCase());
+                if (found) found.focus();
+            }
+        });
+        return wrapper;
+    }
+
+    function createDropdown(options, value, onPick, label) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'pkcal-dropdown pkcal-dropdown--toolbar';
+        wrapper.dataset.value = value;
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'pkcal-dropdown__trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        if (label) trigger.setAttribute('aria-label', label);
+        trigger.innerHTML = '<span class="pkcal-dropdown__value"></span>'
+            + '<span class="pkcal-dropdown__chev" aria-hidden="true"></span>';
+        const menu = document.createElement('div');
+        menu.className = 'pkcal-dropdown__menu';
+        menu.setAttribute('role', 'listbox');
+        menu.hidden = true;
+        options.forEach(([optionValue, optionLabel]) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'pkcal-dropdown__option';
+            option.setAttribute('role', 'option');
+            option.dataset.value = optionValue;
+            option.innerHTML = '<span></span>'
+                + '<span class="pkcal-dropdown__check" aria-hidden="true"></span>';
+            option.querySelector('span').textContent = optionLabel;
+            menu.appendChild(option);
+        });
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(menu);
+        setDropdownValue(wrapper, value);
+        return wireDropdown(wrapper, onPick);
+    }
+
+    const COLOR_PALETTE = ['#052962', '#0a3a7d', '#1d4ed8', '#0284c7', '#0f766e',
+        '#14532d', '#15803d', '#84cc16', '#f4b942', '#e08a00', '#ea580c',
+        '#c62828', '#991b1b', '#be185d', '#7e22ce', '#4338ca', '#111827',
+        '#202b3c', '#43506a', '#687386', '#b7791f', '#d4af37', '#f7fee7',
+        '#fff7ed', '#ffffff'];
+
+    function setSwatchValue(button, hex) {
+        const value = normalizeHex(hex) || '#000000';
+        button.dataset.value = value;
+        const chip = button.querySelector('.pkcal-swatch__chip');
+        if (chip) chip.style.background = value;
+        const label = button.querySelector('.pkcal-swatch__hex');
+        if (label) label.textContent = value.toUpperCase();
+    }
+
+    function wireSwatch(button, onPick) {
+        button.addEventListener('click', () => {
+            if (openMenu && openMenu.wrapper === button) {
+                closeMenus(null);
+                return;
+            }
+            closeMenus(null);
+            const L = config.labels;
+            const pop = document.createElement('div');
+            pop.className = 'pkcal-color-pop';
+            pop.setAttribute('role', 'dialog');
+            pop.setAttribute('aria-label', L.choose_color);
+            pop.innerHTML = '<div class="pkcal-color-pop__grid"></div>'
+                + '<label class="pkcal-color-pop__row"><span>' + L.hue + '</span>'
+                + '<input type="range" min="0" max="360" data-hsl="h"></label>'
+                + '<label class="pkcal-color-pop__row"><span>' + L.saturation + '</span>'
+                + '<input type="range" min="0" max="100" data-hsl="s"></label>'
+                + '<label class="pkcal-color-pop__row"><span>' + L.lightness + '</span>'
+                + '<input type="range" min="0" max="100" data-hsl="l"></label>'
+                + '<label class="pkcal-color-pop__row pkcal-color-pop__hex">'
+                + '<span>' + L.hex_color + '</span>'
+                + '<input type="text" spellcheck="false" maxlength="7"></label>';
+            const grid = pop.querySelector('.pkcal-color-pop__grid');
+            const hexInput = pop.querySelector('.pkcal-color-pop__hex input');
+            const sliders = [...pop.querySelectorAll('[data-hsl]')];
+            function syncControls(hex) {
+                const hsl = hexToHsl(hex);
+                sliders.forEach((slider) => {
+                    slider.value = hsl[slider.dataset.hsl];
+                });
+                sliders[1].style.background = 'linear-gradient(90deg, '
+                    + hslToHex(hsl.h, 0, hsl.l) + ', ' + hslToHex(hsl.h, 100, hsl.l) + ')';
+                sliders[2].style.background = 'linear-gradient(90deg, #000, '
+                    + hslToHex(hsl.h, hsl.s, 50) + ', #fff)';
+                hexInput.value = hex.toUpperCase();
+                grid.querySelectorAll('button').forEach((swatch) => {
+                    swatch.classList.toggle('is-selected',
+                        swatch.dataset.value === hex);
+                });
+            }
+            function pick(hex, sync) {
+                const value = normalizeHex(hex);
+                if (!value) return;
+                setSwatchValue(button, value);
+                if (sync !== false) syncControls(value);
+                onPick(value);
+            }
+            COLOR_PALETTE.forEach((hex) => {
+                const swatch = document.createElement('button');
+                swatch.type = 'button';
+                swatch.className = 'pkcal-color-pop__swatch';
+                swatch.dataset.value = hex;
+                swatch.style.background = hex;
+                swatch.setAttribute('aria-label', hex);
+                swatch.addEventListener('click', () => pick(hex));
+                grid.appendChild(swatch);
+            });
+            sliders.forEach((slider) => {
+                slider.addEventListener('input', () => {
+                    pick(hslToHex(sliders[0].value, sliders[1].value,
+                        sliders[2].value));
+                });
+            });
+            hexInput.addEventListener('input', () => {
+                const value = normalizeHex(hexInput.value);
+                hexInput.classList.toggle('is-error', !value);
+                if (value) pick(value, false);
+            });
+            hexInput.addEventListener('change', () => syncControls(button.dataset.value));
+            pop.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeMenus(null);
+                    button.focus();
+                }
+            });
+            root.appendChild(pop);
+            positionMenu(button, pop, 248);
+            button.setAttribute('aria-expanded', 'true');
+            button.classList.add('is-open');
+            openMenu = { wrapper: button, trigger: button, menu: pop, popover: pop };
+            syncControls(button.dataset.value || '#000000');
+        });
+        return button;
+    }
+
+    function createSwatch(value, onPick, label) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pkcal-swatch pkcal-swatch--toolbar';
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-expanded', 'false');
+        if (label) button.setAttribute('aria-label', label);
+        button.innerHTML = '<span class="pkcal-swatch__chip"></span>'
+            + '<span class="pkcal-swatch__hex"></span>';
+        setSwatchValue(button, value);
+        return wireSwatch(button, onPick);
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+        if (!openMenu) return;
+        if (openMenu.wrapper.contains(event.target)
+            || openMenu.menu.contains(event.target)) return;
+        closeMenus(null);
+    }, true);
+    window.addEventListener('resize', () => closeMenus(null));
+    root.addEventListener('scroll', (event) => {
+        if (openMenu && !openMenu.menu.contains(event.target)) closeMenus(null);
+    }, true);
+
+    function bindPanel() {
+        function applySetting(key, value, checked) {
+            if (checked !== undefined) {
+                state[key] = checked;
+                if (checked && (key === 'showHeader' || key === 'showList')) {
+                    ['headerImage', 'title', 'subtitle', 'list'].forEach((id) => {
+                        const el = elementById(id);
+                        if (el) el.hiddenByUser = false;
+                    });
+                }
+            } else if (key === 'months') {
+                state.months = Number(value) || defaults.months;
+            } else if (key === 'startMonth' || key === 'year') {
+                state[key] = Number(value);
+            } else if (key === 'country') {
+                state.countryChoice = value;
+                if (value === 'auto') {
+                    setCountry(defaults.country);
+                    detectCountry();
+                    return;
+                }
+                setCountry(value);
+                return;
+            } else if (key.indexOf('dayName') === 0) {
+                state.dayNames[Number(key.slice(7))] = String(value).trim();
+            } else {
+                state[key] = value;
+            }
+            if (key === 'layout') {
+                state.months = config.monthCounts[state.layout] || 1;
+            }
+            if (key === 'layout' || key === 'year' || key === 'startMonth' || key === 'months') {
+                clampToYears(state, config.years);
+                ['year', 'startMonth'].forEach((field) => {
+                    const dropdown = root.querySelector(
+                        '[data-pkcal-dropdown][data-pkcal-setting="' + field + '"]');
+                    if (dropdown) setDropdownValue(dropdown, String(state[field]));
+                });
+                const monthsInput = root.querySelector(
+                    'input[data-pkcal-setting="months"]');
+                if (monthsInput) monthsInput.value = state.months;
+            }
+            if (key === 'year' || key === 'startMonth' || key === 'months') {
+                if (state.country !== 'none') {
+                    fetchHolidays(state.country).then(render);
+                    return;
+                }
+            }
+            render();
+        }
+        root.querySelectorAll('input[data-pkcal-setting]').forEach((input) => {
             input.addEventListener('input', () => {
-                state.colors[input.getAttribute('data-pkcal-color')] = input.value;
+                const key = input.getAttribute('data-pkcal-setting');
+                applySetting(key, input.value,
+                    input.type === 'checkbox' ? input.checked : undefined);
+            });
+        });
+        root.querySelectorAll('[data-pkcal-dropdown]').forEach((dropdown) => {
+            const key = dropdown.getAttribute('data-pkcal-setting');
+            wireDropdown(dropdown, (value) => applySetting(key, value));
+        });
+        root.querySelectorAll('[data-pkcal-color]').forEach((button) => {
+            const key = button.getAttribute('data-pkcal-color');
+            wireSwatch(button, (hex) => {
+                state.colors[key] = hex;
                 render();
             });
         });
@@ -1025,7 +1416,18 @@ function setupTool(root) {
             input.addEventListener('change', () => {
                 const key = input.getAttribute('data-pkcal-file');
                 const file = input.files && input.files[0];
+                const name = root.querySelector('[data-pkcal-file-name="' + key + '"]');
+                const clear = root.querySelector('[data-pkcal-clear-file="' + key + '"]');
+                if (name) name.textContent = file ? file.name : '';
+                if (clear) clear.hidden = !file;
                 if (file) setElementImage(key === 'bgImage' ? 'background' : key, file);
+            });
+        });
+        root.querySelectorAll('[data-pkcal-file-pick]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = root.querySelector('[data-pkcal-file="'
+                    + button.getAttribute('data-pkcal-file-pick') + '"]');
+                if (input) input.click();
             });
         });
         root.querySelectorAll('[data-pkcal-clear-file]').forEach((button) => {
@@ -1034,6 +1436,9 @@ function setupTool(root) {
                 removeElementImage(key === 'bgImage' ? 'background' : key);
                 const input = root.querySelector('[data-pkcal-file="' + key + '"]');
                 if (input) input.value = '';
+                const name = root.querySelector('[data-pkcal-file-name="' + key + '"]');
+                if (name) name.textContent = '';
+                button.hidden = true;
             });
         });
         const reset = root.querySelector('[data-pkcal-reset]');
@@ -1043,18 +1448,20 @@ function setupTool(root) {
     }
 
     function syncPanel() {
-        root.querySelectorAll('[data-pkcal-setting]').forEach((input) => {
+        root.querySelectorAll('input[data-pkcal-setting]').forEach((input) => {
             const key = input.getAttribute('data-pkcal-setting');
             if (input.type === 'checkbox') input.checked = !!state[key];
-            else if (key === 'country') input.value = state.countryChoice;
             else if (key.indexOf('dayName') === 0) input.value = state.dayNames[Number(key.slice(7))];
             else if (state[key] !== undefined) input.value = state[key];
         });
-        root.querySelectorAll('[data-pkcal-color]').forEach((input) => {
-            input.value = state.colors[input.getAttribute('data-pkcal-color')];
+        root.querySelectorAll('[data-pkcal-dropdown]').forEach((dropdown) => {
+            const key = dropdown.getAttribute('data-pkcal-setting');
+            const value = key === 'country' ? state.countryChoice : state[key];
+            if (value !== undefined) setDropdownValue(dropdown, String(value));
         });
-        root.querySelectorAll('[data-pkcal-file]').forEach((input) => {
-            input.value = '';
+        root.querySelectorAll('[data-pkcal-color]').forEach((button) => {
+            setSwatchValue(button,
+                state.colors[button.getAttribute('data-pkcal-color')]);
         });
         const current = root.querySelector('[data-pkcal-font-current]');
         if (current) {
@@ -1186,6 +1593,10 @@ function setupTool(root) {
                 div.dataset.elementId = el.id;
                 div.tabIndex = -1;
                 positionOverlay(div, el, scale);
+                const chip = document.createElement('span');
+                chip.className = 'pkcal-element__label';
+                chip.textContent = elementLabel(el);
+                div.appendChild(chip);
                 if (el.id === selectedId && el.type !== 'background') {
                     ['nw', 'ne', 'sw', 'se'].forEach((handle) => {
                         const grip = document.createElement('span');
@@ -1278,50 +1689,42 @@ function setupTool(root) {
             return;
         }
         const L = config.labels;
+        const control = (label, slot) => '<span class="pkcal-toolbar__control"><span>'
+            + label + '</span>' + slot + '</span>';
         let controls = '<span class="pkcal-toolbar__name">'
             + L.selected + ' ' + elementLabel(el) + '</span>';
         if (isTextElement(el)) {
             controls += '<button type="button" class="pkcal-btn" data-tb="edit">'
                 + L.edit_text + '</button>'
-                + '<button type="button" class="pkcal-btn" data-tb="font" style="font-family:'
+                + '<button type="button" class="pkcal-btn pkcal-toolbar__font" data-tb="font"'
+                + ' style="font-family:'
                 + fontStack(el.font || state.font, config.fonts, customFonts) + '">'
+                + '<span aria-hidden="true">Aa</span> '
                 + fontLabel(el.font || state.font) + '</button>'
                 + '<label>' + L.font_size + ' <input type="number" data-tb="fontSize"'
                 + ' value="' + (el.fontSize || 24) + '" min="10" max="160"></label>'
-                + '<label>' + L.color + ' <input type="color" data-tb="color"'
-                + ' value="' + (el.color || '#202b3c') + '"></label>'
+                + control(L.color, '<span data-tb-swatch="color"></span>')
                 + '<label><input type="checkbox" data-tb="bold"'
                 + (el.bold ? ' checked' : '') + '> ' + L.bold + '</label>'
-                + '<label>' + L.align + ' <select data-tb="align">'
-                + ['left', 'center', 'right'].map((align) =>
-                    '<option value="' + align + '"'
-                    + (el.align === align ? ' selected' : '') + '>' + L[align] + '</option>').join('')
-                + '</select></label>';
+                + control(L.align, '<span data-tb-dropdown="align"></span>');
         }
         if (el.type === 'background' || el.type === 'headerImage' || el.type === 'image') {
             if (el.type !== 'image') {
                 const colorKey = el.type === 'background' ? 'bg' : 'headerBg';
-                controls += '<label>' + L.color + ' <input type="color" data-tb="bgColor"'
-                    + ' data-color-key="' + colorKey + '" value="' + state.colors[colorKey] + '"></label>';
+                controls += control(L.color,
+                    '<span data-tb-swatch="bgColor" data-color-key="' + colorKey + '"></span>');
             }
             controls += '<button type="button" class="pkcal-btn" data-tb="upload">'
                 + L.upload_replace + '</button>'
-                + '<label>' + L.fit + ' <select data-tb="fit">'
-                + '<option value="cover"' + (el.fit !== 'contain' ? ' selected' : '') + '>'
-                + L.cover + '</option>'
-                + '<option value="contain"' + (el.fit === 'contain' ? ' selected' : '') + '>'
-                + L.contain + '</option></select></label>';
+                + control(L.fit, '<span data-tb-dropdown="fit"></span>');
             if (images[el.id]) {
                 controls += '<button type="button" class="pkcal-btn" data-tb="removeImage">'
                     + L.remove_image + '</button>';
             }
         }
         if (el.type === 'calendar') {
-            controls += '<label>' + L.layout_model + ' <select data-tb="layout">'
-                + Object.keys(config.monthCounts).map((layout) =>
-                    '<option value="' + layout + '"'
-                    + (state.layout === layout ? ' selected' : '') + '>' + layout + '</option>').join('')
-                + '</select></label><span>' + L.calendar_hint + '</span>';
+            controls += control(L.layout_model, '<span data-tb-dropdown="layout"></span>')
+                + '<span>' + L.calendar_hint + '</span>';
         }
         const added = ['text', 'image'].indexOf(el.type) !== -1;
         if (added) {
@@ -1333,7 +1736,63 @@ function setupTool(root) {
         }
         toolbar.innerHTML = controls;
         toolbar.hidden = false;
+        mountToolbarControls(el);
         bindToolbar(el);
+    }
+
+    function mountToolbarControls(el) {
+        const L = config.labels;
+        toolbar.querySelectorAll('[data-tb-dropdown]').forEach((slot) => {
+            const action = slot.getAttribute('data-tb-dropdown');
+            let dropdown = null;
+            if (action === 'align') {
+                dropdown = createDropdown(
+                    ['left', 'center', 'right'].map((align) => [align, L[align]]),
+                    el.align || 'left',
+                    (value) => { el.align = value; el.dirty = true; render(); },
+                    L.align);
+            } else if (action === 'fit') {
+                dropdown = createDropdown(
+                    [['cover', L.cover], ['contain', L.contain]],
+                    el.fit === 'contain' ? 'contain' : 'cover',
+                    (value) => { el.fit = value; el.dirty = true; render(); },
+                    L.fit);
+            } else if (action === 'layout') {
+                dropdown = createDropdown(
+                    Object.keys(config.monthCounts).map((layout) =>
+                        [layout, (config.layouts && config.layouts[layout]) || layout]),
+                    state.layout,
+                    (value) => {
+                        state.layout = value;
+                        state.months = config.monthCounts[state.layout] || 1;
+                        clampToYears(state, config.years);
+                        syncPanel();
+                        if (state.country !== 'none') {
+                            fetchHolidays(state.country).then(render);
+                            return;
+                        }
+                        render();
+                    },
+                    L.layout_model);
+            }
+            if (dropdown) slot.replaceWith(dropdown);
+        });
+        toolbar.querySelectorAll('[data-tb-swatch]').forEach((slot) => {
+            const action = slot.getAttribute('data-tb-swatch');
+            const colorKey = slot.getAttribute('data-color-key');
+            const value = action === 'bgColor'
+                ? state.colors[colorKey] : (el.color || '#202b3c');
+            slot.replaceWith(createSwatch(value, (hex) => {
+                if (action === 'bgColor') {
+                    state.colors[colorKey] = hex;
+                    syncPanel();
+                } else {
+                    el.color = hex;
+                }
+                el.dirty = true;
+                render();
+            }, L.color));
+        });
     }
 
     function bindToolbar(el) {
@@ -1341,23 +1800,8 @@ function setupTool(root) {
             const action = control.getAttribute('data-tb');
             control.addEventListener('input', () => {
                 if (action === 'fontSize') el.fontSize = Number(control.value) || el.fontSize;
-                else if (action === 'color') el.color = control.value;
                 else if (action === 'bold') el.bold = control.checked;
-                else if (action === 'align') el.align = control.value;
-                else if (action === 'fit') el.fit = control.value;
-                else if (action === 'bgColor') {
-                    state.colors[control.getAttribute('data-color-key')] = control.value;
-                    syncPanel();
-                } else if (action === 'layout') {
-                    state.layout = control.value;
-                    state.months = config.monthCounts[state.layout] || 1;
-                    clampToYears(state, config.years);
-                    syncPanel();
-                    if (state.country !== 'none') {
-                        fetchHolidays(state.country).then(render);
-                        return;
-                    }
-                }
+                else return;
                 el.dirty = true;
                 render();
             });
@@ -1576,15 +2020,21 @@ function setupTool(root) {
 
     function fontItem(value, name, meta, deletable) {
         const item = document.createElement('div');
-        item.className = 'pkcal-font-item'
-            + (value === currentFontValue() ? ' is-selected' : '');
+        const selected = value === currentFontValue();
+        item.className = 'pkcal-font-item' + (selected ? ' is-selected' : '');
         const pick = document.createElement('button');
         pick.type = 'button';
         pick.className = 'pkcal-font-item__pick';
+        pick.setAttribute('aria-pressed', selected ? 'true' : 'false');
         pick.style.fontFamily = fontStack(value, config.fonts, customFonts);
-        pick.innerHTML = '<span class="pkcal-font-item__name"></span>'
-            + '<span class="pkcal-font-item__meta"></span>';
+        pick.innerHTML = '<span class="pkcal-font-item__main">'
+            + '<span class="pkcal-font-item__name"></span>'
+            + '<span class="pkcal-font-item__preview"></span></span>'
+            + '<span class="pkcal-font-item__meta"></span>'
+            + '<span class="pkcal-font-item__check" aria-hidden="true"></span>';
         pick.querySelector('.pkcal-font-item__name').textContent = name;
+        pick.querySelector('.pkcal-font-item__preview').textContent =
+            config.labels.font_preview;
         pick.querySelector('.pkcal-font-item__meta').textContent = meta || '';
         pick.addEventListener('click', () => {
             applyFontChoice(value);
@@ -1604,10 +2054,35 @@ function setupTool(root) {
         return item;
     }
 
+    function renderFontCats() {
+        const wrap = root.querySelector('[data-pkcal-font-cats]');
+        if (!wrap) return;
+        const L = config.labels;
+        const cats = ['all', 'sans', 'serif', 'display', 'handwriting', 'mono'];
+        wrap.innerHTML = '';
+        cats.forEach((cat) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'pkcal-font-cat'
+                + (fontCategory === cat ? ' is-active' : '');
+            chip.setAttribute('role', 'tab');
+            chip.setAttribute('aria-selected', fontCategory === cat ? 'true' : 'false');
+            chip.textContent = cat === 'all' ? L.font_all
+                : ((L.font_categories && L.font_categories[cat]) || cat);
+            chip.addEventListener('click', () => {
+                fontCategory = cat;
+                renderFontCats();
+                renderFontPicker();
+            });
+            wrap.appendChild(chip);
+        });
+    }
+
     function renderFontPicker() {
         const list = root.querySelector('[data-pkcal-font-list]');
         if (!list) return;
         const L = config.labels;
+        const query = fontQuery.trim().toLowerCase();
         list.innerHTML = '';
         const group = (title) => {
             const head = document.createElement('h3');
@@ -1615,31 +2090,69 @@ function setupTool(root) {
             head.textContent = title;
             list.appendChild(head);
         };
-        group(L.system_fonts);
-        Object.keys(config.fonts).forEach((key) => {
-            list.appendChild(fontItem(key,
-                (config.fontLabels && config.fontLabels[key]) || key, '', false));
-        });
-        group(L.google_fonts);
-        const googleItems = [];
-        (config.googleFonts || []).forEach((spec) => {
-            const item = fontItem('g:' + spec.family, spec.family,
-                (L.font_categories && L.font_categories[spec.category]) || spec.category,
-                false);
-            list.appendChild(item);
-            googleItems.push(item);
-        });
-        group(L.custom_fonts);
-        if (!customFonts.length) {
-            const empty = document.createElement('p');
-            empty.className = 'pkcal-popup__hint';
-            empty.textContent = L.custom_font_hint;
-            list.appendChild(empty);
+        const matches = (name) => !query
+            || name.toLowerCase().indexOf(query) !== -1;
+        const lazyItems = [];
+
+        const systemKeys = Object.keys(config.fonts).filter((key) =>
+            matches((config.fontLabels && config.fontLabels[key]) || key));
+        if (systemKeys.length && fontCategory === 'all') {
+            group(L.system_fonts);
+            systemKeys.forEach((key) => {
+                list.appendChild(fontItem(key,
+                    (config.fontLabels && config.fontLabels[key]) || key, '', false));
+            });
         }
-        customFonts.forEach((entry) => {
-            list.appendChild(fontItem('c:' + entry.id, entry.name,
-                formatBytes(entry.blob ? entry.blob.size : 0), true));
-        });
+
+        const google = filterGoogleFonts(config.googleFonts, fontQuery, fontCategory);
+        if (google.length) {
+            group(L.google_fonts);
+            google.forEach((spec) => {
+                const item = fontItem('g:' + spec.family, spec.family,
+                    (L.font_categories && L.font_categories[spec.category])
+                    || spec.category, false);
+                list.appendChild(item);
+                lazyItems.push(item);
+            });
+        }
+
+        const custom = customFonts.filter((entry) => matches(entry.name));
+        if (fontCategory === 'all' && (custom.length || !query)) {
+            group(L.custom_fonts);
+            if (!customFonts.length) {
+                const empty = document.createElement('p');
+                empty.className = 'pkcal-popup__hint';
+                empty.textContent = L.custom_font_hint;
+                list.appendChild(empty);
+            }
+            custom.forEach((entry) => {
+                const item = fontItem('c:' + entry.id, entry.name,
+                    formatBytes(entry.blob ? entry.blob.size : 0), true);
+                list.appendChild(item);
+                lazyItems.push(item);
+            });
+        }
+
+        const typed = normalizeGoogleFamily(fontQuery);
+        const exact = (config.googleFonts || []).some((spec) =>
+            spec.family.toLowerCase() === typed.toLowerCase());
+        if (typed && !exact) {
+            const fetchRow = document.createElement('button');
+            fetchRow.type = 'button';
+            fetchRow.className = 'pkcal-font-fetch-row';
+            fetchRow.disabled = fontFetching;
+            fetchRow.innerHTML = '<span class="pkcal-font-fetch-row__aa"'
+                + ' aria-hidden="true">Aa</span><span class="pkcal-font-fetch-row__main">'
+                + '<strong></strong><small></small></span>'
+                + '<span class="pkcal-font-fetch-row__action"></span>';
+            fetchRow.querySelector('strong').textContent = typed;
+            fetchRow.querySelector('small').textContent = L.font_no_results;
+            fetchRow.querySelector('.pkcal-font-fetch-row__action').textContent =
+                fontFetching ? L.font_fetching : L.font_fetch;
+            fetchRow.addEventListener('click', () => fetchGoogleFamily(typed));
+            list.prepend(fetchRow);
+        }
+
         if (typeof IntersectionObserver !== 'undefined') {
             const observer = new IntersectionObserver((entries) => {
                 entries.forEach((entry) => {
@@ -1649,16 +2162,76 @@ function setupTool(root) {
                     }
                 });
             }, { root: list });
-            googleItems.forEach((item) => observer.observe(item));
+            lazyItems.forEach((item) => observer.observe(item));
+        } else {
+            lazyItems.forEach((item) => ensureFont(item.dataset.fontValue));
         }
+    }
+
+    /*
+     * Fetch any Google Fonts family by name, no API key: the CSS2
+     * stylesheet either loads and document.fonts confirms the face,
+     * or the visitor gets a clear not-found error in the popup.
+     */
+    function fetchGoogleFamily(typed) {
+        const family = normalizeGoogleFamily(typed);
+        const error = root.querySelector('[data-pkcal-font-error]');
+        if (!family || fontFetching) return;
+        const curated = (config.googleFonts || []).find((spec) =>
+            spec.family.toLowerCase() === family.toLowerCase());
+        const name = curated ? curated.family : family;
+        fontFetching = true;
+        if (error) error.textContent = '';
+        syncFontFetchButton();
+        renderFontPicker();
+        ensureFont('g:' + name, { quiet: true }).then((ok) => {
+            fontFetching = false;
+            syncFontFetchButton();
+            if (!ok) {
+                if (error) {
+                    error.textContent = config.labels.font_not_found
+                        .replace('%s', name);
+                }
+                const search = root.querySelector('[data-pkcal-font-search]');
+                if (search) {
+                    search.classList.remove('is-error');
+                    void search.offsetWidth;
+                    search.classList.add('is-error');
+                    search.focus();
+                }
+                renderFontPicker();
+                return;
+            }
+            applyFontChoice('g:' + name);
+            closePopup(root.querySelector('[data-pkcal-fonts]'));
+        });
+    }
+
+    function syncFontFetchButton() {
+        const button = root.querySelector('[data-pkcal-font-fetch]');
+        if (!button) return;
+        button.disabled = fontFetching || !normalizeGoogleFamily(fontQuery);
+        button.textContent = fontFetching
+            ? config.labels.font_fetching : config.labels.font_fetch;
+        button.classList.toggle('is-fetching', fontFetching);
     }
 
     function openFontPicker(targetId) {
         fontTargetId = targetId;
+        fontQuery = '';
+        fontCategory = 'all';
         const error = root.querySelector('[data-pkcal-font-error]');
         if (error) error.textContent = '';
+        const search = root.querySelector('[data-pkcal-font-search]');
+        if (search) {
+            search.value = '';
+            search.classList.remove('is-error');
+        }
+        renderFontCats();
         renderFontPicker();
+        syncFontFetchButton();
         openPopup('[data-pkcal-fonts]');
+        if (search) search.focus();
     }
 
     function deleteCustomFont(value) {
@@ -1706,8 +2279,41 @@ function setupTool(root) {
         if (!popup) return;
         const input = popup.querySelector('[data-pkcal-font-input]');
         const dropzone = popup.querySelector('[data-pkcal-font-dropzone]');
+        const search = popup.querySelector('[data-pkcal-font-search]');
+        const fetchButton = popup.querySelector('[data-pkcal-font-fetch]');
+        let searchTimer = null;
+        if (search) {
+            search.addEventListener('input', () => {
+                fontQuery = search.value;
+                search.classList.remove('is-error');
+                syncFontFetchButton();
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(renderFontPicker, 120);
+            });
+            search.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    fetchGoogleFamily(search.value);
+                }
+            });
+        }
+        if (fetchButton) {
+            fetchButton.addEventListener('click', () => {
+                if (search) fetchGoogleFamily(search.value);
+            });
+        }
         popup.querySelector('[data-pkcal-font-upload]')
-            .addEventListener('click', () => input.click());
+            .addEventListener('click', (event) => {
+                event.stopPropagation();
+                input.click();
+            });
+        dropzone.addEventListener('click', () => input.click());
+        dropzone.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                input.click();
+            }
+        });
         input.addEventListener('change', () => {
             if (input.files[0]) handleCustomFontFile(input.files[0]);
             input.value = '';
@@ -1890,7 +2496,17 @@ function setupTool(root) {
                 }).catch(() => setStatus(config.labels.export_failed));
             }
             uploadPopup.querySelector('[data-pkcal-upload-pick]')
-                .addEventListener('click', () => input.click());
+                .addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    input.click();
+                });
+            dropzone.addEventListener('click', () => input.click());
+            dropzone.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    input.click();
+                }
+            });
             input.addEventListener('change', () => handleFile(input.files[0]));
             ['dragover', 'dragenter'].forEach((name) => dropzone.addEventListener(name, (event) => {
                 event.preventDefault();
@@ -2172,6 +2788,9 @@ function setupTool(root) {
         });
 
         if (viewport) {
+            viewport.addEventListener('pointermove', () => {
+                if (app) app.classList.add('is-pointer-active');
+            }, { once: true });
             viewport.addEventListener('pointerdown', (event) => {
                 if (event.target === viewport
                     || event.target.hasAttribute('data-pkcal-transform')) {

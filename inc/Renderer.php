@@ -230,6 +230,18 @@ final class Renderer
             'font_too_large' => __('Font file is too large (max 5 MB).', 'padangkita-calendar-page'),
             'font_load_failed' => __('Font could not be loaded, using a fallback font.', 'padangkita-calendar-page'),
             'delete_font' => __('Delete font', 'padangkita-calendar-page'),
+            'font_search' => __('Search fonts, or type any Google Fonts family name', 'padangkita-calendar-page'),
+            'font_fetch' => __('Fetch from Google Fonts', 'padangkita-calendar-page'),
+            'font_fetching' => __('Fetching...', 'padangkita-calendar-page'),
+            'font_not_found' => __('Google Fonts family "%s" was not found. Check the spelling.', 'padangkita-calendar-page'),
+            'font_no_results' => __('No matching font here. Fetch it from Google Fonts instead:', 'padangkita-calendar-page'),
+            'font_all' => __('All', 'padangkita-calendar-page'),
+            'font_preview' => __('Calendar 2027', 'padangkita-calendar-page'),
+            'choose_color' => __('Choose color', 'padangkita-calendar-page'),
+            'hex_color' => __('Hex', 'padangkita-calendar-page'),
+            'hue' => __('Hue', 'padangkita-calendar-page'),
+            'saturation' => __('Saturation', 'padangkita-calendar-page'),
+            'lightness' => __('Lightness', 'padangkita-calendar-page'),
             'font_categories' => [
                 'sans' => __('Sans', 'padangkita-calendar-page'),
                 'serif' => __('Serif', 'padangkita-calendar-page'),
@@ -366,6 +378,7 @@ final class Renderer
             'languages' => array_intersect_key(Admin::LANGUAGES, array_flip(Admin::supported()['languages'])),
             'siteLocale' => get_locale(),
             'monthCounts' => self::MONTH_COUNTS,
+            'layouts' => self::layouts(),
             'fonts' => self::FONTS,
             'fontLabels' => [
                 'sans' => __('Sans', 'padangkita-calendar-page'),
@@ -416,12 +429,16 @@ final class Renderer
             . ' aria-labelledby="pkcal-upload-title">'
             . '<div class="pkcal-popup__head"><h2 id="pkcal-upload-title">'
             . esc_html__('Upload image', $t) . '</h2>' . $close . '</div>'
-            . '<div class="pkcal-dropzone" data-pkcal-dropzone tabindex="0">'
-            . '<p>' . esc_html__('Drag and drop an image here, or', $t) . '</p>'
-            . '<button type="button" class="pkcal-btn" data-pkcal-upload-pick>'
+            . '<div class="pkcal-dropzone" data-pkcal-dropzone tabindex="0" role="button"'
+            . ' aria-label="' . esc_attr__('Upload image', $t) . '">'
+            . self::dropzoneIcon('image')
+            . '<p class="pkcal-dropzone__title">'
+            . esc_html__('Drag and drop an image here', $t) . '</p>'
+            . '<p class="pkcal-dropzone__or">' . esc_html__('or', $t) . '</p>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-upload-pick>'
             . esc_html__('Choose file', $t) . '</button>'
             . '<input type="file" accept="image/*" data-pkcal-upload-input hidden>'
-            . '<p class="pkcal-popup__hint">'
+            . '<p class="pkcal-dropzone__hint">'
             . esc_html__('Large images are compressed in your browser before use. Nothing is uploaded to the server.', $t)
             . '</p></div>'
             . '<div class="pkcal-upload-preview" data-pkcal-upload-preview hidden>'
@@ -466,15 +483,34 @@ final class Renderer
             . ' aria-labelledby="pkcal-fonts-title">'
             . '<div class="pkcal-popup__head"><h2 id="pkcal-fonts-title">'
             . esc_html__('Font', $t) . '</h2>' . $close . '</div>'
+            . '<p class="pkcal-popup__hint">'
+            . esc_html__('Pick a font, or type any Google Fonts family name and fetch it live.', $t)
+            . '</p>'
+            . '<div class="pkcal-font-search">'
+            . '<span class="pkcal-font-search__icon" aria-hidden="true">'
+            . '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"'
+            . ' stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/>'
+            . '<path d="m20 20-3.8-3.8"/></svg></span>'
+            . '<input type="search" data-pkcal-font-search autocomplete="off"'
+            . ' placeholder="' . esc_attr__('Search fonts, or type any Google Fonts family name', $t) . '"'
+            . ' aria-label="' . esc_attr__('Search fonts, or type any Google Fonts family name', $t) . '">'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-font-fetch disabled>'
+            . esc_html__('Fetch from Google Fonts', $t) . '</button></div>'
+            . '<p class="pkcal-font-error" data-pkcal-font-error role="alert"></p>'
+            . '<div class="pkcal-font-cats" data-pkcal-font-cats role="tablist"></div>'
             . '<div class="pkcal-font-list" data-pkcal-font-list></div>'
-            . '<div class="pkcal-dropzone pkcal-font-dropzone" data-pkcal-font-dropzone tabindex="0">'
-            . '<p>' . esc_html__('Drag and drop a font file here, or', $t) . '</p>'
-            . '<button type="button" class="pkcal-btn" data-pkcal-font-upload>'
+            . '<div class="pkcal-dropzone pkcal-font-dropzone" data-pkcal-font-dropzone tabindex="0"'
+            . ' role="button" aria-label="' . esc_attr__('Upload custom font', $t) . '">'
+            . self::dropzoneIcon('font')
+            . '<p class="pkcal-dropzone__title">'
+            . esc_html__('Drag and drop a font file here', $t) . '</p>'
+            . '<p class="pkcal-dropzone__or">' . esc_html__('or', $t) . '</p>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-font-upload>'
             . esc_html__('Upload custom font', $t) . '</button>'
             . '<input type="file" accept=".woff2,.woff,.ttf,.otf" data-pkcal-font-input hidden>'
-            . '<p class="pkcal-popup__hint">'
+            . '<p class="pkcal-dropzone__hint">'
             . esc_html__('WOFF2, WOFF, TTF, or OTF up to 5 MB. Stored only in your browser, never uploaded to the server.', $t)
-            . '</p><p class="pkcal-font-error" data-pkcal-font-error role="alert"></p></div>'
+            . '</p></div>'
             . '</div></div>';
         return $html;
     }
@@ -593,8 +629,10 @@ final class Renderer
             ], $d['size'])
             . '<div class="pkcal-field"><span>' . esc_html__('Font', $t) . '</span>'
             . '<button type="button" class="pkcal-font-btn" data-pkcal-font-open>'
-            . '<span data-pkcal-font-current>' . esc_html__('Sans', $t) . '</span>'
-            . '<span aria-hidden="true">&#9662;</span></button></div>'
+            . '<span class="pkcal-font-btn__aa" aria-hidden="true">Aa</span>'
+            . '<span class="pkcal-font-btn__name" data-pkcal-font-current>'
+            . esc_html__('Sans', $t) . '</span>'
+            . '<span class="pkcal-dropdown__chev" aria-hidden="true"></span></button></div>'
             . self::select('weekStart', __('Week starts', $t), [
                 'monday' => __('Monday', $t), 'sunday' => __('Sunday', $t),
             ], $d['weekStart']));
@@ -671,17 +709,36 @@ final class Renderer
             . '<div class="pkcal-group__fields">' . $fields . '</div></details>';
     }
 
-    /** @param array<string, string> $options */
+    /*
+     * Custom dropdown, never a native select: glass trigger plus a
+     * custom popup list wired in calendar-canvas.js (keyboard,
+     * outside click, flip-up positioning).
+     *
+     * @param array<string, string> $options
+     */
     private static function select(string $key, string $label, array $options, string $value): string
     {
-        $html = '<label class="pkcal-field"><span>' . esc_html($label) . '</span>'
-            . '<select data-pkcal-setting="' . esc_attr($key) . '">';
+        $html = '<div class="pkcal-field"><span>' . esc_html($label) . '</span>'
+            . '<div class="pkcal-dropdown" data-pkcal-dropdown'
+            . ' data-pkcal-setting="' . esc_attr($key) . '"'
+            . ' data-value="' . esc_attr($value) . '">'
+            . '<button type="button" class="pkcal-dropdown__trigger"'
+            . ' aria-haspopup="listbox" aria-expanded="false"'
+            . ' aria-label="' . esc_attr($label) . '">'
+            . '<span class="pkcal-dropdown__value">'
+            . esc_html($options[$value] ?? $value) . '</span>'
+            . '<span class="pkcal-dropdown__chev" aria-hidden="true"></span></button>'
+            . '<div class="pkcal-dropdown__menu" role="listbox" hidden>';
         foreach ($options as $optionValue => $optionLabel) {
-            $html .= '<option value="' . esc_attr((string) $optionValue) . '"'
-                . ((string) $optionValue === $value ? ' selected' : '') . '>'
-                . esc_html($optionLabel) . '</option>';
+            $selected = (string) $optionValue === $value;
+            $html .= '<button type="button" class="pkcal-dropdown__option'
+                . ($selected ? ' is-selected' : '') . '" role="option"'
+                . ' aria-selected="' . ($selected ? 'true' : 'false') . '"'
+                . ' data-value="' . esc_attr((string) $optionValue) . '">'
+                . '<span>' . esc_html($optionLabel) . '</span>'
+                . '<span class="pkcal-dropdown__check" aria-hidden="true"></span></button>';
         }
-        return $html . '</select></label>';
+        return $html . '</div></div></div>';
     }
 
     private static function number(string $key, string $label, int $value, int $min, int $max): string
@@ -699,20 +756,53 @@ final class Renderer
             . ' value="' . esc_attr($value) . '"></label>';
     }
 
+    /* Custom swatch button; palette/hex/HSL popover lives in JS. */
     private static function color(string $key, string $label, string $value): string
     {
-        return '<label class="pkcal-field pkcal-field--color"><span>' . esc_html($label) . '</span>'
-            . '<input type="color" data-pkcal-color="' . esc_attr($key) . '"'
-            . ' value="' . esc_attr($value) . '"></label>';
+        return '<div class="pkcal-field pkcal-field--color"><span>' . esc_html($label) . '</span>'
+            . '<button type="button" class="pkcal-swatch" data-pkcal-color="'
+            . esc_attr($key) . '" data-value="' . esc_attr($value) . '"'
+            . ' aria-haspopup="dialog" aria-expanded="false"'
+            . ' aria-label="' . esc_attr($label) . '">'
+            . '<span class="pkcal-swatch__chip" style="background:'
+            . esc_attr($value) . '"></span>'
+            . '<span class="pkcal-swatch__hex">' . esc_html(strtoupper($value)) . '</span>'
+            . '</button></div>';
     }
 
+    /* Styled upload button; the file input itself stays hidden. */
     private static function file(string $key, string $label): string
     {
-        return '<label class="pkcal-field"><span>' . esc_html($label) . '</span>'
-            . '<input type="file" accept="image/*" data-pkcal-file="' . esc_attr($key) . '">'
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-clear-file="'
-            . esc_attr($key) . '">' . esc_html__('Remove', 'padangkita-calendar-page')
-            . '</button></label>';
+        $t = 'padangkita-calendar-page';
+        return '<div class="pkcal-field"><span>' . esc_html($label) . '</span>'
+            . '<span class="pkcal-file-pick">'
+            . '<button type="button" class="pkcal-btn pkcal-file-pick__btn"'
+            . ' data-pkcal-file-pick="' . esc_attr($key) . '">'
+            . '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"'
+            . ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            . '<path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>'
+            . esc_html__('Choose file', $t) . '</button>'
+            . '<span class="pkcal-file-pick__name" data-pkcal-file-name="'
+            . esc_attr($key) . '"></span>'
+            . '<button type="button" class="pkcal-icon-btn pkcal-file-pick__clear"'
+            . ' data-pkcal-clear-file="' . esc_attr($key) . '" hidden>'
+            . esc_html__('Remove', $t) . '</button>'
+            . '<input type="file" accept="image/*" data-pkcal-file="'
+            . esc_attr($key) . '" hidden>'
+            . '</span></div>';
+    }
+
+    /* Medallion icon shared by the upload and font dropzones. */
+    private static function dropzoneIcon(string $kind): string
+    {
+        $path = $kind === 'font'
+            ? '<path d="M5 20 12 4l7 16M7.6 14h8.8"/>'
+            : '<rect x="3" y="5" width="18" height="14" rx="3"/>'
+                . '<circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 3-3 3 3"/>';
+        return '<span class="pkcal-dropzone__icon" aria-hidden="true">'
+            . '<svg viewBox="0 0 24 24" width="26" height="26" fill="none"'
+            . ' stroke="currentColor" stroke-width="1.8" stroke-linecap="round"'
+            . ' stroke-linejoin="round">' . $path . '</svg></span>';
     }
 
     private static function check(string $key, string $label, bool $checked): string

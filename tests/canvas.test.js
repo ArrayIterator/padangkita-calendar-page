@@ -176,7 +176,7 @@ Object.keys(SPECS).forEach((layout) => {
         const title = els.find((el) => el.id === 'title');
         const sub = els.find((el) => el.id === 'subtitle');
         const head = els.find((el) => el.id === 'headerImage');
-        assert.ok(sub.y >= title.y + title.fontSize + 10,
+        assert.ok(sub.y >= title.y + title.fontSize + 34,
             layout + ' subtitle below title baseline');
         assert.ok(sub.y + sub.h <= head.y + head.h + 1,
             layout + ' subtitle inside header');
@@ -203,3 +203,51 @@ assert.strictEqual(inlineEditCommit(session), 'Kalender 2027');
 const cancelled = createInlineEdit('Asli');
 inlineEditInput(cancelled, 'Berubah');
 assert.strictEqual(inlineEditCancel(cancelled), 'Asli');
+
+
+// 0.5.3 Google Fonts fetch/search pure logic.
+const { normalizeGoogleFamily, googleFontFetchUrl, filterGoogleFonts,
+    normalizeHex, hexToHsl, hslToHex, dropdownNextIndex } =
+    require('../assets/js/calendar-canvas.js');
+assert.strictEqual(normalizeGoogleFamily('  plus   jakarta sans '),
+    'Plus Jakarta Sans');
+assert.strictEqual(normalizeGoogleFamily('PT Serif'), 'PT Serif');
+assert.strictEqual(normalizeGoogleFamily('"Inter"'), 'Inter');
+assert.strictEqual(normalizeGoogleFamily(''), '');
+assert.strictEqual(normalizeGoogleFamily('evil;family'), '');
+assert.strictEqual(normalizeGoogleFamily('a'.repeat(61)), '');
+assert.strictEqual(googleFontFetchUrl('Plus Jakarta Sans'),
+    'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans&display=swap');
+const fontSpecs = [
+    { family: 'Inter', category: 'sans' },
+    { family: 'Lora', category: 'serif' },
+    { family: 'Inter Tight', category: 'sans' },
+];
+assert.deepStrictEqual(filterGoogleFonts(fontSpecs, 'inter', 'all')
+    .map((spec) => spec.family), ['Inter', 'Inter Tight']);
+assert.deepStrictEqual(filterGoogleFonts(fontSpecs, '', 'serif')
+    .map((spec) => spec.family), ['Lora']);
+assert.deepStrictEqual(filterGoogleFonts(fontSpecs, 'lora', 'sans'), []);
+
+// Custom color popover conversions.
+assert.strictEqual(normalizeHex('#F4B942'), '#f4b942');
+assert.strictEqual(normalizeHex('abc'), '#aabbcc');
+assert.strictEqual(normalizeHex('#12'), '');
+assert.strictEqual(normalizeHex('zzzzzz'), '');
+assert.deepStrictEqual(hexToHsl('#ff0000'), { h: 0, s: 100, l: 50 });
+assert.strictEqual(hslToHex(0, 100, 50), '#ff0000');
+assert.strictEqual(hslToHex(120, 100, 25), '#008000');
+['#052962', '#f4b942', '#15803d', '#ffffff', '#000000'].forEach((hex) => {
+    const hsl = hexToHsl(hex);
+    const back = hexToHsl(hslToHex(hsl.h, hsl.s, hsl.l));
+    assert.ok(Math.abs(back.l - hsl.l) <= 1, hex + ' lightness roundtrip');
+});
+
+// Custom dropdown keyboard movement wraps and jumps.
+assert.strictEqual(dropdownNextIndex(0, 'ArrowDown', 3), 1);
+assert.strictEqual(dropdownNextIndex(2, 'ArrowDown', 3), 0);
+assert.strictEqual(dropdownNextIndex(0, 'ArrowUp', 3), 2);
+assert.strictEqual(dropdownNextIndex(-1, 'ArrowDown', 3), 0);
+assert.strictEqual(dropdownNextIndex(1, 'Home', 3), 0);
+assert.strictEqual(dropdownNextIndex(1, 'End', 3), 2);
+assert.strictEqual(dropdownNextIndex(1, 'ArrowDown', 0), -1);
