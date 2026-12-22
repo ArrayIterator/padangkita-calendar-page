@@ -1130,5 +1130,12 @@ check('year chevrons transparent, landing dropdown light, radius capped',
     && str_contains($css, '.pkcal-action-panel .pkcal-download__menu { background: #ffffff;')
     && !preg_match('/border-radius:[^;]*\b(?:[7-9]|[1-9][0-9]+)px/', $css));
 
+check('year is its own editable element, not header paint',
+    str_contains($canvasJs, "id: 'year', type: 'year'")
+    && str_contains($canvasJs, "['title', 'subtitle', 'footer', 'year', 'text']")
+    && str_contains($canvasJs, 'yearEl.customText')
+    && !preg_match('/(?:fillText|strokeText)\(year/', $canvasJs)
+    && str_contains($html, 'Year'));
+
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

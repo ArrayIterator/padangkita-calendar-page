@@ -452,6 +452,34 @@ function defaultElements(state, g) {
                 headerSurface(state), 4.5),
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
+        { ...base, id: 'year', type: 'year', z: 6, bold: true,
+            sectionId: headSection,
+            x: sideW ? g.w - sideW + headerInset
+                : state.designStyle === 'editorial' ? pad
+                : ['hero', 'ocean'].indexOf(state.designStyle) !== -1
+                    ? pad + headerInset
+                    : Math.max(pad, g.w - pad
+                        - Math.min(380, headerBoxW * 0.38) - headerInset),
+            y: headerY + (sideW ? headerBoxH * 0.52
+                : state.designStyle === 'editorial'
+                    ? Math.max(8, headerBoxH - 92)
+                    : ['hero', 'ocean'].indexOf(state.designStyle) !== -1
+                        ? Math.max(8, headerBoxH - 96)
+                        : headerBoxH * 0.16),
+            w: sideW ? headerBoxW - headerInset * 2
+                : state.designStyle === 'editorial' ? gridW
+                : Math.min(380, headerBoxW * 0.38),
+            h: Math.round(Math.max(34,
+                Math.min(118, headerBoxH * 0.58))) + 10,
+            text: String(state.year),
+            fontSize: Math.round(Math.max(28,
+                Math.min(110, headerBoxH * 0.55, g.w * 0.085))),
+            color: readableOn((state.colors && state.colors.title)
+                || state.colors.text, headerSurface(state), 3),
+            align: sideW || ['hero', 'ocean', 'contact']
+                .indexOf(state.designStyle) !== -1 ? 'left'
+                : state.designStyle === 'editorial' ? 'center' : 'right',
+            hidden: !state.showHeader },
         { ...base, id: 'footer', type: 'footer', z: 5, align: 'center',
             sectionId: 'footer',
             x: pad, y: footerY, w: gridW, h: g.footerH || 34,
@@ -531,7 +559,7 @@ function repairCoreElements(elements, defaults, g) {
             'italic', 'underline', 'lineHeight', 'letterSpacing', 'fit',
             'flipH', 'flipV', 'groupId', 'sectionId', 'sectionOff',
             'opacity', 'rotation', 'locked',
-            'hiddenByUser', 'z'].forEach((key) => {
+            'hiddenByUser', 'customText', 'z'].forEach((key) => {
             if (existing[key] !== undefined) repaired[key] = existing[key];
         });
         repaired.hidden = def.hidden || !!existing.hiddenByUser;
@@ -683,7 +711,7 @@ function resolveClickElement(elements, x, y) {
     const hits = sorted.filter((el) => hitTest([el], x, y));
     if (!hits.length) return null;
     const top = hits[0];
-    if (['title', 'subtitle', 'footer', 'text'].indexOf(top.type) !== -1
+    if (['title', 'subtitle', 'footer', 'year', 'text'].indexOf(top.type) !== -1
         && hits.length > 1) {
         const rect = textHitRect(top);
         if (x < rect.x || x > rect.x + rect.w
@@ -1748,6 +1776,8 @@ function setupTool(root) {
             const el = elementById(id);
             if (el) el.text = sync[id] || '';
         });
+        const yearEl = elementById('year');
+        if (yearEl && !yearEl.customText) yearEl.text = String(state.year);
         const footer = elementById('footer');
         if (footer && state.footerText) footer.hidden = false;
         normalizeLayerOrder(state.elements);
@@ -2181,8 +2211,6 @@ function setupTool(root) {
             ctx.font = font('800', Math.min(el.h * 0.72, el.w * 0.2));
             ctx.textAlign = 'right';
             ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
-            ctx.fillText(year, el.x + el.w - 24, el.y + el.h * 0.82);
-            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x + 36, el.y + 28, 54, 10);
         } else if (style === 'modular') {
             ctx.fillStyle = hexA(readableOn(c.text, headerSurface(state), 3), 0.22);
@@ -2199,16 +2227,12 @@ function setupTool(root) {
             ctx.textAlign = 'right';
             ctx.fillStyle = readableOn(c.title || c.text,
                 headerSurface(state), 3);
-            ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.82);
-            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x, el.y + el.h - 4, el.w, 4);
         } else if (style === 'blackposter') {
             ctx.font = font('800', Math.min(el.h * 0.68, el.w * 0.2));
             ctx.textAlign = 'right';
             ctx.strokeStyle = hexA(readableOn(c.accent, headerSurface(state), 3), 0.9);
             ctx.lineWidth = 2;
-            ctx.strokeText(year, el.x + el.w - 28, el.y + el.h * 0.82);
-            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x + 36, el.y + 26, 60, 6);
         } else if (style === 'redframe') {
             ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
@@ -2216,20 +2240,12 @@ function setupTool(root) {
             ctx.font = font('800', Math.min(el.h * 0.44, el.w * 0.11));
             ctx.textAlign = 'left';
             ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
-            ctx.fillText(year.slice(0, 2), el.x + el.w * 0.62,
-                el.y + el.h * 0.52);
             ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
-            ctx.fillText(year.slice(2), el.x + el.w * 0.62,
-                el.y + el.h * 0.52 + Math.min(el.h * 0.44, el.w * 0.11));
         } else if (style === 'numerals') {
             ctx.font = font('800', Math.min(el.h * 0.82, el.w * 0.2));
             ctx.textAlign = 'right';
             ctx.fillStyle = hexA(c.accent, 0.2);
-            ctx.fillText(year.slice(2), el.x + el.w - 18, el.y + el.h * 0.9);
-            ctx.font = font('800', Math.min(el.h * 0.3, el.w * 0.08));
             ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
-            ctx.fillText(year, el.x + el.w - 36, el.y + el.h * 0.34);
-            ctx.fillRect(el.x + 36, el.y + el.h - 24, 120, 6);
         } else if (style === 'hero') {
             ctx.fillStyle = '#e9dcc8';
             ctx.fillRect(el.x, el.y, el.w, el.h);
@@ -2255,7 +2271,6 @@ function setupTool(root) {
             ctx.font = font('800', Math.min(58, el.w * 0.15));
             ctx.textAlign = 'left';
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(year, el.x + 40, el.y + el.h - 40);
         } else if (style === 'editorial') {
             ctx.strokeStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.lineWidth = 2;
@@ -2266,8 +2281,6 @@ function setupTool(root) {
             ctx.font = font('400', Math.min(34, el.w * 0.05));
             ctx.textAlign = 'center';
             ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
-            ctx.fillText(year.split('').join(' '), el.x + el.w / 2,
-                el.y + el.h - 48);
         } else if (style === 'bauhaus') {
             const shapes = [[0.68, 0.34, 0.11, '#d92d20'],
                 [0.82, 0.58, 0.085, '#175cd3'], [0.92, 0.3, 0.06, '#f79009']];
@@ -2287,7 +2300,6 @@ function setupTool(root) {
             ctx.fill();
             ctx.font = font('800', Math.min(el.h * 0.42, el.w * 0.1));
             ctx.textAlign = 'right';
-            ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.9);
         } else if (style === 'neon') {
             const glow = ctx.createRadialGradient(
                 el.x + el.w * 0.82, el.y + el.h * 0.35, 10,
@@ -2300,8 +2312,6 @@ function setupTool(root) {
             ctx.textAlign = 'right';
             ctx.strokeStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.lineWidth = 2;
-            ctx.strokeText(year, el.x + el.w - 28, el.y + el.h * 0.82);
-            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x + 36, el.y + el.h - 26, 92, 5);
         } else if (style === 'pastel') {
             [['#f9a8d4', 0.72, 0.18, 0.16], ['#93c5fd', 0.88, 0.5, 0.13],
@@ -2315,7 +2325,6 @@ function setupTool(root) {
             ctx.font = font('800', Math.min(el.h * 0.5, el.w * 0.13));
             ctx.textAlign = 'right';
             ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
-            ctx.fillText(year, el.x + el.w - 32, el.y + el.h * 0.84);
         } else if (style === 'botanical') {
             ctx.strokeStyle = c.accent;
             ctx.lineWidth = 3;
@@ -2335,7 +2344,6 @@ function setupTool(root) {
             ctx.font = font('800', Math.min(el.h * 0.46, el.w * 0.12));
             ctx.textAlign = 'right';
             ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
-            ctx.fillText(year, el.x + el.w - 30, el.y + el.h * 0.88);
         } else if (style === 'ocean') {
             ctx.fillStyle = hexA(c.accent, 0.9);
             ctx.beginPath();
@@ -2357,7 +2365,6 @@ function setupTool(root) {
             ctx.font = font('800', Math.min(58, el.w * 0.14));
             ctx.textAlign = 'left';
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(year, el.x + 40, el.y + el.h - 38);
         } else if (style === 'contact') {
             if (!overlay) {
                 const sky = ctx.createLinearGradient(el.x, el.y, el.x, el.y + el.h);
@@ -2396,7 +2403,6 @@ function setupTool(root) {
             ctx.font = font('800', Math.min(cardH * 0.42, cardW * 0.24));
             ctx.textAlign = 'left';
             ctx.fillStyle = readableOn(c.text, '#ffffff', 3);
-            ctx.fillText(year, cardX + 24, cardY + cardH * 0.56);
             const contact = state.footerText || state.subtitle
                 || state.headerTitle || '';
             if (contact) {
@@ -2416,7 +2422,6 @@ function setupTool(root) {
             ctx.font = font('800', Math.min(el.h * 0.72, el.w * 0.2));
             ctx.textAlign = 'right';
             ctx.fillStyle = readableOn('#ffffff', headerSurface(state), 3);
-            ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.8);
         }
         ctx.restore();
         ctx.textAlign = 'left';
@@ -4024,7 +4029,7 @@ function setupTool(root) {
     }
 
     function isTextElement(el) {
-        return ['title', 'subtitle', 'footer', 'text'].indexOf(el.type) !== -1;
+        return ['title', 'subtitle', 'footer', 'year', 'text'].indexOf(el.type) !== -1;
     }
 
     function isCaptionElement(el) {
@@ -4342,7 +4347,7 @@ function setupTool(root) {
                 const copy = JSON.parse(JSON.stringify(el));
                 copy.id = el.type + '-' + Date.now() + '-' + i + '-'
                     + Math.random().toString(36).slice(2, 7);
-                if (['title', 'subtitle', 'footer'].indexOf(copy.type) !== -1) {
+                if (['title', 'subtitle', 'footer', 'year'].indexOf(copy.type) !== -1) {
                     copy.type = 'text';
                 }
                 copy.x += 24;
@@ -4926,6 +4931,9 @@ function setupTool(root) {
         if (el.type === 'title') state.headerTitle = el.text;
         if (el.type === 'subtitle') state.subtitle = el.text;
         if (el.type === 'footer') state.footerText = el.text;
+        if (el.type === 'year') {
+            el.customText = el.text !== String(state.year);
+        }
     }
 
     function openInlineEdit(el) {
@@ -5495,7 +5503,7 @@ function setupTool(root) {
                 { ...freshState(), ...saved.state });
             ensurePages(state);
             const coreOnly = (state.elements || []).every((el) =>
-                ['background','headerImage','title','subtitle','calendar','list','footer'].includes(el.id));
+                ['background','headerImage','title','subtitle','year','calendar','list','footer'].includes(el.id));
             if (state.pages.length === 1 && state.months === 1
                 && (state.layout === 'month' || state.layout === 'month-side')
                 && state.startMonth === 12 && coreOnly) {
@@ -7234,7 +7242,7 @@ function setupTool(root) {
         const copy = pageSnapshot(state);
         copy.startMonth = (copy.startMonth % 12) + 1;
         copy.elements = (copy.elements || []).filter((el) =>
-            ['background','headerImage','title','subtitle','calendar','list','footer'].includes(el.id));
+            ['background','headerImage','title','subtitle','year','calendar','list','footer'].includes(el.id));
         state.pages.push({ id: uniqueElementId('page'), name: 'Page', state: copy });
         switchPage(state.pages.length - 1);
     }

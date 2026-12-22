@@ -787,6 +787,7 @@ final class Renderer
                 'headerImage' => __('Header image', 'padangkita-calendar-page'),
                 'title' => __('Title', 'padangkita-calendar-page'),
                 'subtitle' => __('Subtitle', 'padangkita-calendar-page'),
+                'year' => __('Year', 'padangkita-calendar-page'),
                 'calendar' => __('Calendar', 'padangkita-calendar-page'),
                 'list' => __('Holiday list', 'padangkita-calendar-page'),
                 'footer' => __('Footer text', 'padangkita-calendar-page'),

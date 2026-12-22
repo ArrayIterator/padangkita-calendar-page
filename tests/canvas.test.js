@@ -196,12 +196,16 @@ const editorState = { ...base, layout: 'month', months: 1, headerTitle: 'Kalende
 const eg = geometry(editorState, 2);
 const elements = defaultElements(editorState, eg);
 assert.deepStrictEqual(elements.map((el) => el.id),
-    ['headerImage', 'calendar', 'list', 'title', 'subtitle', 'footer'],
+    ['headerImage', 'calendar', 'list', 'title', 'subtitle', 'year', 'footer'],
     'global background is not an element');
 assert.deepStrictEqual(elements.map((el) => el.sectionId),
-    ['header', 'calendar', 'holidays', 'header', 'header', 'footer'],
+    ['header', 'calendar', 'holidays', 'header', 'header', 'header', 'footer'],
     'core parts carry their section');
 assert.strictEqual(hitTest(elements, elements[3].x + 10, elements[3].y + 10).id, 'title');
+const yearEl = elements.find((el) => el.id === 'year');
+assert.strictEqual(yearEl.type, 'year', 'year is its own element');
+assert.strictEqual(yearEl.text, String(editorState.year), 'year text follows state');
+assert.ok(yearEl.fontSize > 20 && yearEl.w > 80, 'year sized for editing');
 assert.strictEqual(hitTest(elements, 2, 2).id, 'headerImage',
     'header flush edge-to-edge covers top corner');
 assert.deepStrictEqual([elements[0].x, elements[0].y, elements[0].w],
