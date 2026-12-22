@@ -1001,6 +1001,32 @@ check('joint leave marker distinct from national holiday',
     $jointDistinct && count(Renderer::templates()) === 70
     && Renderer::defaults('Kalender')['colors']['joint']
         !== Renderer::defaults('Kalender')['colors']['holiday']);
+check('search focus has no yellow outline',
+    str_contains($css, '.pkcal-tool input[type="search"]:focus-visible')
+    && str_contains($css, '.pkcal-tool .pkcal-tpl__search input:focus-visible')
+    && str_contains($css, 'outline: none; box-shadow: none; }')
+    && !str_contains($css,
+        '.pkcal-font-search input[type="search"]:focus { outline: none;'
+        . "\n    border-color: #f4b942;"));
+$navyTitles = [];
+foreach (Renderer::templates() as $template) {
+    if (in_array($template['id'],
+        ['corporate-navy', 'contact-navy', 'desk-company',
+            'wall-corporate-building', 'wall-master-print'], true)) {
+        $navyTitles[$template['id']] =
+            $template['settings']['colors']['title'];
+    }
+}
+check('navy corporate and contact titles visible on navy',
+    count($navyTitles) === 5
+    && array_unique(array_values($navyTitles)) === ['#ffffff']
+    && str_contains($canvasJs, 'function readableOn('));
+check('close icon only and icon button tooltips',
+    str_contains($html, 'pkcal-close-btn')
+    && str_contains($html, 'title="Close">&times;</button>')
+    && str_contains($canvasJs, 'function syncIconTooltips(')
+    && str_contains($canvasJs, "btn.title = btn.getAttribute('aria-label')")
+    && str_contains($canvasJs, 'new MutationObserver('));
 check('page strip bottom hide show toggle remembered',
     str_contains($html, 'data-pkcal-pages-toggle')
     && str_contains($html, 'aria-expanded="true"')

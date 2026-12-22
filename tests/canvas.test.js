@@ -4,7 +4,8 @@ const assert = require('assert');
 const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geometry, SPECS,
     defaultElements: auditElements,
     pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages,
-    normalizeOptionDefaults, legendEntries } =
+    normalizeOptionDefaults, legendEntries, readableOn, contrastRatio,
+    headerSurface } =
     require('../assets/js/calendar-canvas.js');
 
 assert.strictEqual(parseTrace('fl=1\nloc=ID\n'), 'id');
@@ -153,6 +154,36 @@ assert.ok(header.h > noHeader.h);
                     tag + ' list font readable');
             }
             assert.ok(g.legendH >= 36, tag + ' legend height');
+            /* Render visibility audit: title and subtitle sit on
+             * the header surface, calendar ink on the sheet. Navy
+             * corporate/contact included, no invisible text. */
+            const surface = headerSurface(state);
+            ['title', 'subtitle'].forEach((id) => {
+                assert.ok(contrastRatio(byId[id].color, surface) >= 4.5,
+                    tag + ' ' + id + ' visible ' + byId[id].color
+                    + ' on ' + surface);
+            });
+            ['text', 'day', 'friday', 'saturday', 'sunday', 'holiday',
+                'joint'].forEach((key) => {
+                assert.ok(contrastRatio(
+                    readableOn(state.colors[key], state.colors.bg, 4.5),
+                    state.colors.bg) >= 4.5,
+                    tag + ' ' + key + ' visible on sheet');
+            });
+            assert.ok(contrastRatio(
+                readableOn(state.colors.accent, state.colors.bg, 3),
+                state.colors.bg) >= 3, tag + ' accent visible on sheet');
+            assert.ok(contrastRatio(
+                readableOn(state.colors.text, surface, 3), surface) >= 3,
+                tag + ' header year visible');
+            if (template.id === 'corporate-navy'
+                || template.id === 'contact-navy') {
+                assert.strictEqual(byId.title.color, '#ffffff',
+                    tag + ' white title on navy header');
+                assert.ok(contrastRatio(
+                    readableOn(state.colors.accent, '#ffffff', 4.5),
+                    '#ffffff') >= 4.5, tag + ' contact text visible');
+            }
         });
     });
 }

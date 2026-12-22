@@ -518,7 +518,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     color: #202b3c; appearance: none;
     transition: border-color 180ms ease; }
 .pkcal-font-search input[type="search"]:focus { outline: none;
-    border-color: #f4b942; box-shadow: none; }
+    border-color: #052962; box-shadow: none; }
 .pkcal-font-search input[type="search"].is-error {
     border-color: #c93a2e; box-shadow: none; }
 
@@ -1760,3 +1760,13 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
         bottom: -16px; margin: 14px -16px -16px;
         padding: 12px 16px 14px; }
 }
+
+/* Search fields show focus on their own border only. The global
+ * keyboard outline must never paint a yellow box inside them. */
+.pkcal-tool input[type="search"]:focus,
+.pkcal-tool input[type="search"]:focus-visible,
+.pkcal-tool .pkcal-tpl__search input:focus,
+.pkcal-tool .pkcal-tpl__search input:focus-visible,
+.pkcal-tool .pkcal-font-search input[type="search"]:focus,
+.pkcal-tool .pkcal-font-search input[type="search"]:focus-visible {
+    outline: none; box-shadow: none; }

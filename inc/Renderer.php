@@ -542,8 +542,19 @@ final class Renderer
             ['desk-indigo', __('Desk Indigo', $t), 'dark', 'modular', 'month', 'g:Space Grotesk', '#312e81', '#eef2ff', '#312e81', '#6366f1', '#e11d48', []],
         ];
         foreach ($variants as $v) {
-            $dark = in_array($v[2], ['dark'], true)
-                || in_array($v[0], ['wall-navy-holidays'], true);
+            /* Title follows the header surface, not the category:
+             * navy corporate/contact headers are dark even when the
+             * template category is photo or year. Hero headers draw
+             * a light scene, so their title stays dark. */
+            $header = sscanf($v[6], '#%02x%02x%02x');
+            $lum = 0;
+            foreach ([0.2126, 0.7152, 0.0722] as $i => $weight) {
+                $channel = ($header[$i] ?? 255) / 255;
+                $lum += $weight * ($channel <= 0.03928
+                    ? $channel / 12.92
+                    : pow(($channel + 0.055) / 1.055, 2.4));
+            }
+            $dark = $v[3] !== 'hero' && $lum < 0.2;
             $templates[] = $make($v[0], $v[1], $v[2], $v[3], $v[4], $v[5], [
                 'headerBg' => $v[6], 'bg' => $v[7], 'text' => $v[8],
                 'accent' => $v[9], 'day' => $v[8],
@@ -1142,7 +1153,8 @@ final class Renderer
     {
         $t = 'padangkita-calendar-page';
         $close = '<button type="button" class="pkcal-icon-btn pkcal-close-btn" data-pkcal-popup-close'
-            . ' aria-label="' . esc_attr__('Close', $t) . '">&times;</button>';
+            . ' aria-label="' . esc_attr__('Close', $t) . '" title="'
+            . esc_attr__('Close', $t) . '">&times;</button>';
         $html = '<div class="pkcal-popup" data-pkcal-upload hidden>'
             . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
             . '<div class="pkcal-popup__card pkcal-popup__card--small" role="dialog" aria-modal="true"'
@@ -1262,7 +1274,8 @@ final class Renderer
             . esc_html__('All templates', $t) . '</h2>'
             . '<button type="button" class="pkcal-icon-btn pkcal-close-btn"'
             . ' data-pkcal-templates-close aria-label="'
-            . esc_attr__('Close', $t) . '">&times;</button></div>'
+            . esc_attr__('Close', $t) . '" title="' . esc_attr__('Close', $t)
+            . '">&times;</button></div>'
             . '<p class="pkcal-popup__hint">'
             . esc_html__('Pick a template to preview it. Apply it, then keep customizing.', $t)
             . '</p>'
@@ -1417,7 +1430,8 @@ final class Renderer
             . '<div class="pkcal-drawer__head"><h2 data-pkcal-drawer-title>'
             . esc_html__('Elements', $t) . '</h2>'
             . '<button type="button" class="pkcal-icon-btn pkcal-close-btn"'
-            . ' data-pkcal-drawer-close aria-label="' . esc_attr__('Close', $t) . '">'
+            . ' data-pkcal-drawer-close aria-label="' . esc_attr__('Close', $t)
+            . '" title="' . esc_attr__('Close', $t) . '">'
             . self::icon('<path d="M6 6l12 12M18 6L6 18"/>', 16) . '</button></div>'
             . '<div class="pkcal-drawer__body">'
             . '<div data-pkcal-drawer-view="elements">'
@@ -1508,7 +1522,8 @@ final class Renderer
             . esc_html__('Changes apply instantly and are saved in your browser.', $t)
             . '</span></span>'
             . '<button type="button" class="pkcal-icon-btn pkcal-close-btn" data-pkcal-gear-close'
-            . ' aria-label="' . esc_attr__('Close', $t) . '">'
+            . ' aria-label="' . esc_attr__('Close', $t) . '" title="'
+            . esc_attr__('Close', $t) . '">'
             . '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"'
             . ' stroke-width="2.4" stroke-linecap="round" aria-hidden="true">'
             . '<path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
@@ -1701,7 +1716,8 @@ final class Renderer
             . '<h2>' . esc_html__('Export', $t) . '</h2>'
             . '<span class="pkcal-panel__sub" data-pkcal-export-summary></span></span>'
             . '<button type="button" class="pkcal-icon-btn pkcal-close-btn"'
-            . ' data-pkcal-export-close aria-label="' . esc_attr__('Close', $t) . '">'
+            . ' data-pkcal-export-close aria-label="' . esc_attr__('Close', $t)
+            . '" title="' . esc_attr__('Close', $t) . '">'
             . '<svg viewBox="0 0 24 24" width="16" height="16" fill="none"'
             . ' stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'
             . ' aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'

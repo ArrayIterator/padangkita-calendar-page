@@ -438,7 +438,8 @@ function defaultElements(state, g) {
             y: titleY,
             w: textW, h: titleSize + 8,
             text: state.headerTitle || '', fontSize: Math.round(titleSize),
-            color: (state.colors && state.colors.title) || '#ffffff',
+            color: readableOn((state.colors && state.colors.title) || '#ffffff',
+                headerSurface(state), 4.5),
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'subtitle', type: 'subtitle', z: 4,
@@ -447,13 +448,15 @@ function defaultElements(state, g) {
             y: subtitleY,
             w: textW, h: Math.round(subtitleH),
             text: state.subtitle || '', fontSize: Math.round(subtitleSize),
-            color: (state.colors && state.colors.subtitle) || '#e8eef7',
+            color: readableOn((state.colors && state.colors.subtitle) || '#e8eef7',
+                headerSurface(state), 4.5),
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'footer', type: 'footer', z: 5, align: 'center',
             sectionId: 'footer',
             x: pad, y: footerY, w: gridW, h: g.footerH || 34,
-            text: state.footerText || '', fontSize: 17, color: state.colors.text,
+            text: state.footerText || '', fontSize: 17,
+            color: readableOn(state.colors.text, state.colors.bg, 4.5),
             hidden: !state.footerText }
     ];
     return elements;
@@ -1345,6 +1348,48 @@ function hslToHex(h, s, l) {
     return '#' + channel(0) + channel(8) + channel(4);
 }
 
+function colorLuminance(hex) {
+    const value = normalizeHex(hex) || '#000000';
+    const channel = (i) => {
+        const c = parseInt(value.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(1) + 0.7152 * channel(3)
+        + 0.0722 * channel(5);
+}
+
+function contrastRatio(a, b) {
+    const first = colorLuminance(a);
+    const second = colorLuminance(b);
+    return (Math.max(first, second) + 0.05)
+        / (Math.min(first, second) + 0.05);
+}
+
+/* Template paint guard: keep the chosen hue, move only lightness
+ * until text is actually visible on the surface behind it. */
+function readableOn(color, background, minimum) {
+    const fg = normalizeHex(color) || '#111827';
+    const bg = normalizeHex(background) || '#ffffff';
+    const target = minimum || 4.5;
+    if (contrastRatio(fg, bg) >= target) return fg;
+    const hsl = hexToHsl(fg);
+    const step = colorLuminance(bg) < 0.18 ? 2 : -2;
+    let light = hsl.l;
+    for (let i = 0; i < 60; i++) {
+        light = Math.max(0, Math.min(100, light + step));
+        const next = hslToHex(hsl.h, hsl.s, light);
+        if (contrastRatio(next, bg) >= target || light === 0
+            || light === 100) return next;
+    }
+    return step > 0 ? '#ffffff' : '#111827';
+}
+
+function headerSurface(state) {
+    const colors = state.colors || {};
+    return state.designStyle === 'hero' ? '#e9dcc8'
+        : colors.headerBg || '#ffffff';
+}
+
 /*
  * Dropdown placement inside the visual viewport: below the
  * trigger when it fits, flipped above when below is too small,
@@ -1587,7 +1632,8 @@ if (typeof module !== 'undefined' && module.exports) {
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
         customFontDisplayName, CUSTOM_FONT_MAX_BYTES,
         normalizeGoogleFamily, googleFontFetchUrl, filterGoogleFonts,
-        normalizeHex, hexToHsl, hslToHex, dropdownNextIndex,
+        normalizeHex, hexToHsl, hslToHex, colorLuminance, contrastRatio,
+        readableOn, headerSurface, dropdownNextIndex,
         dropdownPlacement,
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
@@ -2130,16 +2176,16 @@ function setupTool(root) {
         ctx.rect(el.x, el.y, el.w, el.h);
         ctx.clip();
         if (style === 'yeargrid') {
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x, el.y + el.h - 8, el.w, 8);
             ctx.font = font('800', Math.min(el.h * 0.72, el.w * 0.2));
             ctx.textAlign = 'right';
-            ctx.fillStyle = c.text;
+            ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
             ctx.fillText(year, el.x + el.w - 24, el.y + el.h * 0.82);
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x + 36, el.y + 28, 54, 10);
         } else if (style === 'modular') {
-            ctx.fillStyle = hexA(c.text, 0.14);
+            ctx.fillStyle = hexA(readableOn(c.text, headerSurface(state), 3), 0.22);
             for (let gx = el.x + 24; gx < el.x + el.w - 12; gx += 28) {
                 for (let gy = el.y + 20; gy < el.y + el.h - 12; gy += 28) {
                     ctx.beginPath();
@@ -2147,31 +2193,32 @@ function setupTool(root) {
                     ctx.fill();
                 }
             }
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x + el.w * 0.62, el.y, 14, el.h);
             ctx.font = font('800', Math.min(el.h * 0.62, el.w * 0.17));
             ctx.textAlign = 'right';
-            ctx.fillStyle = c.text;
+            ctx.fillStyle = readableOn(c.title || c.text,
+                headerSurface(state), 3);
             ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.82);
-            ctx.fillStyle = c.text;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x, el.y + el.h - 4, el.w, 4);
         } else if (style === 'blackposter') {
             ctx.font = font('800', Math.min(el.h * 0.68, el.w * 0.2));
             ctx.textAlign = 'right';
-            ctx.strokeStyle = hexA(c.accent, 0.65);
+            ctx.strokeStyle = hexA(readableOn(c.accent, headerSurface(state), 3), 0.9);
             ctx.lineWidth = 2;
             ctx.strokeText(year, el.x + el.w - 28, el.y + el.h * 0.82);
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x + 36, el.y + 26, 60, 6);
         } else if (style === 'redframe') {
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x + el.w * 0.58, el.y, 10, el.h);
             ctx.font = font('800', Math.min(el.h * 0.44, el.w * 0.11));
             ctx.textAlign = 'left';
-            ctx.fillStyle = c.text;
+            ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
             ctx.fillText(year.slice(0, 2), el.x + el.w * 0.62,
                 el.y + el.h * 0.52);
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillText(year.slice(2), el.x + el.w * 0.62,
                 el.y + el.h * 0.52 + Math.min(el.h * 0.44, el.w * 0.11));
         } else if (style === 'numerals') {
@@ -2180,7 +2227,7 @@ function setupTool(root) {
             ctx.fillStyle = hexA(c.accent, 0.2);
             ctx.fillText(year.slice(2), el.x + el.w - 18, el.y + el.h * 0.9);
             ctx.font = font('800', Math.min(el.h * 0.3, el.w * 0.08));
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillText(year, el.x + el.w - 36, el.y + el.h * 0.34);
             ctx.fillRect(el.x + 36, el.y + el.h - 24, 120, 6);
         } else if (style === 'hero') {
@@ -2210,7 +2257,7 @@ function setupTool(root) {
             ctx.fillStyle = '#ffffff';
             ctx.fillText(year, el.x + 40, el.y + el.h - 40);
         } else if (style === 'editorial') {
-            ctx.strokeStyle = c.accent;
+            ctx.strokeStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(el.x + el.w * 0.18, el.y + el.h - 34);
@@ -2218,7 +2265,7 @@ function setupTool(root) {
             ctx.stroke();
             ctx.font = font('400', Math.min(34, el.w * 0.05));
             ctx.textAlign = 'center';
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillText(year.split('').join(' '), el.x + el.w / 2,
                 el.y + el.h - 48);
         } else if (style === 'bauhaus') {
@@ -2231,7 +2278,7 @@ function setupTool(root) {
                     Math.min(el.w * fr, el.h * 0.34), 0, Math.PI * 2);
                 ctx.fill();
             });
-            ctx.fillStyle = c.text;
+            ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
             ctx.beginPath();
             ctx.moveTo(el.x + el.w * 0.58, el.y + el.h);
             ctx.lineTo(el.x + el.w * 0.72, el.y + el.h * 0.52);
@@ -2251,10 +2298,10 @@ function setupTool(root) {
             ctx.fillRect(el.x, el.y, el.w, el.h);
             ctx.font = font('800', Math.min(el.h * 0.66, el.w * 0.18));
             ctx.textAlign = 'right';
-            ctx.strokeStyle = c.accent;
+            ctx.strokeStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.lineWidth = 2;
             ctx.strokeText(year, el.x + el.w - 28, el.y + el.h * 0.82);
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x + 36, el.y + el.h - 26, 92, 5);
         } else if (style === 'pastel') {
             [['#f9a8d4', 0.72, 0.18, 0.16], ['#93c5fd', 0.88, 0.5, 0.13],
@@ -2267,7 +2314,7 @@ function setupTool(root) {
             });
             ctx.font = font('800', Math.min(el.h * 0.5, el.w * 0.13));
             ctx.textAlign = 'right';
-            ctx.fillStyle = c.text;
+            ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
             ctx.fillText(year, el.x + el.w - 32, el.y + el.h * 0.84);
         } else if (style === 'botanical') {
             ctx.strokeStyle = c.accent;
@@ -2287,7 +2334,7 @@ function setupTool(root) {
             }
             ctx.font = font('800', Math.min(el.h * 0.46, el.w * 0.12));
             ctx.textAlign = 'right';
-            ctx.fillStyle = c.text;
+            ctx.fillStyle = readableOn(c.text, headerSurface(state), 3);
             ctx.fillText(year, el.x + el.w - 30, el.y + el.h * 0.88);
         } else if (style === 'ocean') {
             ctx.fillStyle = hexA(c.accent, 0.9);
@@ -2348,27 +2395,27 @@ function setupTool(root) {
             ctx.fillRect(cardX, cardY, cardW, 8);
             ctx.font = font('800', Math.min(cardH * 0.42, cardW * 0.24));
             ctx.textAlign = 'left';
-            ctx.fillStyle = c.text;
+            ctx.fillStyle = readableOn(c.text, '#ffffff', 3);
             ctx.fillText(year, cardX + 24, cardY + cardH * 0.56);
             const contact = state.footerText || state.subtitle
                 || state.headerTitle || '';
             if (contact) {
                 let size = Math.min(24, cardW * 0.055);
-                ctx.font = font('600', size, elFont);
+                ctx.font = font('600', size, el.font || state.font);
                 while (size > 11
                     && ctx.measureText(contact).width > cardW - 48) {
                     size *= 0.92;
-                    ctx.font = font('600', size, elFont);
+                    ctx.font = font('600', size, el.font || state.font);
                 }
-                ctx.fillStyle = c.accent;
+                ctx.fillStyle = readableOn(c.accent, '#ffffff', 4.5);
                 ctx.fillText(contact, cardX + 24, cardY + cardH * 0.82);
             }
         } else if (style === 'classicid') {
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, headerSurface(state), 3);
             ctx.fillRect(el.x, el.y + el.h - 10, el.w, 10);
             ctx.font = font('800', Math.min(el.h * 0.72, el.w * 0.2));
             ctx.textAlign = 'right';
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = readableOn('#ffffff', headerSurface(state), 3);
             ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.8);
         }
         ctx.restore();
@@ -2398,7 +2445,8 @@ function setupTool(root) {
         if (headingH) {
             ctx.font = font('800', Math.max(14,
                 Math.min(30, (el.fontSize || 100) * 0.24)), el.font);
-            ctx.fillStyle = el.color || state.colors.text;
+            ctx.fillStyle = readableOn(el.color || state.colors.text,
+                state.colors.bg, 4.5);
             ctx.textAlign = el.align || 'left';
             const hx = el.align === 'center' ? el.x + el.w / 2
                 : el.align === 'right' ? el.x + el.w : el.x;
@@ -2585,7 +2633,7 @@ function setupTool(root) {
         } else if (style === 'yeargrid' || style === 'modular'
             || style === 'blackposter' || style === 'redframe'
             || style === 'bauhaus' || style === 'neon') {
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, c.bg, 3);
             ctx.font = font('800', monthSize * 0.82, elFont);
             const num = String(month).padStart(2, '0');
             ctx.fillText(num, x, y + g.titleH * 0.72);
@@ -2593,7 +2641,7 @@ function setupTool(root) {
         } else if (style === 'numerals' || style === 'hero'
             || style === 'editorial' || style === 'pastel'
             || style === 'botanical' || style === 'ocean') {
-            ctx.fillStyle = c.accent;
+            ctx.fillStyle = readableOn(c.accent, c.bg, 3);
             ctx.fillRect(x, y + g.titleH * 0.82, 42, 4);
         }
         const monthLabel = !['numerals', 'hero', 'editorial', 'pastel',
@@ -2612,8 +2660,9 @@ function setupTool(root) {
             }
             noteW = ctx.measureText(note).width;
         }
-        ctx.fillStyle = style === 'classicid' ? '#ffffff'
-            : elColor || c.text;
+        ctx.fillStyle = style === 'classicid'
+            ? readableOn('#ffffff', c.accent, 4.5)
+            : readableOn(elColor || c.text, c.bg, 4.5);
         ctx.font = font(monthTypo.bold ? '800' : '400', monthSize, elFont);
         ctx.letterSpacing = monthTypo.letterSpacing + 'px';
         let labelSize = monthSize;
@@ -2628,7 +2677,9 @@ function setupTool(root) {
         if (note) {
             ctx.font = font('600', noteSize);
             ctx.letterSpacing = '0px';
-            ctx.fillStyle = style === 'classicid' ? '#d7e0ec' : c.accent;
+            ctx.fillStyle = style === 'classicid'
+                ? readableOn('#d7e0ec', c.accent, 4.5)
+                : readableOn(c.accent, c.bg, 4.5);
             ctx.textAlign = 'right';
             ctx.fillText(note, x + w - (style === 'classicid' ? 12 : 0),
                 y + g.titleH * 0.72);
@@ -2652,8 +2703,8 @@ function setupTool(root) {
         ctx.letterSpacing = weekdayTypo.letterSpacing + 'px';
         ctx.textAlign = 'center';
         order.forEach((isoWeekday, i) => {
-            ctx.fillStyle = elColor && isoWeekday < 5
-                ? elColor : dayColor(isoWeekday, null);
+            ctx.fillStyle = readableOn(elColor && isoWeekday < 5
+                ? elColor : dayColor(isoWeekday, null), c.bg, 4.5);
             ctx.fillText(labels[isoWeekday - 1], x + cellW * i + cellW / 2,
                 y + g.titleH + g.weekdayH * 0.7);
         });
@@ -2674,9 +2725,9 @@ function setupTool(root) {
             const holiday = state.showHolidays && state.country !== 'none'
                 ? holidays[iso] : null;
             const isToday = state.showToday && iso === config.today;
-            ctx.fillStyle = isToday ? c.accent
+            ctx.fillStyle = readableOn(isToday ? c.accent
                 : elColor && !holiday && isoWeekday < 5 ? elColor
-                : dayColor(isoWeekday, holiday);
+                : dayColor(isoWeekday, holiday), c.bg, 4.5);
             ctx.font = font(dayTypo.bold || holiday || isToday
                 ? '800' : '600', numSize, elFont);
             ctx.letterSpacing = dayTypo.letterSpacing + 'px';
@@ -2704,21 +2755,22 @@ function setupTool(root) {
                     ctx.font = font('600', size, elFont);
                 }
                 ctx.fillStyle = holiday
-                    ? dayColor(isoWeekday, holiday) : hexA(c.text, 0.62);
+                    ? readableOn(dayColor(isoWeekday, holiday), c.bg, 4.5)
+                    : hexA(readableOn(c.text, c.bg, 4.5), 0.72);
                 ctx.fillText(javText, cx + cellW / 2,
                     cy + cellLayout.numberBaseline + size + 4);
             }
             ctx.textAlign = 'left';
             if (holiday && state.holidayStyle === 'dot'
                 && !state.showJavanese) {
-                ctx.fillStyle = dayColor(isoWeekday, holiday);
+                ctx.fillStyle = readableOn(dayColor(isoWeekday, holiday), c.bg, 3);
                 ctx.beginPath();
                 ctx.arc(cx + cellW / 2,
                     cy + cellLayout.markerY + cellLayout.markerSize / 2,
                     cellLayout.markerSize / 2, 0, Math.PI * 2);
                 ctx.fill();
             } else if (holiday && state.holidayStyle === 'ring') {
-                ctx.strokeStyle = dayColor(isoWeekday, holiday);
+                ctx.strokeStyle = readableOn(dayColor(isoWeekday, holiday), c.bg, 3);
                 ctx.lineWidth = 1.6;
                 ctx.beginPath();
                 ctx.arc(cx + cellW / 2, cy + numSize * 0.82,
@@ -2729,7 +2781,7 @@ function setupTool(root) {
                 ctx.font = font(holidayTypo.bold ? '700' : '500',
                     labelSize, elFont);
                 ctx.letterSpacing = holidayTypo.letterSpacing + 'px';
-                ctx.fillStyle = dayColor(isoWeekday, holiday);
+                ctx.fillStyle = readableOn(dayColor(isoWeekday, holiday), c.bg, 4.5);
                 ctx.save();
                 ctx.beginPath();
                 ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4);
@@ -2762,12 +2814,12 @@ function setupTool(root) {
         ctx.letterSpacing = typo.letterSpacing + 'px';
         let lx = x;
         entries.forEach(([color, label]) => {
-            ctx.fillStyle = color;
+            ctx.fillStyle = readableOn(color, c.bg, 3);
             ctx.beginPath();
             ctx.arc(lx + 7 * scale, y + 14 * scale, 6 * scale,
                 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = (el && el.color) || c.text;
+            ctx.fillStyle = readableOn((el && el.color) || c.text, c.bg, 4.5);
             ctx.fillText(label, lx + 20 * scale, y + 20 * scale);
             lx += (34 + ctx.measureText(label).width / scale + 26) * scale;
         });
@@ -2813,7 +2865,7 @@ function setupTool(root) {
             if (!items.length || headingH + tallest <= el.h || scale <= 0.12) break;
             scale *= 0.94;
         }
-        ctx.fillStyle = el.color || c.text;
+        ctx.fillStyle = readableOn(el.color || c.text, c.bg, 4.5);
         ctx.font = font('700', typoSize(19 * scale, typo), el.font);
         ctx.letterSpacing = typo.letterSpacing + 'px';
         ctx.fillText(el.text && !el.editing ? el.text
@@ -2827,8 +2879,8 @@ function setupTool(root) {
             const x = el.x + col * (colW + g.gap);
             let ly = el.y + 48 * scale * typo.size / 100;
             entries.forEach((entry) => {
-                ctx.fillStyle = entry.item.type === 'joint_leave'
-                    ? c.joint : c.holiday;
+                ctx.fillStyle = readableOn(entry.item.type === 'joint_leave'
+                    ? c.joint : c.holiday, c.bg, 4.5);
                 entry.lines.forEach((line) => {
                     ctx.fillText(line, x, ly);
                     ly += lineHeight;
@@ -7814,6 +7866,32 @@ function setupTool(root) {
             }
         });
     }
+    /* Every icon button carries a native title tooltip matching
+     * its aria-label, including toolbar and page-strip buttons
+     * rendered later. Close buttons stay X only. */
+    function syncIconTooltips(scope) {
+        (scope || root).querySelectorAll(
+            'button[aria-label]:not([title])').forEach((btn) => {
+            const text = (btn.textContent || '').trim();
+            if (text.length <= 2 || btn.querySelector('svg, img')
+                || btn.classList.contains('pkcal-icon-btn')) {
+                btn.title = btn.getAttribute('aria-label');
+            }
+        });
+    }
+    syncIconTooltips(root);
+    new MutationObserver((records) => {
+        records.forEach((record) => {
+            record.addedNodes.forEach((node) => {
+                if (node.nodeType !== 1) return;
+                if (node.matches && node.matches('button[aria-label]')) {
+                    syncIconTooltips(node.parentNode || root);
+                } else if (node.querySelectorAll) {
+                    syncIconTooltips(node);
+                }
+            });
+        });
+    }).observe(root, { childList: true, subtree: true });
     bindSidebar();
     bindPanel();
     bindTemplates();
