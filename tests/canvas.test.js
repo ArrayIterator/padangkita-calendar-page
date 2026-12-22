@@ -459,3 +459,185 @@ assert.deepStrictEqual([isoEls[0].x, isoEls[0].y], [0, 0],
 resizeElement(isoEls[0], 'se', 300, 300, false);
 assert.deepStrictEqual([isoEls[0].w, isoEls[0].h], [1440, 1000],
     'background cannot be resized');
+
+// 0.6.5 sheet bounds: default and template compositions always fit
+// the sheet completely, including exact/custom sizes. A saved core
+// composition from a larger sheet is repaired, never clipped.
+const { elementInsideSheet, fitElementToSheet, repairCoreElements } =
+    require('../assets/js/calendar-canvas.js');
+const boundsLayouts = { month: 1, 'month-side': 1, 'two-months': 2,
+    'three-months': 3, 'six-months': 6, 'twelve-grid': 12,
+    'twelve-poster': 12, descending: 2 };
+const boundsSizes = [{},
+    { sizePreset: 'custom', designWidth: 900, designHeight: 1024 },
+    { sizePreset: 'custom', designWidth: 320, designHeight: 320 },
+    { sizePreset: 'square' }, { sizePreset: 'a4-portrait' },
+    { sizePreset: 'a4-landscape' }, { sizePreset: 'story' }];
+Object.entries(boundsLayouts).forEach(([layout, months]) => {
+    boundsSizes.forEach((size) => {
+        [0, 4, 25, 60].forEach((holidayCount) => {
+            [undefined, { title: { size: 220 }, subtitle: { size: 220 },
+                month: { size: 220 }, weekday: { size: 220 },
+                day: { size: 220 }, holiday: { size: 220 },
+                list: { size: 220 }, footer: { size: 220 } }]
+                .forEach((typography) => {
+                    const st = { layout, months, year: 2027, startMonth: 2,
+                        showHeader: true, showHolidays: true, showList: true,
+                        country: 'id', footerText: 'Footer',
+                        headerTitle: 'Kalender', subtitle: 'Sub',
+                        colors: { text: '#111111' }, typography, ...size };
+                    const g = geometry(st, holidayCount);
+                    const els = defaultElements(st, g);
+                    els.filter((el) => !el.hidden).forEach((el) => {
+                        assert.ok(elementInsideSheet(el, g),
+                            layout + ' ' + (size.sizePreset || 'auto')
+                            + ' ' + el.id + ' inside ' + g.w + 'x' + g.h);
+                    });
+                    const head = els.find((el) => el.id === 'headerImage');
+                    const sub = els.find((el) => el.id === 'subtitle');
+                    assert.ok(sub.y + sub.h <= head.y + head.h + 1,
+                        layout + ' subtitle inside header');
+                });
+        });
+    });
+});
+const templateSized = applyTemplate(
+    { year: 2027, startMonth: 2, months: 1, layout: 'month', colors: {},
+        sizePreset: 'custom', designWidth: 900, designHeight: 1024,
+        blank: true },
+    { settings: { layout: 'month' } }, { month: 1 }, [2026, 2027]);
+assert.deepStrictEqual(
+    [templateSized.sizePreset, templateSized.designWidth,
+        templateSized.designHeight, templateSized.blank],
+    ['auto', 0, 0, false], 'template resets previous custom sheet size');
+const shotState = { ...editorState, layout: 'month', months: 1,
+    sizePreset: 'custom', designWidth: 900, designHeight: 1024 };
+const shotGeometry = geometry(shotState, 2);
+const shotDefaults = defaultElements(shotState, shotGeometry);
+const brokenCore = shotDefaults.map((el) => ({ ...el, dirty: true }));
+Object.assign(brokenCore.find((el) => el.id === 'headerImage'),
+    { x: 32, y: 32, w: 836, h: 340 });
+Object.assign(brokenCore.find((el) => el.id === 'calendar'),
+    { x: 32, y: 660, w: 2100, h: 1500 });
+Object.assign(brokenCore.find((el) => el.id === 'title'),
+    { color: '#f4b942', font: 'g:Lobster' });
+const repairedCore = repairCoreElements(brokenCore, shotDefaults,
+    shotGeometry);
+repairedCore.filter((el) => !el.hidden).forEach((el) => {
+    assert.ok(elementInsideSheet(el, shotGeometry),
+        'repaired ' + el.id + ' inside sheet');
+});
+assert.strictEqual(repairedCore.find((el) => el.id === 'title').color,
+    '#f4b942', 'repair keeps visitor styling');
+assert.strictEqual(repairedCore.find((el) => el.id === 'calendar').w,
+    shotDefaults.find((el) => el.id === 'calendar').w,
+    'clipped calendar restored to complete default width');
+const fittedWidget = fitElementToSheet(
+    { id: 'calendar-1', type: 'calendar', x: 800, y: 900, w: 900, h: 800 },
+    shotGeometry);
+assert.ok(elementInsideSheet(fittedWidget, shotGeometry),
+    'calendar widget fitted inside sheet');
+
+// Editor completeness: multi-select, group, align, distribute,
+// lock, opacity, rotate, snap, and clamp.
+const { normalizeRotation, elementOpacity, elementAabb, selectionBounds,
+    elementsInMarquee, groupElements, ungroupElements, moveElements,
+    resizeElements, rotateElements, alignElements, distributeElements,
+    snapMoveDelta, clampElementsToSheet } =
+    require('../assets/js/calendar-canvas.js');
+function editorFixture() {
+    return [
+        { id: 'background', type: 'background', x: 0, y: 0, w: 900, h: 900, z: 0 },
+        { id: 'a', type: 'shape', x: 100, y: 100, w: 100, h: 80, z: 1 },
+        { id: 'b', type: 'text', x: 300, y: 160, w: 120, h: 60, z: 2,
+            fontSize: 24 },
+        { id: 'c', type: 'image', x: 560, y: 120, w: 140, h: 100, z: 3 },
+        { id: 'locked', type: 'shape', x: 120, y: 400, w: 80, h: 80, z: 4,
+            locked: true }
+    ];
+}
+let editorEls = editorFixture();
+assert.deepStrictEqual(
+    elementsInMarquee(editorEls, { x: 650, y: 300, w: -600, h: -250 }),
+    ['a', 'b', 'c'], 'marquee reverse drag, background/locked excluded');
+assert.strictEqual(groupElements(editorEls, ['a', 'b', 'locked'], 'g1'), 2);
+assert.strictEqual(editorEls[1].groupId, 'g1');
+assert.strictEqual(editorEls[4].groupId, undefined, 'locked cannot group');
+assert.strictEqual(ungroupElements(editorEls, ['a']), 2);
+assert.strictEqual(editorEls[1].groupId, undefined);
+moveElements([editorEls[1], editorEls[2], editorEls[4]], 50, 30,
+    { w: 900, h: 900 });
+assert.deepStrictEqual([editorEls[1].x, editorEls[1].y], [150, 130]);
+assert.deepStrictEqual([editorEls[4].x, editorEls[4].y], [120, 400],
+    'locked does not move with group');
+editorEls = editorFixture();
+resizeElements([editorEls[1], editorEls[2]], 'se', 320, 80, false);
+assert.ok(editorEls[1].w > 100 && editorEls[2].x > 300,
+    'group resize scales members and positions');
+assert.ok(editorEls[2].fontSize > 24, 'group resize scales text');
+editorEls = editorFixture();
+alignElements([editorEls[1], editorEls[2], editorEls[3]], 'left',
+    { w: 900, h: 900 });
+assert.ok(editorEls.slice(1, 4).every((el) => el.x === 100),
+    'align left to selection bounds');
+alignElements([editorEls[1]], 'center', { w: 900, h: 900 });
+assert.strictEqual(editorEls[1].x, 400, 'single align to sheet center');
+editorEls = editorFixture();
+editorEls[2].x = 340;
+distributeElements(editorEls.slice(1, 4), 'horizontal');
+const centers = editorEls.slice(1, 4).map((el) => el.x + el.w / 2);
+assert.ok(Math.abs((centers[1] - centers[0])
+    - (centers[2] - centers[1])) < 0.001, 'distribute equal centers');
+assert.strictEqual(normalizeRotation(270), -90);
+assert.strictEqual(elementOpacity({ opacity: 2 }), 1);
+assert.strictEqual(elementOpacity({ opacity: 0.35 }), 0.35);
+editorEls = editorFixture();
+rotateElements([editorEls[1]], 90);
+assert.strictEqual(editorEls[1].rotation, 90);
+assert.deepStrictEqual(
+    [Math.round(elementAabb(editorEls[1]).w),
+        Math.round(elementAabb(editorEls[1]).h)], [80, 100],
+    'rotated AABB swaps dimensions');
+assert.strictEqual(hitTest(editorEls, 150, 95).id, 'a',
+    'hit test follows rotation');
+editorEls = editorFixture();
+rotateElements([editorEls[1], editorEls[2]], 90);
+assert.ok(editorEls[1].rotation === 90 && editorEls[2].rotation === 90,
+    'group rotate rotates members');
+editorEls = editorFixture();
+assert.deepStrictEqual(
+    snapMoveDelta([editorEls[1]], -96, 0, { w: 900, h: 900 }, 8),
+    { dx: -100, dy: 0 }, 'snap to sheet left edge');
+const overflowEls = [
+    { id: 't', type: 'text', x: 760, y: -40, w: 320, h: 120,
+        fontSize: 40 }
+];
+assert.ok(!elementInsideSheet(overflowEls[0], { w: 900, h: 900 }),
+    'overflow detected outside sheet');
+clampElementsToSheet(overflowEls, { w: 900, h: 900 });
+assert.ok(elementInsideSheet(overflowEls[0], { w: 900, h: 900 }),
+    'clamp brings overflow fully inside sheet');
+console.log('EDITOR TESTS PASSED');
+
+// Holiday labels: joint leave is named as joint leave, marker and
+// label occupy separate bands inside the cell.
+const { holidayDisplayName, holidayCellLayout } =
+    require('../assets/js/calendar-canvas.js');
+assert.strictEqual(holidayDisplayName(
+    { name: 'Kelahiran Yesus Kristus', type: 'joint_leave' },
+    'Cuti Bersama'), 'Cuti Bersama Kelahiran Yesus Kristus');
+assert.strictEqual(holidayDisplayName(
+    { name: 'Kelahiran Yesus Kristus', type: 'national' },
+    'Cuti Bersama'), 'Kelahiran Yesus Kristus');
+const holidayLayout = holidayCellLayout(88, 30, 14, 17, 'dot');
+assert.ok(holidayLayout.markerY > holidayLayout.numberBaseline,
+    'marker below day number');
+assert.ok(holidayLayout.labelBaseline - 14
+    >= holidayLayout.markerY + holidayLayout.markerSize + 4,
+    'label cap below marker, no overlap');
+assert.ok(holidayLayout.labelBaseline
+    + (holidayLayout.maxLines - 1) * 17 <= 88 - 4,
+    'label lines clamp inside cell');
+assert.strictEqual(holidayCellLayout(44, 30, 14, 17, 'dot').maxLines, 0,
+    'label omitted when it cannot fit, marker remains');
+console.log('HOLIDAY LABEL TESTS PASSED');

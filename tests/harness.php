@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.4');
+define('PKCAL_VERSION', '0.6.5');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -627,7 +627,7 @@ check('dark context menu icons shortcuts copy paste',
 check('drag isolation element only, background pinned',
     str_contains($canvasJs, 'event.stopPropagation();')
     && str_contains($canvasJs, "pointerDragAction(event.button, spaceHeld, el.type)")
-    && str_contains($canvasJs, "if (el.type === 'background') return el;")
+    && str_contains($canvasJs, "if (el.type === 'background' || el.locked) return el;")
     && !str_contains($canvasJs, 'el.y + el.h + g.pad')
     && str_contains($canvasJs, 'bg.x = 0;'));
 check('dropdown label from portaled menu options',
@@ -702,9 +702,10 @@ check('shape line rectangle elements generic editor',
     && str_contains($canvasJs, "el.type === 'shape'")
     && str_contains($canvasJs, "el.type === 'line'")
     && str_contains($canvasJs, "['text', 'image', 'shape', 'line']"));
-check('segmented labels readable, selection clamped to sheet',
+check('segmented labels readable, overflow selection visible',
     str_contains($css, '-webkit-text-fill-color: #33445e;')
-    && str_contains($canvasJs, 'Math.min(el.x + el.w, design.w)'));
+    && str_contains($canvasJs, 'is-overflow')
+    && str_contains($css, '.pkcal-overflow-badge'));
 
 check('image editor blank canvas and calendar widgets',
     str_contains($html, 'data-pkcal-add-calendar')
@@ -712,6 +713,36 @@ check('image editor blank canvas and calendar widgets',
     && str_contains($canvasJs, 'el.settings')
     && str_contains($canvasJs, 'widgetMonths')
     && str_contains($canvasJs, 'state.blank = true'));
+
+check('sheet bounds repair and template size reset',
+    str_contains($canvasJs, 'repairCoreElements(state.elements')
+    && str_contains($canvasJs, "state.sizePreset = settings.sizePreset || 'auto'")
+    && str_contains($canvasJs, 'fitElementToSheet(el, g)'));
+check('multi-select group align distribute lock opacity rotate',
+    str_contains($canvasJs, 'elementsInMarquee(state.elements, rect)')
+    && str_contains($canvasJs, 'selectElement(el.id, true)')
+    && str_contains($canvasJs, "event.key.toLowerCase() === 'g'")
+    && str_contains($canvasJs, 'groupSelection()')
+    && str_contains($canvasJs, 'ungroupSelection()')
+    && str_contains($canvasJs, 'alignElements(selectedElements()')
+    && str_contains($canvasJs, 'distributeElements(selectedElements()')
+    && str_contains($canvasJs, "data-tb=\"opacity\"")
+    && str_contains($canvasJs, "data-tb=\"rotation\"")
+    && str_contains($canvasJs, 'pkcal-rotate-handle')
+    && str_contains($canvasJs, 'ctx.globalAlpha = elementOpacity(el)'));
+check('overflow badge snap clamp text wrap in box',
+    str_contains($canvasJs, 'pkcal-overflow-badge')
+    && str_contains($canvasJs, 'overflow_outside_sheet')
+    && str_contains($canvasJs, 'snapMoveDelta(members')
+    && str_contains($canvasJs, 'clampElementsToSheet(selectedElements(), design)')
+    && str_contains($canvasJs, 'ctx.rect(el.x, el.y, el.w, el.h)')
+    && str_contains($css, '.pkcal-marquee')
+    && str_contains($css, '.pkcal-selection-box.is-overflow'));
+
+check('joint leave label and marker label bands',
+    str_contains($canvasJs, 'holidayDisplayName(holiday, config.labels.joint_leave)')
+    && str_contains($canvasJs, 'holidayCellLayout(g.cellH, numSize')
+    && str_contains($canvasJs, 'ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4)'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

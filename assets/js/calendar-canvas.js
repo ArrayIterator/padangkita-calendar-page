@@ -171,6 +171,24 @@ function typoSize(base, typo) {
     return Math.max(6, base * typo.size / 100);
 }
 
+function holidayDisplayName(holiday, jointLabel) {
+    if (!holiday) return '';
+    return holiday.type === 'joint_leave'
+        ? jointLabel + ' ' + holiday.name : holiday.name;
+}
+
+function holidayCellLayout(cellH, numSize, labelSize, lineHeight, style) {
+    const numberBaseline = numSize * 1.15;
+    const markerSize = 6;
+    const markerY = style === 'dot' ? numberBaseline + 7 : null;
+    const labelBaseline = (markerY === null
+        ? numberBaseline + 8 : markerY + markerSize + 5) + labelSize;
+    const maxLines = Math.max(0, Math.floor(
+        (cellH - 4 - labelBaseline) / Math.max(1, lineHeight)) + 1);
+    return { numberBaseline, markerY, markerSize, labelBaseline,
+        maxLines: Math.min(3, maxLines) };
+}
+
 const SIZE_PRESETS = {
     'a4-portrait': [1240, 1754],
     'a4-landscape': [1754, 1240],
@@ -230,6 +248,12 @@ function applyTemplate(state, preset, monthCounts, years) {
     state.typography = normalizeTypography(settings.typography);
     if (!settings.bgMode) state.bgMode = 'color';
     if (!settings.bgPattern) state.bgPattern = 'plain';
+    /* A template owns its sheet size. Keeping a previous custom
+     * size squeezed or clipped the preset composition. */
+    state.blank = false;
+    state.sizePreset = settings.sizePreset || 'auto';
+    state.designWidth = settings.designWidth || 0;
+    state.designHeight = settings.designHeight || 0;
     state.months = (monthCounts && monthCounts[state.layout]) || state.months || 1;
     return clampToYears(state, years);
 }
@@ -253,12 +277,20 @@ function defaultElements(state, g) {
     const calendarH = monthsH + (g.legendH ? gap + g.legendH : 0);
     const listY = calendarY + calendarH + (g.listH ? gap : 0);
     const footerY = listY + (g.listH ? g.listH + gap : 0);
-    const titleSize = Math.min(64, Math.max(34, (g.w - pad * 2) * 0.055));
-    const headerBoxH = sideW ? blockH : Math.max(g.headerH, 236);
-    const headerTextH = titleSize + 112;
-    const titleY = headerY + (sideW ? 44
-        : Math.max(56, headerBoxH - headerTextH - 24));
-    const subtitleY = titleY + titleSize + 44;
+    const headerBoxW = sideW || g.w - pad * 2;
+    const headerBoxH = sideW ? blockH : g.headerH;
+    const headerInset = Math.min(36, Math.max(16, headerBoxW * 0.055));
+    const titleSize = Math.max(Math.min(24, headerBoxH * 0.28),
+        Math.min(64, (g.w - pad * 2) * 0.055, headerBoxH * 0.3,
+            Math.max(18, headerBoxH - 106)));
+    const subtitleSize = Math.max(Math.min(13, headerBoxH * 0.14),
+        Math.min(20, headerBoxH * 0.105));
+    const titleY = headerY + (headerBoxH >= 120
+        ? Math.max(34, Math.min(
+            headerBoxH - titleSize - subtitleSize - 48, headerBoxH * 0.3))
+        : headerBoxH * 0.16);
+    const subtitleY = titleY + titleSize
+        + (headerBoxH >= 120 ? 36 : headerBoxH * 0.14);
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
     const elements = [
         { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
@@ -269,30 +301,88 @@ function defaultElements(state, g) {
         { ...base, id: 'calendar', type: 'calendar', x: pad, y: calendarY,
             w: gridW, h: calendarH, z: 2, hidden: !!state.blank },
         { ...base, id: 'list', type: 'list', x: pad, y: listY,
-            w: g.w - pad * 2, h: Math.max(g.listH, 60), z: 3,
+            w: g.w - pad * 2, h: g.listH || 60, z: 3,
             hidden: !(state.showHolidays && state.showList && state.country !== 'none') },
         { ...base, id: 'title', type: 'title', z: 4, bold: true,
-            x: (sideW ? g.w - pad - sideW : pad) + 36,
+            x: (sideW ? g.w - pad - sideW : pad) + headerInset,
             y: titleY,
-            w: (sideW || g.w - pad * 2) - 72, h: titleSize + 8,
+            w: headerBoxW - headerInset * 2, h: titleSize + 8,
             text: state.headerTitle || '', fontSize: Math.round(titleSize),
             color: (state.colors && state.colors.title) || '#ffffff',
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'subtitle', type: 'subtitle', z: 5,
-            x: (sideW ? g.w - pad - sideW : pad) + 36,
+            x: (sideW ? g.w - pad - sideW : pad) + headerInset,
             y: subtitleY,
-            w: (sideW || g.w - pad * 2) - 72, h: 30,
-            text: state.subtitle || '', fontSize: 20,
+            w: headerBoxW - headerInset * 2, h: subtitleSize + 4,
+            text: state.subtitle || '', fontSize: Math.round(subtitleSize),
             color: (state.colors && state.colors.subtitle) || '#e8eef7',
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'footer', type: 'footer', z: 6, align: 'center',
-            x: pad, y: footerY, w: g.w - pad * 2, h: 34,
+            x: pad, y: footerY, w: g.w - pad * 2, h: g.footerH || 34,
             text: state.footerText || '', fontSize: 17, color: state.colors.text,
             hidden: !state.footerText }
     ];
     return elements;
+}
+
+function elementInsideSheet(el, g) {
+    return [el.x, el.y, el.w, el.h].every(Number.isFinite)
+        && el.w > 0 && el.h > 0 && el.x >= -1 && el.y >= -1
+        && el.x + el.w <= g.w + 1 && el.y + el.h <= g.h + 1;
+}
+
+/* Scale an element down and move it fully inside the sheet. */
+function fitElementToSheet(el, g) {
+    const maxW = Math.max(24, g.w - g.pad * 2);
+    const maxH = Math.max(24, g.h - g.pad * 2);
+    const scale = Math.min(1, maxW / Math.max(1, el.w),
+        maxH / Math.max(1, el.h));
+    if (scale < 1) {
+        el.w = Math.max(24, Math.round(el.w * scale));
+        el.h = Math.max(24, Math.round(el.h * scale));
+        if (el.fontSize) {
+            el.fontSize = Math.max(10, Math.round(el.fontSize * scale));
+        }
+    }
+    el.x = Math.max(g.pad, Math.min(g.w - g.pad - el.w, el.x));
+    el.y = Math.max(g.pad, Math.min(g.h - g.pad - el.h, el.y));
+    return el;
+}
+
+/*
+ * A saved core composition from another sheet size can leave the
+ * calendar partly outside the page. Repair the whole core bounds
+ * to the current default composition, keeping visitor styling, so
+ * the calendar is always complete instead of clipped.
+ */
+function repairCoreElements(elements, defaults, g) {
+    const byId = {};
+    (elements || []).forEach((el) => { byId[el.id] = el; });
+    const broken = defaults.some((def) => {
+        const existing = byId[def.id];
+        return def.id !== 'background' && existing && existing.dirty
+            && !elementInsideSheet(existing, g);
+    });
+    return defaults.map((def) => {
+        const existing = byId[def.id];
+        if (!existing || !existing.dirty) return def;
+        if (!broken) {
+            existing.hidden = def.hidden || !!existing.hiddenByUser;
+            return existing;
+        }
+        const repaired = { ...def };
+        ['text', 'font', 'color', 'align', 'bold', 'italic', 'underline',
+            'lineHeight', 'letterSpacing', 'fit', 'flipH', 'flipV',
+            'groupId', 'opacity', 'rotation', 'locked',
+            'hiddenByUser', 'z'].forEach((key) => {
+            if (existing[key] !== undefined) repaired[key] = existing[key];
+        });
+        repaired.hidden = def.hidden || !!existing.hiddenByUser;
+        repaired.dirty = false;
+        return repaired;
+    });
 }
 
 /*
@@ -394,8 +484,17 @@ function fixSubtitleGap(elements) {
 function hitTest(elements, x, y) {
     const sorted = [...elements].filter((el) => !el.hidden)
         .sort((a, b) => b.z - a.z);
-    return sorted.find((el) => x >= el.x && x <= el.x + el.w
-        && y >= el.y && y <= el.y + el.h) || null;
+    return sorted.find((el) => {
+        const cx = el.x + el.w / 2;
+        const cy = el.y + el.h / 2;
+        const radians = -normalizeRotation(el.rotation) * Math.PI / 180;
+        const dx = x - cx;
+        const dy = y - cy;
+        const localX = cx + dx * Math.cos(radians) - dy * Math.sin(radians);
+        const localY = cy + dx * Math.sin(radians) + dy * Math.cos(radians);
+        return localX >= el.x && localX <= el.x + el.w
+            && localY >= el.y && localY <= el.y + el.h;
+    }) || null;
 }
 
 /*
@@ -404,7 +503,7 @@ function hitTest(elements, x, y) {
  * other path. Moving one element touches only that element.
  */
 function moveElement(el, dx, dy, bounds) {
-    if (el.type === 'background') return el;
+    if (el.type === 'background' || el.locked) return el;
     el.x = Math.max(-el.w / 2, Math.min(bounds.w - el.w / 2, el.x + dx));
     el.y = Math.max(-el.h / 2, Math.min(bounds.h - el.h / 2, el.y + dy));
     el.dirty = true;
@@ -412,7 +511,7 @@ function moveElement(el, dx, dy, bounds) {
 }
 
 function resizeElement(el, handle, dx, dy, keepAspect) {
-    if (el.type === 'background') return el;
+    if (el.type === 'background' || el.locked) return el;
     const min = 24;
     const ratio = el.h / el.w;
     if (handle.indexOf('e') !== -1) el.w = Math.max(min, el.w + dx);
@@ -430,6 +529,263 @@ function resizeElement(el, handle, dx, dy, keepAspect) {
     if (keepAspect) el.h = Math.max(min, Math.round(el.w * ratio));
     el.dirty = true;
     return el;
+}
+
+/*
+ * Multi-selection and grouping. A group is a shared groupId on its
+ * member elements, so it persists in IndexedDB/history with no
+ * extra tree to keep in sync. Locked and background elements never
+ * move, resize, rotate, align, or join a group.
+ */
+function normalizeRotation(value) {
+    const degrees = Number(value) || 0;
+    return ((degrees + 180) % 360 + 360) % 360 - 180;
+}
+
+function elementOpacity(el) {
+    return clampNumber(el && el.opacity, 0, 1, 1);
+}
+
+function elementAabb(el) {
+    const rotation = normalizeRotation(el.rotation) * Math.PI / 180;
+    if (!rotation) {
+        return { x: el.x, y: el.y, w: el.w, h: el.h };
+    }
+    const cx = el.x + el.w / 2;
+    const cy = el.y + el.h / 2;
+    const cos = Math.abs(Math.cos(rotation));
+    const sin = Math.abs(Math.sin(rotation));
+    const w = el.w * cos + el.h * sin;
+    const h = el.w * sin + el.h * cos;
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
+function selectionBounds(elements) {
+    const boxes = (elements || []).filter((el) => !el.hidden)
+        .map(elementAabb);
+    if (!boxes.length) return null;
+    const x = Math.min(...boxes.map((box) => box.x));
+    const y = Math.min(...boxes.map((box) => box.y));
+    const right = Math.max(...boxes.map((box) => box.x + box.w));
+    const bottom = Math.max(...boxes.map((box) => box.y + box.h));
+    return { x, y, w: right - x, h: bottom - y };
+}
+
+function elementsInMarquee(elements, rect) {
+    const left = Math.min(rect.x, rect.x + rect.w);
+    const top = Math.min(rect.y, rect.y + rect.h);
+    const right = Math.max(rect.x, rect.x + rect.w);
+    const bottom = Math.max(rect.y, rect.y + rect.h);
+    return (elements || []).filter((el) => {
+        if (el.hidden || el.locked || el.type === 'background') return false;
+        const box = elementAabb(el);
+        return box.x < right && box.x + box.w > left
+            && box.y < bottom && box.y + box.h > top;
+    }).map((el) => el.id);
+}
+
+function groupElements(elements, ids, groupId) {
+    const wanted = new Set(ids || []);
+    const members = (elements || []).filter((el) => wanted.has(el.id)
+        && !el.locked && el.type !== 'background');
+    if (members.length < 2) return 0;
+    members.forEach((el) => {
+        el.groupId = groupId;
+        el.dirty = true;
+    });
+    return members.length;
+}
+
+function ungroupElements(elements, ids) {
+    const wanted = new Set(ids || []);
+    const groups = new Set((elements || [])
+        .filter((el) => wanted.has(el.id) && el.groupId)
+        .map((el) => el.groupId));
+    let count = 0;
+    (elements || []).forEach((el) => {
+        if (el.groupId && groups.has(el.groupId)) {
+            delete el.groupId;
+            el.dirty = true;
+            count++;
+        }
+    });
+    return count;
+}
+
+function editableElements(elements) {
+    return (elements || []).filter((el) => !el.hidden && !el.locked
+        && el.type !== 'background');
+}
+
+function moveElements(elements, dx, dy, bounds) {
+    const members = editableElements(elements);
+    const box = selectionBounds(members);
+    if (!box) return members;
+    let moveX = dx;
+    let moveY = dy;
+    if (bounds) {
+        moveX = Math.max(-box.w / 2 - box.x,
+            Math.min(bounds.w - box.w / 2 - box.x, dx));
+        moveY = Math.max(-box.h / 2 - box.y,
+            Math.min(bounds.h - box.h / 2 - box.y, dy));
+    }
+    members.forEach((el) => {
+        el.x += moveX;
+        el.y += moveY;
+        el.dirty = true;
+    });
+    return members;
+}
+
+function resizeElements(elements, handle, dx, dy, keepAspect) {
+    const members = editableElements(elements);
+    const box = selectionBounds(members);
+    if (!box || box.w <= 0 || box.h <= 0) return members;
+    let scaleX = 1;
+    let scaleY = 1;
+    if (handle.indexOf('e') !== -1) scaleX = (box.w + dx) / box.w;
+    if (handle.indexOf('w') !== -1) scaleX = (box.w - dx) / box.w;
+    if (handle.indexOf('s') !== -1) scaleY = (box.h + dy) / box.h;
+    if (handle.indexOf('n') !== -1) scaleY = (box.h - dy) / box.h;
+    scaleX = Math.max(24 / box.w, scaleX);
+    scaleY = Math.max(24 / box.h, scaleY);
+    if (keepAspect) {
+        const scale = Math.abs(scaleX - 1) > Math.abs(scaleY - 1)
+            ? scaleX : scaleY;
+        scaleX = scale;
+        scaleY = scale;
+    }
+    const anchorX = handle.indexOf('w') !== -1 ? box.x + box.w : box.x;
+    const anchorY = handle.indexOf('n') !== -1 ? box.y + box.h : box.y;
+    members.forEach((el) => {
+        el.x = anchorX + (el.x - anchorX) * scaleX;
+        el.y = anchorY + (el.y - anchorY) * scaleY;
+        el.w = Math.max(12, el.w * scaleX);
+        el.h = Math.max(12, el.h * scaleY);
+        if (el.fontSize) {
+            el.fontSize = Math.max(8, Math.round(el.fontSize * scaleX));
+        }
+        el.dirty = true;
+    });
+    return members;
+}
+
+function rotateElements(elements, degrees) {
+    const members = editableElements(elements);
+    const box = selectionBounds(members);
+    if (!box || !degrees) return members;
+    const cx = box.x + box.w / 2;
+    const cy = box.y + box.h / 2;
+    const radians = degrees * Math.PI / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+    members.forEach((el) => {
+        const ex = el.x + el.w / 2 - cx;
+        const ey = el.y + el.h / 2 - cy;
+        el.x = cx + ex * cos - ey * sin - el.w / 2;
+        el.y = cy + ex * sin + ey * cos - el.h / 2;
+        el.rotation = normalizeRotation(
+            normalizeRotation(el.rotation) + degrees);
+        el.dirty = true;
+    });
+    return members;
+}
+
+function alignElements(elements, mode, sheet) {
+    const members = editableElements(elements);
+    const box = members.length > 1 ? selectionBounds(members)
+        : sheet && { x: 0, y: 0, w: sheet.w, h: sheet.h };
+    if (!members.length || !box) return members;
+    members.forEach((el) => {
+        const own = elementAabb(el);
+        if (mode === 'left') el.x += box.x - own.x;
+        else if (mode === 'center') {
+            el.x += box.x + box.w / 2 - (own.x + own.w / 2);
+        } else if (mode === 'right') el.x += box.x + box.w - (own.x + own.w);
+        else if (mode === 'top') el.y += box.y - own.y;
+        else if (mode === 'middle') {
+            el.y += box.y + box.h / 2 - (own.y + own.h / 2);
+        } else if (mode === 'bottom') {
+            el.y += box.y + box.h - (own.y + own.h);
+        }
+        el.dirty = true;
+    });
+    return members;
+}
+
+function distributeElements(elements, axis) {
+    const members = editableElements(elements);
+    if (members.length < 3) return members;
+    const horizontal = axis !== 'vertical';
+    const sorted = [...members].sort((a, b) => horizontal
+        ? (a.x + a.w / 2) - (b.x + b.w / 2)
+        : (a.y + a.h / 2) - (b.y + b.h / 2));
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    const start = horizontal ? first.x + first.w / 2 : first.y + first.h / 2;
+    const end = horizontal ? last.x + last.w / 2 : last.y + last.h / 2;
+    sorted.forEach((el, i) => {
+        const center = start + (end - start) * i / (sorted.length - 1);
+        if (horizontal) el.x = center - el.w / 2;
+        else el.y = center - el.h / 2;
+        el.dirty = true;
+    });
+    return members;
+}
+
+function snapMoveDelta(elements, dx, dy, sheet, threshold) {
+    const box = selectionBounds(editableElements(elements));
+    if (!box || !sheet) return { dx, dy };
+    const limit = threshold || 8;
+    const moved = { x: box.x + dx, y: box.y + dy, w: box.w, h: box.h };
+    const snapAxis = (value, size, total) => {
+        const targets = [0, (total - size) / 2, total - size];
+        let best = value;
+        let bestDistance = limit + 1;
+        targets.forEach((target) => {
+            const distance = Math.abs(value - target);
+            if (distance <= limit && distance < bestDistance) {
+                best = target;
+                bestDistance = distance;
+            }
+        });
+        return best;
+    };
+    return {
+        dx: snapAxis(moved.x, moved.w, sheet.w) - box.x,
+        dy: snapAxis(moved.y, moved.h, sheet.h) - box.y
+    };
+}
+
+function clampElementsToSheet(elements, sheet) {
+    const members = editableElements(elements);
+    let box = selectionBounds(members);
+    if (!box || !sheet) return members;
+    const scale = Math.min(1, sheet.w / Math.max(1, box.w),
+        sheet.h / Math.max(1, box.h));
+    if (scale < 1) {
+        members.forEach((el) => {
+            el.x = box.x + (el.x - box.x) * scale;
+            el.y = box.y + (el.y - box.y) * scale;
+            el.w = Math.max(12, el.w * scale);
+            el.h = Math.max(12, el.h * scale);
+            if (el.fontSize) {
+                el.fontSize = Math.max(8, Math.round(el.fontSize * scale));
+            }
+            el.dirty = true;
+        });
+        box = selectionBounds(members);
+    }
+    const dx = box.x < 0 ? -box.x
+        : box.x + box.w > sheet.w ? sheet.w - box.x - box.w : 0;
+    const dy = box.y < 0 ? -box.y
+        : box.y + box.h > sheet.h ? sheet.h - box.y - box.h : 0;
+    members.forEach((el) => {
+        el.x += dx;
+        el.y += dy;
+        el.dirty = true;
+    });
+    return members;
 }
 
 /* Downscale plan for uploaded images before use or storage. */
@@ -699,9 +1055,9 @@ function geometry(state, holidayCount) {
     const pad = Math.round(designW * 0.035);
     const gap = Math.round(designW * 0.018);
     const rows = Math.ceil(months.length / spec.cols);
-    const titleH = Math.round(spec.titleH * widthScale
+    let titleH = Math.round(spec.titleH * widthScale
         * Math.max(0.7, Math.min(1.9, typo.month.size / 100)));
-    const weekdayH = Math.round(spec.weekdayH * widthScale
+    let weekdayH = Math.round(spec.weekdayH * widthScale
         * Math.max(0.7, Math.min(1.9, typo.weekday.size / 100)));
     const cellFactor = Math.max(typo.day.size, typo.holiday.size) / 100;
     let cellH = Math.round(spec.cellH * widthScale
@@ -711,13 +1067,13 @@ function geometry(state, holidayCount) {
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
         const baseHeader = widthScale * (state.layout === 'twelve-poster'
-            ? (state.headerImage ? 480 : 272)
-            : (state.headerImage ? 336 : 236));
+            ? (state.headerImage ? 360 : 220)
+            : (state.headerImage ? 260 : 188));
         const titleExtra = Math.max(0, typo.title.size - 100) * 0.9
             + Math.max(0, typo.subtitle.size - 100) * 0.35;
         headerH = Math.round(baseHeader + titleExtra);
     }
-    const legendH = state.showHolidays && state.country !== 'none'
+    let legendH = state.showHolidays && state.country !== 'none'
         ? Math.round(36 * Math.max(0.8, Math.min(1.8, typo.list.size / 100))) : 0;
     const listCols = designW >= 1200 ? 3 : 2;
     let listH = 0;
@@ -728,21 +1084,60 @@ function geometry(state, holidayCount) {
             + Math.ceil(Math.max(1, holidayCount) / listCols) * rowH
             + years * 22 * typo.list.size / 100);
     }
-    const footerH = state.footerText
+    let footerH = state.footerText
         ? Math.round(38 * Math.max(0.8, Math.min(1.9, typo.footer.size / 100))) : 0;
+    const naturalListH = listH;
     const sections = (headerH ? 1 : 0) + (legendH ? 1 : 0) + (listH ? 1 : 0) + (footerH ? 1 : 0);
     let h = pad * 2 + headerH + monthsH + legendH + listH + footerH + sections * gap;
     if (size.height) {
-        const fixed = h - monthsH;
-        const available = Math.max(rows * (titleH + weekdayH + 6 * 24),
-            size.height - fixed);
-        cellH = Math.max(24, Math.floor(
-            (available - (rows - 1) * gap) / rows - titleH - weekdayH) / 6);
+        const contentH = Math.max(120, size.height - pad * 2 - sections * gap);
+        const naturalH = headerH + monthsH + legendH + listH + footerH;
+        if (naturalH <= contentH) {
+            const available = contentH - (naturalH - monthsH);
+            cellH = Math.max(12,
+                ((available - (rows - 1) * gap) / rows - titleH - weekdayH) / 6);
+        } else {
+            /* Exact sheet height wins: shrink every section into
+             * the sheet instead of forcing a minimum cell height
+             * and pushing the list or calendar off the page. */
+            const share = contentH / naturalH;
+            if (headerH) {
+                headerH = Math.round(Math.min(headerH,
+                    Math.max(Math.min(150, contentH * 0.3),
+                        headerH * share)));
+            }
+            if (legendH) {
+                legendH = Math.round(Math.min(legendH,
+                    Math.max(Math.min(22, contentH * 0.08),
+                        legendH * share)));
+            }
+            if (footerH) {
+                footerH = Math.round(Math.min(footerH,
+                    Math.max(Math.min(24, contentH * 0.08),
+                        footerH * share)));
+            }
+            const remaining = Math.max(36,
+                contentH - headerH - legendH - footerH);
+            const monthsShare = monthsH / Math.max(1, monthsH + listH);
+            const listAlloc = listH
+                ? Math.min(remaining * 0.42,
+                    Math.max(Math.min(36, remaining * 0.25),
+                        remaining * (1 - monthsShare))) : 0;
+            const monthsAlloc = remaining - listAlloc;
+            if (listH) listH = Math.round(listAlloc);
+            const blockAlloc = Math.max(12,
+                (monthsAlloc - (rows - 1) * gap) / rows);
+            const monthScale = Math.min(1, blockAlloc / Math.max(1, blockH));
+            titleH = Math.min(titleH * monthScale, blockAlloc * 0.2);
+            weekdayH = Math.min(weekdayH * monthScale, blockAlloc * 0.16);
+            cellH = Math.max(1, (blockAlloc - titleH - weekdayH) / 6);
+        }
         h = size.height;
     }
     return { w: designW, h: Math.round(h), pad, gap, cols: spec.cols, cellH,
         titleH, weekdayH, headerH, legendH,
         listH, listCols, footerH, months,
+        listScale: naturalListH ? Math.min(1, listH / naturalListH) : 1,
         baseCellH: spec.cellH * widthScale,
         baseTitleH: spec.titleH * widthScale,
         baseWeekdayH: spec.weekdayH * widthScale };
@@ -750,8 +1145,14 @@ function geometry(state, holidayCount) {
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
-        defaultElements, pruneEmptyImages, normalizeLayerOrder,
-        moveLayerOrder, nextLayerZ, newImageElement, fixSubtitleGap, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
+        defaultElements, elementInsideSheet, fitElementToSheet,
+        repairCoreElements, pruneEmptyImages, normalizeLayerOrder,
+        moveLayerOrder, nextLayerZ, newImageElement, fixSubtitleGap, hitTest, moveElement, resizeElement,
+        normalizeRotation, elementOpacity, elementAabb, selectionBounds,
+        elementsInMarquee, groupElements, ungroupElements, moveElements,
+        resizeElements, rotateElements, alignElements, distributeElements,
+        snapMoveDelta, clampElementsToSheet,
+        compressPlan, formatBytes,
         createDesignStore, fitView, clampView, zoomAt, dragDelta, pointerDragAction, createInlineEdit,
         inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
@@ -760,6 +1161,7 @@ if (typeof module !== 'undefined' && module.exports) {
         normalizeHex, hexToHsl, hslToHex, dropdownNextIndex,
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
+        holidayDisplayName, holidayCellLayout,
         SIZE_PRESETS, normalizeDesignSize };
 }
 
@@ -795,6 +1197,7 @@ function setupTool(root) {
     const savedNote = root.querySelector('[data-pkcal-saved]');
     let pdfPromise = null;
     let selectedId = null;
+    let selectedIds = [];
     let elementClipboard = null;
     let design = { w: 900, h: 900 };
     let view = { scale: 1, x: 0, y: 0 };
@@ -834,18 +1237,15 @@ function setupTool(root) {
      */
     function ensureElements(g) {
         const defaultsForLayout = defaultElements(state, g);
-        const kept = [];
-        defaultsForLayout.forEach((def) => {
-            const existing = elementById(def.id);
-            if (existing && existing.dirty) {
-                existing.hidden = def.hidden || !!existing.hiddenByUser;
-                kept.push(existing);
-            } else {
-                kept.push(def);
-            }
-        });
+        const kept = repairCoreElements(state.elements,
+            defaultsForLayout, g);
         (state.elements || []).forEach((el) => {
-            if (!defaultsForLayout.some((def) => def.id === el.id)) kept.push(el);
+            if (!defaultsForLayout.some((def) => def.id === el.id)) {
+                /* Calendar widgets are never clipped by the sheet;
+                 * other added elements may bleed by design. */
+                if (el.type === 'calendar') fitElementToSheet(el, g);
+                kept.push(el);
+            }
         });
         state.elements = kept;
         const sync = { title: state.headerTitle, subtitle: state.subtitle, footer: state.footerText };
@@ -957,9 +1357,12 @@ function setupTool(root) {
         root.querySelectorAll('[data-pkcal-add-calendar]').forEach((btn) =>
             btn.addEventListener('click', () => {
                 const id = 'calendar-' + Date.now();
+                const widgetW = Math.min(560, Math.max(240, design.w - 64));
+                const widgetH = Math.min(520, Math.max(240, design.h - 64));
                 state.elements.push({ id, type: 'calendar',
-                    x: design.w / 2 - 280, y: design.h / 2 - 260,
-                    w: 560, h: 520, z: nextLayerZ(state.elements),
+                    x: Math.round((design.w - widgetW) / 2),
+                    y: Math.round((design.h - widgetH) / 2),
+                    w: widgetW, h: widgetH, z: nextLayerZ(state.elements),
                     hidden: false, dirty: true, fit: 'cover',
                     settings: { layout: 'month', year: state.year,
                         startMonth: 1, months: 1 } });
@@ -979,7 +1382,7 @@ function setupTool(root) {
                     ['background'].indexOf(el.id) !== -1
                     || ['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
                     || (el.type === 'calendar' && el.id !== 'calendar'));
-                selectedId = null;
+                selectedIds = []; selectedId = null;
                 syncPanel();
                 render();
             }));
@@ -1150,7 +1553,20 @@ function setupTool(root) {
         }
         [...state.elements].filter((el) => !el.hidden)
             .sort((a, b) => a.z - b.z)
-            .forEach((el) => drawElement(ctx, el, g, months, items, plan));
+            .forEach((el) => {
+                ctx.save();
+                if (el.type !== 'background') {
+                    ctx.globalAlpha = elementOpacity(el);
+                    const rotation = normalizeRotation(el.rotation);
+                    if (rotation) {
+                        ctx.translate(el.x + el.w / 2, el.y + el.h / 2);
+                        ctx.rotate(rotation * Math.PI / 180);
+                        ctx.translate(-el.x - el.w / 2, -el.y - el.h / 2);
+                    }
+                }
+                drawElement(ctx, el, g, months, items, plan);
+                ctx.restore();
+            });
     }
 
     function drawElement(ctx, el, g, months, items, plan) {
@@ -1264,13 +1680,18 @@ function setupTool(root) {
         const scaleY = blockH / (g.titleH + g.weekdayH + 6 * g.cellH);
         const scaled = { ...g,
             titleH: g.titleH * scaleY, weekdayH: g.weekdayH * scaleY,
-            cellH: g.cellH * scaleY };
+            cellH: g.cellH * scaleY,
+            baseTitleH: (g.baseTitleH || g.titleH) * scaleY,
+            baseWeekdayH: (g.baseWeekdayH || g.weekdayH) * scaleY,
+            baseCellH: (g.baseCellH || g.cellH) * scaleY };
         months.forEach(([year, month], i) => {
             const x = el.x + (i % g.cols) * (colW + g.gap);
             const y = el.y + Math.floor(i / g.cols) * (blockH + g.gap);
             drawMonth(ctx, x, y, colW, year, month, scaled);
         });
-        if (g.legendH) drawLegend(ctx, el.x, el.y + el.h - g.legendH);
+        if (g.legendH) {
+            drawLegend(ctx, el.x, el.y + el.h - g.legendH, g.legendH);
+        }
     }
 
     function drawTextElement(ctx, el) {
@@ -1290,16 +1711,32 @@ function setupTool(root) {
         String(text).split('\n').forEach((paragraph) => {
             let line = '';
             paragraph.split(/\s+/).forEach((word) => {
-                const test = line ? line + ' ' + word : word;
+                let rest = word;
+                while (ctx.measureText(rest).width > el.w && rest.length > 1) {
+                    let cut = rest.length - 1;
+                    while (cut > 1
+                        && ctx.measureText(rest.slice(0, cut)).width > el.w) {
+                        cut--;
+                    }
+                    if (line) lines.push(line);
+                    lines.push(rest.slice(0, cut));
+                    line = '';
+                    rest = rest.slice(cut);
+                }
+                const test = line ? line + ' ' + rest : rest;
                 if (ctx.measureText(test).width > el.w && line) {
                     lines.push(line);
-                    line = word;
+                    line = rest;
                 } else {
                     line = test;
                 }
             });
             if (line) lines.push(line);
         });
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(el.x, el.y, el.w, el.h);
+        ctx.clip();
         const maxLines = Math.max(1, Math.floor(el.h / lineHeight));
         ctx.textAlign = el.align || 'left';
         const x = el.align === 'center' ? el.x + el.w / 2
@@ -1316,6 +1753,7 @@ function setupTool(root) {
                     w, Math.max(2, size * 0.06));
             }
         });
+        ctx.restore();
         ctx.textAlign = 'left';
         ctx.letterSpacing = '0px';
     }
@@ -1420,35 +1858,45 @@ function setupTool(root) {
             ctx.fillStyle = isToday ? c.accent : dayColor(isoWeekday, holiday);
             ctx.font = font(dayTypo.bold || holiday || isToday ? '800' : '600', numSize);
             ctx.letterSpacing = dayTypo.letterSpacing + 'px';
+            const labelSize = typoSize(
+                Math.max(10, (g.baseCellH || g.cellH) * 0.16), holidayTypo);
+            const labelLineHeight = labelSize * holidayTypo.lineHeight / 100;
+            const cellLayout = holidayCellLayout(g.cellH, numSize,
+                labelSize, labelLineHeight, state.holidayStyle);
             ctx.textAlign = 'center';
-            ctx.fillText(String(day), cx + cellW / 2, cy + numSize * 1.15);
+            ctx.fillText(String(day), cx + cellW / 2,
+                cy + cellLayout.numberBaseline);
             ctx.textAlign = 'left';
             if (holiday && state.holidayStyle === 'dot') {
                 ctx.fillStyle = dayColor(isoWeekday, holiday);
-                ctx.fillRect(cx + cellW / 2 - 3, cy + numSize * 1.15 + 6, 6, 6);
+                ctx.fillRect(cx + cellW / 2 - cellLayout.markerSize / 2,
+                    cy + cellLayout.markerY,
+                    cellLayout.markerSize, cellLayout.markerSize);
             } else if (holiday && state.holidayStyle === 'ring') {
                 ctx.strokeStyle = dayColor(isoWeekday, holiday);
                 ctx.lineWidth = 1.6;
                 ctx.strokeRect(cx + cellW / 2 - numSize * 0.72,
                     cy + numSize * 0.1, numSize * 1.44, numSize * 1.44);
             }
-            if (holiday && g.cellH >= 44) {
-                const labelSize = typoSize(
-                    Math.max(10, (g.baseCellH || g.cellH) * 0.16), holidayTypo);
+            if (holiday && cellLayout.maxLines > 0) {
                 ctx.font = font(holidayTypo.bold ? '700' : '500', labelSize);
                 ctx.letterSpacing = holidayTypo.letterSpacing + 'px';
                 ctx.fillStyle = dayColor(isoWeekday, holiday);
-                const maxLines = Math.max(1, Math.floor(
-                    (g.cellH - numSize - 14) / (labelSize * holidayTypo.lineHeight / 100)));
-                wrapText(ctx, holiday.name, cx + 5, cy + numSize + 18,
-                    cellW - 10, labelSize * holidayTypo.lineHeight / 100,
-                    Math.min(3, maxLines), true);
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4);
+                ctx.clip();
+                wrapText(ctx,
+                    holidayDisplayName(holiday, config.labels.joint_leave),
+                    cx + 5, cy + cellLayout.labelBaseline,
+                    cellW - 10, labelLineHeight, cellLayout.maxLines, true);
+                ctx.restore();
             }
         }
         ctx.letterSpacing = '0px';
     }
 
-    function drawLegend(ctx, x, y) {
+    function drawLegend(ctx, x, y, height) {
         const c = state.colors;
         const entries = [
             [c.holiday, config.labels.national],
@@ -1456,16 +1904,17 @@ function setupTool(root) {
             [c.accent, config.labels.today]
         ];
         const typo = typoFor(state, 'list');
-        const size = typoSize(16, typo);
+        const scale = Math.min(1, Math.max(0.45, (height || 36) / 36));
+        const size = typoSize(16 * scale, typo);
         ctx.font = font(typo.bold ? '700' : '500', size);
         ctx.letterSpacing = typo.letterSpacing + 'px';
         let lx = x;
         entries.forEach(([color, label]) => {
             ctx.fillStyle = color;
-            ctx.fillRect(lx + 1, y + 8, 12, 12);
+            ctx.fillRect(lx + 1, y + 8 * scale, 12 * scale, 12 * scale);
             ctx.fillStyle = c.text;
-            ctx.fillText(label, lx + 20, y + 20);
-            lx += 34 + ctx.measureText(label).width + 26;
+            ctx.fillText(label, lx + 20 * scale, y + 20 * scale);
+            lx += (34 + ctx.measureText(label).width / scale + 26) * scale;
         });
         ctx.letterSpacing = '0px';
     }
@@ -1474,37 +1923,43 @@ function setupTool(root) {
         const c = state.colors;
         const names = monthNames();
         const typo = typoFor(state, 'list');
-        const size = typoSize(16, typo);
-        const rowH = 25 * typo.size / 100 * typo.lineHeight / 130;
+        const scale = Math.max(0.35, Math.min(1,
+            (g.listScale || 1) * el.h / Math.max(1, g.listH || el.h)));
+        const size = typoSize(16 * scale, typo);
+        const rowH = 25 * scale * typo.size / 100 * typo.lineHeight / 130;
         ctx.fillStyle = c.text;
-        ctx.font = font('700', typoSize(19, typo));
+        ctx.font = font('700', typoSize(19 * scale, typo));
         ctx.letterSpacing = typo.letterSpacing + 'px';
-        ctx.fillText(config.labels.showing.replace(/:$/, ''), el.x, el.y + 20);
+        ctx.fillText(config.labels.showing.replace(/:$/, ''),
+            el.x, el.y + 20 * scale);
         const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
         ctx.font = font(typo.bold ? '700' : '500', size);
         if (!items.length) {
-            ctx.fillText(config.labels.no_holidays, el.x, el.y + 48);
+            ctx.fillText(config.labels.no_holidays, el.x, el.y + 48 * scale);
         }
         items.forEach((item, i) => {
             const col = Math.floor(i / Math.ceil(items.length / g.listCols || 1));
             const row = i % Math.ceil(items.length / g.listCols || 1);
             const x = el.x + col * (colW + g.gap);
-            const ly = el.y + 48 * typo.size / 100 + row * rowH;
+            const ly = el.y + 48 * scale * typo.size / 100 + row * rowH;
             const label = Number(item.date.slice(8)) + ' '
-                + names[Number(item.date.slice(5, 7)) - 1] + ' - ' + item.name;
+                + names[Number(item.date.slice(5, 7)) - 1] + ' - '
+                + holidayDisplayName(item, config.labels.joint_leave);
             ctx.fillStyle = item.type === 'joint_leave' ? c.joint : c.holiday;
             ctx.fillText(truncate(ctx, label, colW), x, ly);
         });
-        ctx.font = font('400', typoSize(14, typo));
+        ctx.font = font('400', typoSize(14 * scale, typo));
         ctx.fillStyle = c.text;
-        let sy = el.y + el.h - 6;
-        [...new Set(months.map((m) => m[0]))].forEach((year) => {
+        const years = [...new Set(months.map((m) => m[0]))];
+        let sy = el.y + el.h - 6 * scale
+            - Math.max(0, years.length - 1) * 20 * scale * typo.size / 100;
+        years.forEach((year) => {
             const decree = decrees[String(year)];
             const text = decree && decree.decree
                 ? decree.decree
                 : config.labels.not_decreed.replace('%d', year);
             ctx.fillText(truncate(ctx, text, el.w), el.x, sy);
-            sy += 20 * typo.size / 100;
+            sy += 20 * scale * typo.size / 100;
         });
         ctx.letterSpacing = '0px';
     }
@@ -1529,18 +1984,29 @@ function setupTool(root) {
         const lines = [];
         let line = '';
         words.forEach((word) => {
-            const test = line ? line + ' ' + word : word;
+            let rest = word;
+            while (ctx.measureText(rest).width > maxWidth && rest.length > 1) {
+                let cut = rest.length - 1;
+                while (cut > 1
+                    && ctx.measureText(rest.slice(0, cut)).width > maxWidth) {
+                    cut--;
+                }
+                if (line) lines.push(line);
+                lines.push(rest.slice(0, cut));
+                line = '';
+                rest = rest.slice(cut);
+            }
+            const test = line ? line + ' ' + rest : rest;
             if (ctx.measureText(test).width > maxWidth && line) {
                 lines.push(line);
-                line = word;
+                line = rest;
             } else {
                 line = test;
             }
         });
         if (line) lines.push(line);
         lines.slice(0, maxLines).forEach((textLine, i) => {
-            const shown = i === maxLines - 1 && lines.length > maxLines
-                ? truncate(ctx, textLine, maxWidth) : textLine;
+            const shown = truncate(ctx, textLine, maxWidth);
             if (center) {
                 ctx.textAlign = 'center';
                 ctx.fillText(shown, x + maxWidth / 2, y + i * lineHeight);
@@ -2212,7 +2678,13 @@ function setupTool(root) {
             applyTemplate(state, preset, config.monthCounts, config.years);
             state.elements = (state.elements || []).filter((el) =>
                 el.type === 'text' || (el.type === 'image' && images[el.id]));
-            selectedId = null;
+            const templateMonths = monthSequence(state.year,
+                state.startMonth, state.months);
+            const templateGeometry = geometry(state,
+                visibleHolidays(templateMonths).length);
+            state.elements.forEach((el) =>
+                fitElementToSheet(el, templateGeometry));
+            selectedIds = []; selectedId = null;
             syncPanel();
             close();
             ensureFont(state.font).then(() => {
@@ -2291,15 +2763,33 @@ function setupTool(root) {
             .sort((a, b) => a.z - b.z)
             .forEach((el) => {
                 const div = document.createElement('div');
-                div.className = 'pkcal-element' + (el.id === selectedId ? ' is-selected' : '');
+                const elBox = elementAabb(el);
+                const overflow = el.type !== 'background'
+                    && (elBox.x < -1 || elBox.y < -1
+                        || elBox.x + elBox.w > design.w + 1
+                        || elBox.y + elBox.h > design.h + 1);
+                div.className = 'pkcal-element'
+                    + (selectedIds.indexOf(el.id) !== -1 ? ' is-selected' : '')
+                    + (el.locked ? ' is-locked' : '')
+                    + (overflow ? ' is-overflow' : '');
                 div.dataset.elementId = el.id;
                 div.tabIndex = -1;
                 positionOverlay(div, el, scale);
                 const chip = document.createElement('span');
                 chip.className = 'pkcal-element__label'
                     + (el.y < 44 ? ' is-below' : '');
-                chip.textContent = elementLabel(el);
+                chip.textContent = elementLabel(el)
+                    + (overflow ? ' - ' + config.labels.overflow_outside_sheet : '');
                 div.appendChild(chip);
+                if (overflow) {
+                    const badge = document.createElement('span');
+                    badge.className = 'pkcal-overflow-badge';
+                    badge.textContent = '!';
+                    badge.title = config.labels.overflow_outside_sheet;
+                    badge.setAttribute('aria-label',
+                        config.labels.overflow_outside_sheet);
+                    div.appendChild(badge);
+                }
                 if (el.type === 'image' && !images[el.id]) {
                     const hint = document.createElement('span');
                     hint.className = 'pkcal-element__empty';
@@ -2312,13 +2802,19 @@ function setupTool(root) {
                         + '<span>' + elementLabel(el) + '</span>';
                     div.appendChild(hint);
                 }
-                if (el.id === selectedId && el.type !== 'background') {
+                if (selectedIds.length === 1 && el.id === selectedId
+                    && el.type !== 'background' && !el.locked) {
                     ['nw', 'ne', 'sw', 'se'].forEach((handle) => {
                         const grip = document.createElement('span');
                         grip.className = 'pkcal-handle pkcal-handle--' + handle;
                         grip.dataset.handle = handle;
                         div.appendChild(grip);
                     });
+                    const rotate = document.createElement('span');
+                    rotate.className = 'pkcal-rotate-handle';
+                    rotate.dataset.rotate = '1';
+                    rotate.title = config.labels.rotation;
+                    div.appendChild(rotate);
                 }
                 div.addEventListener('pointerdown', (event) => startDrag(event, el, div));
                 div.addEventListener('dblclick', () => {
@@ -2326,31 +2822,159 @@ function setupTool(root) {
                 });
                 overlay.appendChild(div);
             });
+        if (selectedIds.length > 1) {
+            const members = selectedElements()
+                .filter((el) => el.type !== 'background');
+            const box = selectionBounds(members);
+            if (box) {
+                const frame = document.createElement('div');
+                frame.className = 'pkcal-selection-box'
+                    + (box.x < -1 || box.y < -1
+                        || box.x + box.w > design.w + 1
+                        || box.y + box.h > design.h + 1
+                        ? ' is-overflow' : '');
+                frame.style.left = box.x + 'px';
+                frame.style.top = box.y + 'px';
+                frame.style.width = box.w + 'px';
+                frame.style.height = box.h + 'px';
+                const chip = document.createElement('span');
+                chip.className = 'pkcal-element__label'
+                    + (box.y < 44 ? ' is-below' : '');
+                chip.textContent = config.labels.elements_selected
+                    .replace('%d', String(members.length));
+                frame.appendChild(chip);
+                if (members.some((el) => !el.locked)) {
+                    ['nw', 'ne', 'sw', 'se'].forEach((handle) => {
+                        const grip = document.createElement('span');
+                        grip.className = 'pkcal-handle pkcal-handle--' + handle;
+                        grip.dataset.handle = handle;
+                        frame.appendChild(grip);
+                    });
+                    const rotate = document.createElement('span');
+                    rotate.className = 'pkcal-rotate-handle';
+                    rotate.dataset.rotate = '1';
+                    rotate.title = config.labels.rotation;
+                    frame.appendChild(rotate);
+                }
+                frame.addEventListener('pointerdown', (event) => {
+                    const primary = elementById(selectedId) || members[0];
+                    if (primary) startDrag(event, primary, frame);
+                });
+                overlay.appendChild(frame);
+            }
+        }
         renderToolbar();
     }
 
     function positionOverlay(div, el, scale) {
-        const x = Math.max(0, Math.min(el.x, design.w));
-        const y = Math.max(0, Math.min(el.y, design.h));
-        const right = Math.max(x, Math.min(el.x + el.w, design.w));
-        const bottom = Math.max(y, Math.min(el.y + el.h, design.h));
-        div.style.left = x * scale + 'px';
-        div.style.top = y * scale + 'px';
-        div.style.width = (right - x) * scale + 'px';
-        div.style.height = (bottom - y) * scale + 'px';
+        div.style.left = el.x * scale + 'px';
+        div.style.top = el.y * scale + 'px';
+        div.style.width = el.w * scale + 'px';
+        div.style.height = el.h * scale + 'px';
+        div.style.transform = el.rotation
+            ? 'rotate(' + normalizeRotation(el.rotation) + 'deg)' : '';
     }
 
     function isTextElement(el) {
         return ['title', 'subtitle', 'footer', 'text'].indexOf(el.type) !== -1;
     }
 
-    function selectElement(id) {
-        selectedId = id;
+    function selectedElements() {
+        return selectedIds.map(elementById).filter(Boolean);
+    }
+
+    function setSelection(ids, primaryId) {
+        selectedIds = [...new Set((ids || []).filter((id) => elementById(id)))];
+        selectedId = primaryId && selectedIds.indexOf(primaryId) !== -1
+            ? primaryId : selectedIds[selectedIds.length - 1] || null;
         renderOverlay();
+    }
+
+    function clearSelection() {
+        selectedIds = [];
+        selectedIds = []; selectedId = null;
+        renderOverlay();
+    }
+
+    function groupMemberIds(el) {
+        if (!el || !el.groupId) return el ? [el.id] : [];
+        return state.elements
+            .filter((item) => item.groupId === el.groupId && !item.hidden)
+            .map((item) => item.id);
+    }
+
+    function selectElement(id, additive) {
+        const el = elementById(id);
+        if (!el) {
+            clearSelection();
+            return;
+        }
+        const members = groupMemberIds(el);
+        if (additive) {
+            const removing = members.every((member) =>
+                selectedIds.indexOf(member) !== -1);
+            setSelection(removing
+                ? selectedIds.filter((member) => members.indexOf(member) === -1)
+                : [...selectedIds, ...members], el.id);
+            return;
+        }
+        setSelection(members, el.id);
     }
 
     function applyLayer(el, action) {
         if (el && moveLayerOrder(state.elements, el.id, action)) render();
+    }
+
+    function startMarquee(event, additive, fallbackId) {
+        const start = stagePoint(event);
+        if (!start || !overlay) return;
+        const baseSelection = additive ? [...selectedIds] : [];
+        const pointerId = event.pointerId;
+        const frame = document.createElement('div');
+        frame.className = 'pkcal-marquee';
+        frame.hidden = true;
+        overlay.appendChild(frame);
+        let moved = false;
+        function onMove(moveEvent) {
+            if (moveEvent.pointerId !== pointerId) return;
+            const point = stagePoint(moveEvent);
+            if (!point) return;
+            const rect = { x: start.x, y: start.y,
+                w: point.x - start.x, h: point.y - start.y };
+            if (!moved && Math.hypot(rect.w, rect.h) * view.scale < 4) return;
+            moved = true;
+            dragging = true;
+            frame.hidden = false;
+            frame.style.left = Math.min(rect.x, rect.x + rect.w) + 'px';
+            frame.style.top = Math.min(rect.y, rect.y + rect.h) + 'px';
+            frame.style.width = Math.abs(rect.w) + 'px';
+            frame.style.height = Math.abs(rect.h) + 'px';
+            const found = elementsInMarquee(state.elements, rect);
+            selectedIds = [...new Set([...baseSelection, ...found])];
+            selectedId = selectedIds[selectedIds.length - 1] || null;
+            overlay.querySelectorAll('[data-element-id]').forEach((node) => {
+                node.classList.toggle('is-selected',
+                    selectedIds.indexOf(node.dataset.elementId) !== -1);
+            });
+        }
+        function onUp(upEvent) {
+            if (upEvent.pointerId !== pointerId) return;
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            frame.remove();
+            dragging = false;
+            if (!moved) {
+                if (fallbackId) selectElement(fallbackId, additive);
+                else if (!additive) clearSelection();
+                else renderOverlay();
+                return;
+            }
+            renderOverlay();
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
     }
 
     function startDrag(event, el, div) {
@@ -2369,15 +2993,37 @@ function setupTool(root) {
         }
         if (action === 'none') return;
         event.preventDefault();
-        const wasSelected = selectedId === el.id;
         const handle = event.target.dataset ? event.target.dataset.handle : null;
-        if (selectedId !== el.id) selectElement(el.id);
-        if (action === 'select') return;
+        const rotating = !!(event.target.dataset && event.target.dataset.rotate);
+        if (el.type === 'background' && !handle && !rotating) {
+            startMarquee(event, event.shiftKey, el.id);
+            return;
+        }
+        if (event.shiftKey && !handle && !rotating) {
+            selectElement(el.id, true);
+            return;
+        }
+        const wasSelected = selectedIds.length === 1 && selectedId === el.id;
+        if (selectedIds.indexOf(el.id) === -1) selectElement(el.id);
+        const members = selectedElements()
+            .filter((item) => !item.locked && item.type !== 'background');
+        if (!members.length) return;
         const pointerId = event.pointerId;
         const startX = event.clientX;
         const startY = event.clientY;
-        const origin = { ...el };
+        const origins = {};
+        members.forEach((item) => { origins[item.id] = { ...item }; });
+        const bounds = selectionBounds(members);
+        const center = bounds && { x: bounds.x + bounds.w / 2,
+            y: bounds.y + bounds.h / 2 };
+        const startPoint = stagePoint(event);
+        const startAngle = center && startPoint
+            ? Math.atan2(startPoint.y - center.y, startPoint.x - center.x)
+            : 0;
         let moved = false;
+        function restoreOrigins() {
+            members.forEach((item) => Object.assign(item, origins[item.id]));
+        }
         function onMove(moveEvent) {
             if (moveEvent.pointerId !== pointerId) return;
             const delta = dragDelta(startX, startY,
@@ -2385,12 +3031,36 @@ function setupTool(root) {
             if (!moved && !delta.moved) return;
             moved = true;
             dragging = true;
-            Object.assign(el, origin);
-            if (handle) resizeElement(el, handle, delta.dx, delta.dy, moveEvent.shiftKey);
-            else moveElement(el, delta.dx, delta.dy, design);
+            restoreOrigins();
+            if (rotating && center) {
+                const point = stagePoint(moveEvent);
+                if (!point) return;
+                let degrees = (Math.atan2(point.y - center.y,
+                    point.x - center.x) - startAngle) * 180 / Math.PI;
+                if (moveEvent.shiftKey) degrees = Math.round(degrees / 15) * 15;
+                rotateElements(members, degrees);
+            } else if (handle) {
+                resizeElements(members, handle, delta.dx, delta.dy,
+                    moveEvent.shiftKey);
+            } else {
+                const snapped = moveEvent.altKey ? delta
+                    : snapMoveDelta(members, delta.dx, delta.dy, design, 8);
+                moveElements(members, snapped.dx, snapped.dy, design);
+            }
             draw(canvas, Math.max(2, window.devicePixelRatio || 1));
-            const current = overlay.querySelector('[data-element-id="' + el.id + '"]');
-            if (current) positionOverlay(current, el, overlayScale());
+            members.forEach((item) => {
+                const current = overlay.querySelector(
+                    '[data-element-id="' + item.id + '"]');
+                if (current) positionOverlay(current, item, overlayScale());
+            });
+            const frame = overlay.querySelector('.pkcal-selection-box');
+            const nextBounds = selectionBounds(members);
+            if (frame && nextBounds) {
+                frame.style.left = nextBounds.x + 'px';
+                frame.style.top = nextBounds.y + 'px';
+                frame.style.width = nextBounds.w + 'px';
+                frame.style.height = nextBounds.h + 'px';
+            }
         }
         function onUp(upEvent) {
             if (upEvent.pointerId !== pointerId) return;
@@ -2401,7 +3071,8 @@ function setupTool(root) {
             dragging = false;
             if (moved) {
                 render();
-            } else if (wasSelected && !handle && isTextElement(el)) {
+            } else if (wasSelected && !handle && !rotating
+                && isTextElement(el) && !el.locked) {
                 openInlineEdit(el);
             } else if (!wasDragging) {
                 renderOverlay();
@@ -2410,34 +3081,102 @@ function setupTool(root) {
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', onUp);
+        void div;
+    }
+
+    function cloneElements(sources) {
+        const groupMap = {};
+        const copies = [];
+        (sources || []).filter((el) => el.type !== 'background')
+            .forEach((el, i) => {
+                const copy = JSON.parse(JSON.stringify(el));
+                copy.id = el.type + '-' + Date.now() + '-' + i + '-'
+                    + Math.random().toString(36).slice(2, 7);
+                if (['title', 'subtitle', 'footer'].indexOf(copy.type) !== -1) {
+                    copy.type = 'text';
+                }
+                copy.x += 24;
+                copy.y += 24;
+                copy.z = nextLayerZ(state.elements);
+                copy.dirty = true;
+                copy.hidden = false;
+                delete copy.hiddenByUser;
+                if (copy.groupId) {
+                    if (!groupMap[copy.groupId]) {
+                        groupMap[copy.groupId] = 'group-' + Date.now() + '-'
+                            + Math.random().toString(36).slice(2, 7);
+                    }
+                    copy.groupId = groupMap[copy.groupId];
+                }
+                state.elements.push(copy);
+                if (images[el.id]) images[copy.id] = images[el.id];
+                copies.push(copy);
+            });
+        if (copies.length) {
+            selectedIds = copies.map((copy) => copy.id);
+            selectedId = copies[copies.length - 1].id;
+            render();
+        }
+        return copies;
     }
 
     function duplicateElement(el) {
-        const copy = JSON.parse(JSON.stringify(el));
-        copy.id = el.type + '-' + Date.now();
-        if (['title', 'subtitle', 'footer'].indexOf(copy.type) !== -1) {
-            copy.type = 'text';
-        }
-        copy.x += 24;
-        copy.y += 24;
-        copy.z = nextLayerZ(state.elements);
-        copy.dirty = true;
-        copy.hidden = false;
-        delete copy.hiddenByUser;
-        state.elements.push(copy);
-        if (images[el.id]) images[copy.id] = images[el.id];
-        selectedId = copy.id;
-        render();
-        return copy;
+        const sources = selectedIds.indexOf(el.id) !== -1
+            && selectedIds.length > 1 ? selectedElements()
+            : groupMemberIds(el).map(elementById).filter(Boolean);
+        return cloneElements(sources)[0] || null;
     }
 
     function copyElement(el) {
-        elementClipboard = JSON.parse(JSON.stringify(el));
+        const sources = selectedIds.indexOf(el.id) !== -1
+            && selectedIds.length > 1 ? selectedElements()
+            : groupMemberIds(el).map(elementById).filter(Boolean);
+        elementClipboard = JSON.parse(JSON.stringify(sources));
     }
 
     function pasteElement() {
         if (!elementClipboard) return;
-        duplicateElement(elementClipboard);
+        cloneElements(Array.isArray(elementClipboard)
+            ? elementClipboard : [elementClipboard]);
+    }
+
+    function deleteSelection() {
+        const members = selectedElements()
+            .filter((el) => !el.locked && el.type !== 'background');
+        if (!members.length) return;
+        const removeIds = new Set(members
+            .filter((el) => ['text', 'image', 'shape', 'line']
+                .indexOf(el.type) !== -1
+                || (el.type === 'calendar' && el.id !== 'calendar'))
+            .map((el) => el.id));
+        members.forEach((el) => {
+            if (removeIds.has(el.id)) {
+                delete images[el.id];
+            } else if (el.type !== 'calendar') {
+                el.hidden = true;
+                el.hiddenByUser = true;
+                el.dirty = true;
+            }
+        });
+        state.elements = state.elements
+            .filter((el) => !removeIds.has(el.id));
+        selectedIds = [];
+        selectedId = null;
+        render();
+    }
+
+    function groupSelection() {
+        const members = selectedElements()
+            .filter((el) => !el.locked && el.type !== 'background');
+        if (members.length < 2) return;
+        groupElements(state.elements, members.map((el) => el.id),
+            'group-' + Date.now() + '-'
+            + Math.random().toString(36).slice(2, 7));
+        render();
+    }
+
+    function ungroupSelection() {
+        if (ungroupElements(state.elements, selectedIds)) render();
     }
 
     function elementLabel(el) {
@@ -2465,9 +3204,12 @@ function setupTool(root) {
             return;
         }
         const L = config.labels;
+        const members = selectedElements();
+        const multi = members.length > 1;
         let controls = '<span class="pkcal-toolbar__name">'
-            + elementLabel(el) + '</span>';
-        if (isTextElement(el)) {
+            + (multi ? L.elements_selected.replace('%d', String(members.length))
+                : elementLabel(el)) + '</span>';
+        if (!multi && isTextElement(el)) {
             controls += tbButton('edit', L.edit_text,
                     '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>')
                 + '<button type="button" class="pkcal-toolbar__font" data-tb="font"'
@@ -2510,7 +3252,7 @@ function setupTool(root) {
                 + (el.letterSpacing != null ? el.letterSpacing : 0) + '">'
                 + '</label></span>';
         }
-        if (el.type === 'background' || el.type === 'headerImage' || el.type === 'image') {
+        if (!multi && (el.type === 'background' || el.type === 'headerImage' || el.type === 'image')) {
             if (el.type !== 'image') {
                 const colorKey = el.type === 'background' ? 'bg' : 'headerBg';
                 controls += '<span data-tb-swatch="bgColor" data-color-key="'
@@ -2533,7 +3275,7 @@ function setupTool(root) {
                     '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>');
             }
         }
-        if (el.type === 'shape' || el.type === 'line') {
+        if (!multi && (el.type === 'shape' || el.type === 'line')) {
             controls += '<span data-tb-swatch="color"></span>';
             if (el.type === 'line') {
                 controls += '<input type="number" class="pkcal-toolbar__num"'
@@ -2542,12 +3284,73 @@ function setupTool(root) {
                     + (el.thickness || 6) + '" min="1" max="80">';
             }
         }
-        if (el.type === 'calendar') {
+        if (!multi && el.type === 'calendar') {
             controls += '<span data-tb-dropdown="layout"></span>'
                 + '<span data-tb-dropdown="year"></span>'
                 + tbButton('calendarSettings', L.calendar_settings,
                     '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/>'
                     + '<circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>');
+        }
+        if (el.type !== 'background') {
+            const grouped = members.some((item) => item.groupId);
+            const allLocked = members.every((item) => item.locked);
+            if (multi) {
+                controls += tbButton(grouped ? 'ungroup' : 'group',
+                        grouped ? L.ungroup : L.group,
+                        '<rect x="3" y="3" width="8" height="8"/>'
+                        + '<rect x="13" y="13" width="8" height="8"/>'
+                        + '<path d="M11 7h6a4 4 0 0 1 4 4v2M13 17H7a4 4 0 0 1-4-4v-2"/>')
+                    + tbButton('align-left', L.align_left,
+                        '<path d="M4 4v16M8 8h9M8 16h6"/>')
+                    + tbButton('align-center', L.align_center,
+                        '<path d="M12 4v16M6 8h12M8 16h8"/>')
+                    + tbButton('align-right', L.align_right,
+                        '<path d="M20 4v16M7 8h9M10 16h6"/>')
+                    + tbButton('align-top', L.align_top,
+                        '<path d="M4 4h16M8 8v9M16 8v6"/>')
+                    + tbButton('align-middle', L.align_middle,
+                        '<path d="M4 12h16M8 6v12M16 8v8"/>')
+                    + tbButton('align-bottom', L.align_bottom,
+                        '<path d="M4 20h16M8 7v9M16 10v6"/>')
+                    + tbButton('distribute-horizontal',
+                        L.distribute_horizontal,
+                        '<path d="M4 4v16M20 4v16M12 8v8"/>')
+                    + tbButton('distribute-vertical',
+                        L.distribute_vertical,
+                        '<path d="M4 4h16M4 20h16M8 12h8"/>');
+            } else if (grouped) {
+                controls += tbButton('ungroup', L.ungroup,
+                    '<rect x="3" y="3" width="8" height="8"/>'
+                    + '<rect x="13" y="13" width="8" height="8"/>');
+            }
+            controls += '<span class="pkcal-toolbar__spacing">'
+                + '<label title="' + L.opacity + '">'
+                + '<span aria-hidden="true">%</span>'
+                + '<input type="range" min="0" max="100" step="1"'
+                + ' data-tb="opacity" aria-label="' + L.opacity + '"'
+                + ' value="' + Math.round(elementOpacity(el) * 100) + '">'
+                + '</label>'
+                + '<label title="' + L.rotation + '">'
+                + '<span aria-hidden="true">deg</span>'
+                + '<input type="number" class="pkcal-toolbar__num"'
+                + ' data-tb="rotation" aria-label="' + L.rotation + '"'
+                + ' min="-180" max="180" step="1" value="'
+                + Math.round(normalizeRotation(el.rotation)) + '">'
+                + '</label></span>'
+                + tbButton('lock', allLocked ? L.unlock : L.lock,
+                    allLocked
+                        ? '<rect x="5" y="11" width="14" height="9"/>'
+                            + '<path d="M8 11V7a4 4 0 0 1 7.8-1.3"/>'
+                        : '<rect x="5" y="11" width="14" height="9"/>'
+                            + '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+                    allLocked ? ' aria-pressed="true"' : '');
+            const selectionBox = selectionBounds(members);
+            if (selectionBox && (selectionBox.x < -1 || selectionBox.y < -1
+                || selectionBox.x + selectionBox.w > design.w + 1
+                || selectionBox.y + selectionBox.h > design.h + 1)) {
+                controls += tbButton('clamp', L.clamp_to_sheet,
+                    '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
+            }
         }
         if (controls.indexOf('data-tb') === -1) {
             toolbar.hidden = true;
@@ -2677,8 +3480,28 @@ function setupTool(root) {
     function bindToolbar(el) {
         toolbar.querySelectorAll('[data-tb]').forEach((control) => {
             const action = control.getAttribute('data-tb');
+            control.addEventListener('change', () => {
+                if (action !== 'rotation') return;
+                const target = normalizeRotation(Number(control.value));
+                const delta = normalizeRotation(
+                    target - normalizeRotation(el.rotation));
+                rotateElements(selectedElements(), delta);
+                render();
+            });
             control.addEventListener('input', () => {
-                if (action === 'fontSize') el.fontSize = Number(control.value) || el.fontSize;
+                if (action === 'opacity') {
+                    selectedElements()
+                        .filter((item) => !item.locked
+                            && item.type !== 'background')
+                        .forEach((item) => {
+                            item.opacity = clampNumber(
+                                Number(control.value) / 100, 0, 1, 1);
+                            item.dirty = true;
+                        });
+                    draw(canvas, Math.max(2, window.devicePixelRatio || 1));
+                    scheduleSave();
+                    return;
+                } else if (action === 'fontSize') el.fontSize = Number(control.value) || el.fontSize;
                 else if (action === 'lineHeight') el.lineHeight = Number(control.value);
                 else if (action === 'letterSpacing') el.letterSpacing = Number(control.value);
                 else if (action === 'thickness') el.thickness = Number(control.value) || el.thickness;
@@ -2694,7 +3517,28 @@ function setupTool(root) {
                 render();
             });
             control.addEventListener('click', () => {
-                if (action === 'bold') {
+                if (action === 'clamp') {
+                    clampElementsToSheet(selectedElements(), design);
+                    render();
+                } else if (action === 'group') groupSelection();
+                else if (action === 'ungroup') ungroupSelection();
+                else if (action.indexOf('align-') === 0) {
+                    alignElements(selectedElements(),
+                        action.slice(6), design);
+                    render();
+                } else if (action.indexOf('distribute-') === 0) {
+                    distributeElements(selectedElements(), action.slice(11));
+                    render();
+                } else if (action === 'lock') {
+                    const members = selectedElements()
+                        .filter((item) => item.type !== 'background');
+                    const lock = members.some((item) => !item.locked);
+                    members.forEach((item) => {
+                        item.locked = lock;
+                        item.dirty = true;
+                    });
+                    render();
+                } else if (action === 'bold') {
                     el.bold = !el.bold;
                     const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
                     state.typography = normalizeTypography(state.typography);
@@ -2753,7 +3597,7 @@ function setupTool(root) {
     function openInlineEdit(el) {
         if (!inlineEditor || !isTextElement(el)) return;
         if (inlineSession) finishInlineEdit(true);
-        selectedId = el.id;
+        selectedIds = [el.id]; selectedId = el.id;
         inlineElement = el;
         inlineSession = createInlineEdit(el.text || '');
         el.editing = true;
@@ -2769,6 +3613,9 @@ function setupTool(root) {
         inlineEditor.style.textAlign = el.align || 'left';
         inlineEditor.style.fontStyle = el.italic ? 'italic' : 'normal';
         inlineEditor.style.textDecoration = el.underline ? 'underline' : 'none';
+        inlineEditor.style.transform = el.rotation
+            ? 'rotate(' + normalizeRotation(el.rotation) + 'deg)' : '';
+        inlineEditor.style.opacity = String(elementOpacity(el));
         inlineEditor.hidden = false;
         draw(canvas, Math.max(2, window.devicePixelRatio || 1));
         renderOverlay();
@@ -3234,7 +4081,7 @@ function setupTool(root) {
             state = freshState();
             customFonts = [];
             Object.keys(images).forEach((key) => delete images[key]);
-            selectedId = null;
+            selectedIds = []; selectedId = null;
             syncPanel();
             setCountry(defaults.country);
             detectCountry();
@@ -3319,6 +4166,7 @@ function setupTool(root) {
 
     let imageSeq = 0;
     function addImageResults(results, point) {
+        const addedIds = [];
         results.forEach((result, i) => {
             imageSeq += 1;
             const id = 'image-' + Date.now() + '-' + imageSeq;
@@ -3327,8 +4175,10 @@ function setupTool(root) {
             el.z = nextLayerZ(state.elements);
             state.elements.push(el);
             images[id] = { img: result.img, blob: result.blob };
-            selectedId = id;
+            addedIds.push(id);
         });
+        selectedIds = addedIds;
+        selectedId = addedIds[addedIds.length - 1] || null;
         normalizeLayerOrder(state.elements);
     }
 
@@ -3534,49 +4384,90 @@ function setupTool(root) {
         });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
-                root.querySelectorAll('.pkcal-popup:not([hidden])')
-                    .forEach((popup) => closePopup(popup));
+                const popups = root.querySelectorAll(
+                    '.pkcal-popup:not([hidden])');
+                if (popups.length) {
+                    popups.forEach((popup) => closePopup(popup));
+                } else {
+                    clearSelection();
+                }
                 return;
             }
+            if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
             const el = elementById(selectedId);
-            if (!el || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-            if ((event.ctrlKey || event.metaKey)
-                && ['d', 'c', 'v'].indexOf(event.key.toLowerCase()) !== -1) {
+            const modifier = event.ctrlKey || event.metaKey;
+            if (modifier && event.key.toLowerCase() === 'a') {
+                event.preventDefault();
+                setSelection(state.elements
+                    .filter((item) => !item.hidden && !item.locked
+                        && item.type !== 'background')
+                    .map((item) => item.id));
+                return;
+            }
+            if (modifier && event.key.toLowerCase() === 'v') {
+                event.preventDefault();
+                pasteElement();
+                return;
+            }
+            if (!el) return;
+            if (modifier && event.key.toLowerCase() === 'g') {
+                event.preventDefault();
+                if (event.shiftKey) ungroupSelection();
+                else groupSelection();
+                return;
+            }
+            if (modifier && event.key.toLowerCase() === 'l') {
+                event.preventDefault();
+                const members = selectedElements()
+                    .filter((item) => item.type !== 'background');
+                const lock = members.some((item) => !item.locked);
+                members.forEach((item) => {
+                    item.locked = lock;
+                    item.dirty = true;
+                });
+                render();
+                return;
+            }
+            if (modifier
+                && ['d', 'c'].indexOf(event.key.toLowerCase()) !== -1) {
                 event.preventDefault();
                 if (event.key.toLowerCase() === 'd') duplicateElement(el);
-                else if (event.key.toLowerCase() === 'c') copyElement(el);
-                else pasteElement();
+                else copyElement(el);
                 return;
             }
-            if ((event.ctrlKey || event.metaKey)
+            if (modifier
                 && (event.code === 'BracketRight'
                     || event.code === 'BracketLeft')) {
                 event.preventDefault();
-                applyLayer(el, event.code === 'BracketRight'
+                const action = event.code === 'BracketRight'
                     ? (event.shiftKey ? 'front' : 'forward')
-                    : (event.shiftKey ? 'back' : 'backward'));
+                    : (event.shiftKey ? 'back' : 'backward');
+                const members = selectedElements()
+                    .filter((item) => !item.locked
+                        && item.type !== 'background')
+                    .sort((a, b) => action === 'forward' || action === 'front'
+                        ? b.z - a.z : a.z - b.z);
+                let changed = false;
+                members.forEach((item) => {
+                    changed = moveLayerOrder(state.elements, item.id, action)
+                        || changed;
+                });
+                if (changed) render();
                 return;
             }
             const step = event.shiftKey ? 10 : 1;
             if (event.key.indexOf('Arrow') === 0) {
                 event.preventDefault();
-                moveElement(el,
-                    event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0,
-                    event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0,
+                moveElements(selectedElements(),
+                    event.key === 'ArrowLeft' ? -step
+                        : event.key === 'ArrowRight' ? step : 0,
+                    event.key === 'ArrowUp' ? -step
+                        : event.key === 'ArrowDown' ? step : 0,
                     design);
                 render();
             } else if (event.key === 'Delete' || event.key === 'Backspace') {
-                if (['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
-                || (el.type === 'calendar' && el.id !== 'calendar')) {
-                    state.elements = state.elements.filter((item) => item.id !== el.id);
-                    delete images[el.id];
-                } else if (el.type !== 'background' && el.type !== 'calendar') {
-                    el.hidden = true;
-                    el.hiddenByUser = true;
-                    el.dirty = true;
-                }
-                selectedId = null;
-                render();
+                event.preventDefault();
+                deleteSelection();
             }
         });
         const uploadPopup = root.querySelector('[data-pkcal-upload]');
@@ -3700,7 +4591,7 @@ function setupTool(root) {
         state.elements = pruneEmptyImages(state.elements, images);
         fixSubtitleGap(state.elements);
         customFonts = snap.fonts || customFonts;
-        selectedId = null;
+        selectedIds = []; selectedId = null;
         syncPanel();
         if (state.country !== 'none') fetchHolidays(state.country).then(render);
         else render();
@@ -3993,7 +4884,7 @@ function setupTool(root) {
             app.classList.toggle('is-preview', on);
             const exit = root.querySelector('[data-pkcal-preview-exit]');
             if (exit) exit.hidden = !on;
-            selectedId = null;
+            selectedIds = []; selectedId = null;
             renderOverlay();
             requestAnimationFrame(fitStage);
         }
@@ -4040,11 +4931,14 @@ function setupTool(root) {
                         + '.pkcal-zoombar,.pkcal-popup');
                 if (chrome) return;
                 const emptyStage = event.target === viewport
-                    || event.target.hasAttribute('data-pkcal-transform');
-                if (pointerDragAction(event.button, spaceHeld,
-                    emptyStage ? null : 'stage') === 'pan') {
-                    event.preventDefault();
-                    startPan(event);
+                    || event.target.hasAttribute('data-pkcal-transform')
+                    || event.target.hasAttribute('data-pkcal-canvas-box')
+                    || event.target.hasAttribute('data-pkcal-overlay');
+                if (!emptyStage) return;
+                event.preventDefault();
+                if (spaceHeld || event.button === 1) startPan(event);
+                else if (event.button === 0) {
+                    startMarquee(event, event.shiftKey, null);
                 }
             });
             viewport.addEventListener('wheel', (event) => {
@@ -4152,7 +5046,10 @@ function setupTool(root) {
             template: '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>',
             fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
             hide: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><path d="m4 4 16 16"/>',
-            settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'
+            settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+            group: '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M11 7h6a4 4 0 0 1 4 4v2M13 17H7a4 4 0 0 1-4-4v-2"/>',
+            lock: '<rect x="5" y="11" width="14" height="9"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+            align: '<path d="M4 4v16M8 8h9M8 16h6"/>'
         };
         function item(label, action, danger, icon, shortcut) {
             if (!icon) {
@@ -4185,16 +5082,18 @@ function setupTool(root) {
         }
 
         function remove(el) {
-            if (['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
-                || (el.type === 'calendar' && el.id !== 'calendar')) {
-                state.elements = state.elements.filter((item) => item.id !== el.id);
-                delete images[el.id];
-            } else {
-                el.hidden = true;
-                el.hiddenByUser = true;
-                el.dirty = true;
-            }
-            selectedId = null;
+            if (selectedIds.indexOf(el.id) === -1) selectElement(el.id);
+            deleteSelection();
+        }
+
+        function toggleLock() {
+            const members = selectedElements()
+                .filter((item) => item.type !== 'background');
+            const lock = members.some((item) => !item.locked);
+            members.forEach((item) => {
+                item.locked = lock;
+                item.dirty = true;
+            });
             render();
         }
 
@@ -4229,8 +5128,57 @@ function setupTool(root) {
                         const btn = root.querySelector('[data-pkcal-templates-open]');
                         if (btn) btn.click();
                     }),
+                    item(L.select_all, () => setSelection(state.elements
+                        .filter((entry) => !entry.hidden && !entry.locked
+                            && entry.type !== 'background')
+                        .map((entry) => entry.id)),
+                        false, 'group', 'Ctrl+A'),
                     sep(),
                     item(L.reset_view, () => fitStage())
+                ];
+            }
+            if (selectedIds.length > 1
+                && selectedIds.indexOf(el.id) !== -1) {
+                const members = selectedElements();
+                const grouped = members.some((entry) => entry.groupId);
+                const allLocked = members.every((entry) => entry.locked);
+                const alignItem = (label, mode) => item(label, () => {
+                    alignElements(members, mode, design);
+                    render();
+                }, false, 'align');
+                return [
+                    item(grouped ? L.ungroup : L.group,
+                        grouped ? ungroupSelection : groupSelection,
+                        false, 'group',
+                        grouped ? 'Ctrl+Shift+G' : 'Ctrl+G'),
+                    sep(),
+                    alignItem(L.align_left, 'left'),
+                    alignItem(L.align_center, 'center'),
+                    alignItem(L.align_right, 'right'),
+                    alignItem(L.align_top, 'top'),
+                    alignItem(L.align_middle, 'middle'),
+                    alignItem(L.align_bottom, 'bottom'),
+                    ...(members.length >= 3 ? [
+                        item(L.distribute_horizontal, () => {
+                            distributeElements(members, 'horizontal');
+                            render();
+                        }, false, 'align'),
+                        item(L.distribute_vertical, () => {
+                            distributeElements(members, 'vertical');
+                            render();
+                        }, false, 'align')
+                    ] : []),
+                    sep(),
+                    item(L.copy, () => copyElement(el), false, 'copy', 'Ctrl+C'),
+                    item(L.duplicate, () => duplicate(el)),
+                    item(allLocked ? L.unlock : L.lock, toggleLock,
+                        false, 'lock', 'Ctrl+L'),
+                    item(L.clamp_to_sheet, () => {
+                        clampElementsToSheet(members, design);
+                        render();
+                    }, false, 'fit'),
+                    sep(),
+                    item(L.delete, () => remove(el), true)
                 ];
             }
             const layer = el.type === 'background' ? [] : [
@@ -4241,7 +5189,15 @@ function setupTool(root) {
                 item(L.send_backward, () => applyLayer(el, 'backward'),
                     false, 'layer', 'Ctrl+['),
                 item(L.send_to_back, () => applyLayer(el, 'back'),
-                    false, 'layer', 'Ctrl+Shift+[')
+                    false, 'layer', 'Ctrl+Shift+['),
+                ...(el.groupId ? [item(L.ungroup, ungroupSelection,
+                    false, 'group', 'Ctrl+Shift+G')] : []),
+                item(el.locked ? L.unlock : L.lock, toggleLock,
+                    false, 'lock', 'Ctrl+L'),
+                item(L.clamp_to_sheet, () => {
+                    clampElementsToSheet(selectedElements(), design);
+                    render();
+                }, false, 'fit')
             ];
             if (isTextElement(el)) {
                 return [
@@ -4279,7 +5235,7 @@ function setupTool(root) {
                     item(L.delete, () => remove(el), true)
                 ];
             }
-            if (el.type === 'shape' || el.type === 'line') {
+            if (!multi && (el.type === 'shape' || el.type === 'line')) {
                 return [
                     item(L.color, toolbarSwatch),
                     sep(),
@@ -4410,7 +5366,9 @@ function setupTool(root) {
             const holder = event.target.closest
                 ? event.target.closest('[data-element-id]') : null;
             const el = holder ? elementById(holder.dataset.elementId) : null;
-            if (el) selectElement(el.id);
+            if (el && selectedIds.indexOf(el.id) === -1) {
+                selectElement(el.id);
+            }
             open(event, el);
         });
         document.addEventListener('pointerdown', (event) => {

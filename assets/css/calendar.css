@@ -1119,3 +1119,33 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     -webkit-text-fill-color: #33445e; }
 .pkcal-font-cat.is-active { color: #052962;
     -webkit-text-fill-color: #052962; }
+
+/* Multi-selection, grouping, marquee, rotation, lock, overflow. */
+.pkcal-overlay { overflow: visible; }
+.pkcal-element { transform-origin: center center; }
+.pkcal-element.is-locked { cursor: not-allowed; }
+.pkcal-element.is-overflow { outline: 2px solid #e11d48; outline-offset: 1px; }
+.pkcal-element.is-overflow.is-selected { outline-color: #e11d48; }
+.pkcal-overflow-badge { position: absolute; right: -10px; top: -10px; z-index: 6;
+    width: 22px; height: 22px; display: inline-flex; align-items: center;
+    justify-content: center; border-radius: 50%; background: #e11d48;
+    color: #fff; font-size: 14px; font-weight: 900; line-height: 1;
+    pointer-events: none; }
+.pkcal-selection-box { position: absolute; z-index: 5; box-sizing: border-box;
+    border: 2px solid #f4b942; cursor: move; }
+.pkcal-selection-box.is-overflow { border-color: #e11d48; }
+.pkcal-selection-box .pkcal-element__label { opacity: 1; }
+.pkcal-marquee { position: absolute; z-index: 8; box-sizing: border-box;
+    border: 1.5px solid #f4b942; background: rgba(244, 185, 66, 0.14);
+    pointer-events: none; }
+.pkcal-marquee[hidden] { display: none; }
+.pkcal-rotate-handle { position: absolute; left: 50%; top: -38px; z-index: 7;
+    width: 18px; height: 18px; margin-left: -9px; box-sizing: border-box;
+    border: 2px solid #f4b942; border-radius: 50%; background: #26272e;
+    cursor: grab; }
+.pkcal-rotate-handle::after { content: ""; position: absolute; left: 50%;
+    top: 100%; width: 2px; height: 20px; margin-left: -1px;
+    background: #f4b942; }
+.pkcal-rotate-handle:hover { background: #f4b942; }
+.pkcal-inline-editor { overflow-wrap: anywhere; word-break: break-word;
+    transform-origin: center center; }

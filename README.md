@@ -28,8 +28,8 @@ bar: layer order, duplicate, copy/paste, and delete live in the
 dark right-click context menu (icons plus shortcut hints) and on
 keyboard shortcuts. Typography controls live in the Settings side
 panel. The topbar collapses to a floating handle and remembers its
-state. Zoom with the slider, Ctrl+wheel, or pinch; pan by dragging
-the stage or plain wheel. Preview hides all chrome for a clean
+state. Zoom with the slider, Ctrl+wheel, or pinch; drag empty stage for marquee selection;
+pan with Space, middle button, or plain wheel. Preview hides all chrome for a clean
 full-screen calendar (Esc exits). A branded preloader covers the
 stage until the saved design, holidays, and fonts are ready. Live
 canvas redraw on every change:
@@ -96,11 +96,19 @@ Today is bold accent text only, never circled.
 
 The calendar is an element composition (background, header image,
 title, subtitle, calendar grid, holiday list, footer, plus added
-text/image elements). Click an element on the canvas to select it,
-drag to move, corner handles resize (Shift keeps image aspect),
-arrow keys nudge, Delete removes added elements and hides core
-ones. The contextual toolbar edits text, font size, color, bold,
-alignment, image fit, and layout model. Add text / Add image place
+text/image/shape/line elements and calendar widgets). Click an
+element to select it, Shift-click or drag a marquee for
+multi-selection, Ctrl/Cmd+A selects all, Ctrl/Cmd+G groups and
+Ctrl/Cmd+Shift+G ungroups. Drag moves the selection (snapping to
+sheet edges and center; Alt disables snap), corner handles resize
+the selection, the round handle rotates it, arrow keys nudge, and
+Delete removes added elements and hides core ones. The contextual
+toolbar edits text, font, color, image fit, layout model, align,
+distribute, opacity, rotation, lock, and clamp-to-sheet. Elements
+outside the sheet get a red outline and warning badge; text wraps
+and clips inside its box. Default and template compositions fit
+the sheet completely, and a saved core composition from another
+sheet size is repaired instead of clipped. Add text / Add image place
 new elements; image upload opens a popup with drag-drop and
 preview. Large images are compressed in the browser first
 (downscale to 1920px, WebP/JPEG 0.85, PNG kept for transparency)
