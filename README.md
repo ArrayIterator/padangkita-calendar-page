@@ -18,16 +18,21 @@ the front page itself and export it; nothing they change is stored.
 
 ## Front-page builder
 
-Full-canvas stage with a simple floating top toolbar (Templates,
-Add text/image, undo/redo, zoom, Preview, History, gear settings,
-current design size in px, one Export button). The topbar
-collapses to a floating handle and remembers its state. Zoom with
-buttons, Ctrl+wheel, or pinch; pan by dragging the stage or plain
-wheel. Preview hides all chrome for a clean full-screen calendar
-(Esc exits). A branded preloader covers the stage until the saved
-design, holidays, and fonts are ready. Settings live behind the
-gear button in a slide-over panel; live canvas redraw on every
-change:
+Full-canvas stage with Canva-style chrome: a left icon rail
+(Templates, Elements, Text, Uploads, Background, Settings) opening
+side panels, a slim top bar (title and design size left; undo/redo,
+History, Preview, one Export button right), a compact contextual
+toolbar above the canvas with essential edit controls only, and a
+bottom-right zoom slider with percent and fit. There is no bottom
+bar: layer order, duplicate, copy/paste, and delete live in the
+dark right-click context menu (icons plus shortcut hints) and on
+keyboard shortcuts. Typography controls live in the Settings side
+panel. The topbar collapses to a floating handle and remembers its
+state. Zoom with the slider, Ctrl+wheel, or pinch; pan by dragging
+the stage or plain wheel. Preview hides all chrome for a clean
+full-screen calendar (Esc exits). A branded preloader covers the
+stage until the saved design, holidays, and fonts are ready. Live
+canvas redraw on every change:
 
 - Layout: single month, month with side panel, two / three / six
   months, twelve months grid, twelve months poster, descending.

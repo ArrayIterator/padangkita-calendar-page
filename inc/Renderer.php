@@ -450,6 +450,11 @@ final class Renderer
             'size_auto' => __('Auto (layout size)', 'padangkita-calendar-page'),
             'size_custom' => __('Custom', 'padangkita-calendar-page'),
             'output_size' => __('Output size', 'padangkita-calendar-page'),
+            'elements' => __('Elements', 'padangkita-calendar-page'),
+            'uploads' => __('Uploads', 'padangkita-calendar-page'),
+            'text_label' => __('Text', 'padangkita-calendar-page'),
+            'copy' => __('Copy', 'padangkita-calendar-page'),
+            'paste' => __('Paste', 'padangkita-calendar-page'),
             'elements' => [
                 'background' => __('Background', 'padangkita-calendar-page'),
                 'headerImage' => __('Header image', 'padangkita-calendar-page'),
@@ -480,6 +485,7 @@ final class Renderer
         $html .= '<section class="pkcal-app" data-pkcal-app aria-label="'
             . esc_attr__('Calendar preview and export', 'padangkita-calendar-page') . '">';
         $html .= self::topbarHtml($title);
+        $html .= self::railHtml();
         $html .= '<p class="pkcal-stage__status" data-pkcal-status aria-live="polite"></p>';
         $aria = sprintf(
             /* translators: %s: calendar title. */
@@ -498,12 +504,14 @@ final class Renderer
             . '"></textarea>'
             . '</div></div>'
             . '<div class="pkcal-toolbar" data-pkcal-toolbar hidden></div>'
+            . self::drawerHtml()
             . self::panelHtml($defaults)
             . self::exportPanelHtml()
             . '<button type="button" class="pkcal-topbar-expand" data-pkcal-topbar-expand hidden'
             . ' aria-label="' . esc_attr__('Show toolbar', 'padangkita-calendar-page') . '">'
             . '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"'
             . ' stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
+            . self::zoombarHtml()
             . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
             . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'
             . '<div class="pkcal-preloader" data-pkcal-preloader role="status">'
@@ -745,60 +753,148 @@ final class Renderer
         return $html;
     }
 
+    private static function icon(string $path, int $size = 18): string
+    {
+        return '<svg viewBox="0 0 24 24" width="' . $size . '" height="' . $size
+            . '" fill="none" stroke="currentColor" stroke-width="2"'
+            . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            . $path . '</svg>';
+    }
+
+    /* Slim top bar: title and size left, history, preview, export right. */
     private static function topbarHtml(string $title): string
     {
         $t = 'padangkita-calendar-page';
-        $icon = static function (string $path): string {
-            return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"'
-                . ' stroke="currentColor" stroke-width="2" stroke-linecap="round"'
-                . ' stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
-        };
-        $gear = $icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9'
-            . 'l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21'
-            . 'a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1'
-            . 'a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3'
-            . 'a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1'
-            . 'a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3'
-            . 'a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1'
-            . 'a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1'
-            . 'a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
-        $btn = static function (string $attr, string $label, string $class = 'pkcal-btn'): string {
-            return '<button type="button" class="' . $class . '" ' . $attr . '>'
-                . esc_html($label) . '</button>';
-        };
         $html = '<div class="pkcal-topbar">'
             . '<span class="pkcal-topbar__title">' . esc_html($title)
+            . ' <span class="pkcal-topbar__size" data-pkcal-design-size></span>'
             . ' <span class="pkcal-stage__saved" data-pkcal-saved aria-live="polite"></span>'
             . ' <span class="pkcal-stage__note" data-pkcal-country-note></span></span>'
             . '<span class="pkcal-topbar__actions">'
-            . $btn('data-pkcal-templates-open', __('Templates', $t))
-            . $btn('data-pkcal-add-text', __('Add text', $t))
-            . $btn('data-pkcal-add-image', __('Add image', $t))
             . '<button type="button" class="pkcal-icon-btn" data-pkcal-undo'
             . ' aria-label="' . esc_attr__('Undo', $t) . '">'
-            . $icon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>') . '</button>'
+            . self::icon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>') . '</button>'
             . '<button type="button" class="pkcal-icon-btn" data-pkcal-redo'
             . ' aria-label="' . esc_attr__('Redo', $t) . '">'
-            . $icon('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>') . '</button>'
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-zoom-out'
-            . ' aria-label="' . esc_attr__('Zoom out', $t) . '">'
-            . $icon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/>') . '</button>'
-            . '<button type="button" class="pkcal-icon-btn pkcal-zoom-label" data-pkcal-zoom-fit'
-            . ' aria-label="' . esc_attr__('Fit to screen', $t) . '">100%</button>'
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-zoom-in'
-            . ' aria-label="' . esc_attr__('Zoom in', $t) . '">'
-            . $icon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>') . '</button>'
-            . $btn('data-pkcal-preview', __('Preview', $t))
-            . $btn('data-pkcal-history-open', __('History', $t))
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-gear'
-            . ' aria-label="' . esc_attr__('Settings', $t) . '">' . $gear . '</button>'
-            . '<span class="pkcal-topbar__size" data-pkcal-design-size></span>'
-            . $btn('data-pkcal-export-open', __('Export', $t), 'pkcal-btn pkcal-btn--primary')
+            . self::icon('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>') . '</button>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-history-open'
+            . ' aria-label="' . esc_attr__('History', $t) . '">'
+            . self::icon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>') . '</button>'
+            . '<button type="button" class="pkcal-btn" data-pkcal-preview>'
+            . esc_html__('Preview', $t) . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary"'
+            . ' data-pkcal-export-open>' . esc_html__('Export', $t) . '</button>'
             . '<button type="button" class="pkcal-icon-btn" data-pkcal-topbar-collapse'
             . ' aria-label="' . esc_attr__('Hide toolbar', $t) . '">'
-            . $icon('<path d="m18 15-6-6-6 6"/>') . '</button>'
+            . self::icon('<path d="m18 15-6-6-6 6"/>') . '</button>'
             . '</span></div>';
         return $html;
+    }
+
+    /* Left icon rail: each entry opens its side panel. */
+    private static function railHtml(): string
+    {
+        $t = 'padangkita-calendar-page';
+        $items = [
+            ['templates', __('Templates', $t),
+                '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/>'
+                . '<rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>',
+                ' data-pkcal-templates-open'],
+            ['elements', __('Elements', $t),
+                '<path d="M12 5v14M5 12h14"/>', ''],
+            ['text', __('Text', $t),
+                '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', ''],
+            ['uploads', __('Uploads', $t),
+                '<path d="M12 16V4m0 0 4 4m-4-4L8 8"/>'
+                . '<path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>', ''],
+            ['background', __('Background', $t),
+                '<rect x="3" y="5" width="18" height="14"/><circle cx="8.5" cy="10" r="1.6"/>'
+                . '<path d="m5 19 5-5 3 3 3-3 3 3"/>', ''],
+            ['settings', __('Settings', $t),
+                '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3'
+                . 'M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+                ' data-pkcal-gear'],
+        ];
+        $html = '<nav class="pkcal-rail" aria-label="'
+            . esc_attr__('Calendar customization', $t) . '">';
+        foreach ($items as [$key, $label, $path, $extra]) {
+            $html .= '<button type="button" class="pkcal-rail__btn"'
+                . ' data-pkcal-rail="' . $key . '"' . $extra
+                . ' aria-label="' . esc_attr($label) . '">'
+                . self::icon($path, 21)
+                . '<span>' . esc_html($label) . '</span></button>';
+        }
+        return $html . '</nav>';
+    }
+
+    /* Side drawer next to the rail: add, text, and uploads views. */
+    private static function drawerHtml(): string
+    {
+        $t = 'padangkita-calendar-page';
+        $action = static function (string $attr, string $label, string $path): string {
+            return '<button type="button" class="pkcal-drawer__action" ' . $attr . '>'
+                . Renderer::icon($path, 20) . '<span>' . esc_html($label)
+                . '</span></button>';
+        };
+        $textPath = '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>';
+        $imagePath = '<rect x="3" y="5" width="18" height="14"/>'
+            . '<circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 3-3 3 3"/>';
+        $uploadPath = '<path d="M12 16V4m0 0 4 4m-4-4L8 8"/>'
+            . '<path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>';
+        $html = '<aside class="pkcal-drawer" data-pkcal-drawer hidden aria-label="'
+            . esc_attr__('Elements', $t) . '">'
+            . '<div class="pkcal-drawer__head"><h2 data-pkcal-drawer-title>'
+            . esc_html__('Elements', $t) . '</h2>'
+            . '<button type="button" class="pkcal-icon-btn pkcal-close-btn"'
+            . ' data-pkcal-drawer-close aria-label="' . esc_attr__('Close', $t) . '">'
+            . self::icon('<path d="M6 6l12 12M18 6L6 18"/>', 16) . '</button></div>'
+            . '<div class="pkcal-drawer__body">'
+            . '<div data-pkcal-drawer-view="elements">'
+            . $action('data-pkcal-add-text', __('Add text', $t), $textPath)
+            . $action('data-pkcal-add-image', __('Add image', $t), $imagePath)
+            . $action('data-pkcal-upload-open', __('Upload image', $t), $uploadPath)
+            . '<p class="pkcal-field__hint">'
+            . esc_html__('Images are independent elements. Drag and drop or paste them onto the canvas, then layer them freely.', $t)
+            . '</p></div>'
+            . '<div data-pkcal-drawer-view="text" hidden>'
+            . $action('data-pkcal-add-text', __('Add text', $t), $textPath)
+            . $action('data-pkcal-rail-font', __('Font', $t),
+                '<path d="M5 20 12 4l7 16M7.6 14h8.8"/>')
+            . $action('data-pkcal-rail-typography', __('Typography', $t),
+                '<path d="M5 6h14M5 12h14M5 18h8"/>')
+            . '<p class="pkcal-field__hint">'
+            . esc_html__('Double-click any text on the canvas to edit it inline.', $t)
+            . '</p></div>'
+            . '<div data-pkcal-drawer-view="uploads" hidden>'
+            . $action('data-pkcal-upload-open', __('Upload image', $t), $uploadPath)
+            . $action('data-pkcal-add-image', __('Add image', $t), $imagePath)
+            . '<p class="pkcal-field__hint">'
+            . esc_html__('Large images are compressed in your browser before use. Nothing is uploaded to the server.', $t)
+            . '</p></div>'
+            . '</div></aside>';
+        return $html;
+    }
+
+    /* Bottom-right zoom cluster: slider, percent, fit. */
+    private static function zoombarHtml(): string
+    {
+        $t = 'padangkita-calendar-page';
+        return '<div class="pkcal-zoombar">'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-zoom-out'
+            . ' aria-label="' . esc_attr__('Zoom out', $t) . '">'
+            . self::icon('<path d="M5 12h14"/>', 16) . '</button>'
+            . '<input type="range" class="pkcal-zoombar__slider"'
+            . ' data-pkcal-zoom-slider min="10" max="300" step="1" value="100"'
+            . ' aria-label="' . esc_attr__('Zoom', $t) . '">'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-zoom-in'
+            . ' aria-label="' . esc_attr__('Zoom in', $t) . '">'
+            . self::icon('<path d="M12 5v14M5 12h14"/>', 16) . '</button>'
+            . '<button type="button" class="pkcal-zoombar__pct" data-pkcal-zoom-fit'
+            . ' aria-label="' . esc_attr__('Fit to screen', $t) . '">100%</button>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-zoom-fit-btn'
+            . ' aria-label="' . esc_attr__('Fit to screen', $t) . '">'
+            . self::icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 16)
+            . '</button></div>';
     }
 
     /** @param array<string, mixed> $d */
@@ -1090,7 +1186,7 @@ final class Renderer
             . ' stroke="currentColor" stroke-width="2" stroke-linecap="round"'
             . ' stroke-linejoin="round" aria-hidden="true">'
             . ($paths[$icon] ?? $paths['layout']) . '</svg>';
-        return '<details class="pkcal-group"' . ($open ? ' open' : '') . '>'
+        return '<details class="pkcal-group" data-pkcal-group="' . esc_attr($icon) . '"' . ($open ? ' open' : '') . '>'
             . '<summary><span class="pkcal-group__icon">' . $svg . '</span>'
             . '<span class="pkcal-group__title">' . esc_html($title) . '</span>'
             . '<span class="pkcal-group__chev" aria-hidden="true"></span></summary>'

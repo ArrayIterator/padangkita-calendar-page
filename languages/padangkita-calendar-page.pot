@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.6.0\n"
+"Project-Id-Version: padangkita-calendar-page 0.6.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 06:22+0000\n"
+"POT-Creation-Date: 2026-12-22 06:25+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: inc/Admin.php:44 inc/Admin.php:45 inc/Admin.php:208 inc/Renderer.php:474
+#: inc/Admin.php:44 inc/Admin.php:45 inc/Admin.php:208 inc/Renderer.php:479
 msgid "Calendar Builder"
 msgstr ""
 
@@ -144,19 +144,19 @@ msgstr ""
 msgid "Draft Paper"
 msgstr ""
 
-#: inc/Renderer.php:343 inc/Renderer.php:1263
+#: inc/Renderer.php:343 inc/Renderer.php:1359
 msgid "National holiday"
 msgstr ""
 
-#: inc/Renderer.php:344 inc/Renderer.php:896 inc/Renderer.php:1262
+#: inc/Renderer.php:344 inc/Renderer.php:992 inc/Renderer.php:1358
 msgid "Joint leave"
 msgstr ""
 
-#: inc/Renderer.php:345 inc/Renderer.php:1276
+#: inc/Renderer.php:345 inc/Renderer.php:1372
 msgid "Source"
 msgstr ""
 
-#: inc/Renderer.php:346 inc/Renderer.php:1267
+#: inc/Renderer.php:346 inc/Renderer.php:1363
 msgid "No public holidays in this period."
 msgstr ""
 
@@ -181,15 +181,16 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: inc/Renderer.php:352 inc/Renderer.php:497
+#: inc/Renderer.php:352 inc/Renderer.php:503
 msgid "Edit text"
 msgstr ""
 
-#: inc/Renderer.php:353 inc/Renderer.php:828 inc/Renderer.php:974
+#: inc/Renderer.php:353 inc/Renderer.php:924 inc/Renderer.php:1070
 msgid "Size"
 msgstr ""
 
-#: inc/Renderer.php:354 inc/Renderer.php:665 inc/Renderer.php:832
+#: inc/Renderer.php:354 inc/Renderer.php:673 inc/Renderer.php:861
+#: inc/Renderer.php:928
 msgid "Font"
 msgstr ""
 
@@ -205,11 +206,11 @@ msgstr ""
 msgid "Your fonts"
 msgstr ""
 
-#: inc/Renderer.php:358 inc/Renderer.php:683 inc/Renderer.php:689
+#: inc/Renderer.php:358 inc/Renderer.php:691 inc/Renderer.php:697
 msgid "Upload custom font"
 msgstr ""
 
-#: inc/Renderer.php:359 inc/Renderer.php:692
+#: inc/Renderer.php:359 inc/Renderer.php:700
 msgid ""
 "WOFF2, WOFF, TTF, or OTF up to 5 MB. Stored only in your browser, never "
 "uploaded to the server."
@@ -235,11 +236,11 @@ msgstr ""
 msgid "Delete font"
 msgstr ""
 
-#: inc/Renderer.php:365 inc/Renderer.php:675 inc/Renderer.php:676
+#: inc/Renderer.php:365 inc/Renderer.php:683 inc/Renderer.php:684
 msgid "Search fonts, or type any Google Fonts family name"
 msgstr ""
 
-#: inc/Renderer.php:366 inc/Renderer.php:678
+#: inc/Renderer.php:366 inc/Renderer.php:686
 msgid "Fetch from Google Fonts"
 msgstr ""
 
@@ -284,11 +285,11 @@ msgstr ""
 msgid "Lightness"
 msgstr ""
 
-#: inc/Renderer.php:378 inc/Renderer.php:564 inc/Renderer.php:836
+#: inc/Renderer.php:378 inc/Renderer.php:572 inc/Renderer.php:932
 msgid "Sans"
 msgstr ""
 
-#: inc/Renderer.php:379 inc/Renderer.php:565
+#: inc/Renderer.php:379 inc/Renderer.php:573
 msgid "Serif"
 msgstr ""
 
@@ -300,11 +301,11 @@ msgstr ""
 msgid "Handwriting"
 msgstr ""
 
-#: inc/Renderer.php:382 inc/Renderer.php:567
+#: inc/Renderer.php:382 inc/Renderer.php:575
 msgid "Mono"
 msgstr ""
 
-#: inc/Renderer.php:383 inc/Renderer.php:566
+#: inc/Renderer.php:383 inc/Renderer.php:574
 msgid "Rounded"
 msgstr ""
 
@@ -312,7 +313,7 @@ msgstr ""
 msgid "Color"
 msgstr ""
 
-#: inc/Renderer.php:386 inc/Renderer.php:973
+#: inc/Renderer.php:386 inc/Renderer.php:1069
 msgid "Bold"
 msgstr ""
 
@@ -409,16 +410,16 @@ msgstr ""
 msgid "%d images selected"
 msgstr ""
 
-#: inc/Renderer.php:410 inc/Renderer.php:775
+#: inc/Renderer.php:410 inc/Renderer.php:853 inc/Renderer.php:860
 msgid "Add text"
 msgstr ""
 
-#: inc/Renderer.php:411 inc/Renderer.php:776
+#: inc/Renderer.php:411 inc/Renderer.php:854 inc/Renderer.php:870
 msgid "Add image"
 msgstr ""
 
-#: inc/Renderer.php:412 inc/Renderer.php:707 inc/Renderer.php:714
-#: inc/Renderer.php:774
+#: inc/Renderer.php:412 inc/Renderer.php:715 inc/Renderer.php:722
+#: inc/Renderer.php:799
 msgid "Templates"
 msgstr ""
 
@@ -426,11 +427,11 @@ msgstr ""
 msgid "Reset view"
 msgstr ""
 
-#: inc/Renderer.php:414 inc/Renderer.php:824
+#: inc/Renderer.php:414 inc/Renderer.php:920
 msgid "Year"
 msgstr ""
 
-#: inc/Renderer.php:415 inc/Renderer.php:847
+#: inc/Renderer.php:415 inc/Renderer.php:943
 msgid "Country"
 msgstr ""
 
@@ -438,35 +439,35 @@ msgstr ""
 msgid "Change color"
 msgstr ""
 
-#: inc/Renderer.php:417 inc/Renderer.php:866
+#: inc/Renderer.php:417 inc/Renderer.php:962
 msgid "Light"
 msgstr ""
 
-#: inc/Renderer.php:418 inc/Renderer.php:867
+#: inc/Renderer.php:418 inc/Renderer.php:963
 msgid "Dark"
 msgstr ""
 
-#: inc/Renderer.php:419 inc/Renderer.php:868
+#: inc/Renderer.php:419 inc/Renderer.php:964
 msgid "Transparent"
 msgstr ""
 
-#: inc/Renderer.php:420 inc/Renderer.php:883
+#: inc/Renderer.php:420 inc/Renderer.php:979
 msgid "Background pattern"
 msgstr ""
 
-#: inc/Renderer.php:421 inc/Renderer.php:884
+#: inc/Renderer.php:421 inc/Renderer.php:980
 msgid "Plain"
 msgstr ""
 
-#: inc/Renderer.php:422 inc/Renderer.php:885
+#: inc/Renderer.php:422 inc/Renderer.php:981
 msgid "Dots"
 msgstr ""
 
-#: inc/Renderer.php:423 inc/Renderer.php:886
+#: inc/Renderer.php:423 inc/Renderer.php:982
 msgid "Grid"
 msgstr ""
 
-#: inc/Renderer.php:424 inc/Renderer.php:887
+#: inc/Renderer.php:424 inc/Renderer.php:983
 msgid "Checkerboard"
 msgstr ""
 
@@ -482,103 +483,103 @@ msgstr ""
 msgid "No snapshots yet."
 msgstr ""
 
-#: inc/Renderer.php:428 inc/Renderer.php:907
+#: inc/Renderer.php:428 inc/Renderer.php:863 inc/Renderer.php:1003
 msgid "Typography"
 msgstr ""
 
-#: inc/Renderer.php:429 inc/Renderer.php:975
+#: inc/Renderer.php:429 inc/Renderer.php:1071
 msgid "Line height"
 msgstr ""
 
-#: inc/Renderer.php:430 inc/Renderer.php:976
+#: inc/Renderer.php:430 inc/Renderer.php:1072
 msgid "Letter spacing"
 msgstr ""
 
-#: inc/Renderer.php:431 inc/Renderer.php:955
+#: inc/Renderer.php:431 inc/Renderer.php:1051
 msgid "Month title"
 msgstr ""
 
-#: inc/Renderer.php:432 inc/Renderer.php:956
+#: inc/Renderer.php:432 inc/Renderer.php:1052
 msgid "Weekday names"
 msgstr ""
 
-#: inc/Renderer.php:433 inc/Renderer.php:957
+#: inc/Renderer.php:433 inc/Renderer.php:1053
 msgid "Day numbers"
 msgstr ""
 
-#: inc/Renderer.php:434 inc/Renderer.php:958
+#: inc/Renderer.php:434 inc/Renderer.php:1054
 msgid "Holiday label"
 msgstr ""
 
-#: inc/Renderer.php:435 inc/Renderer.php:961
+#: inc/Renderer.php:435 inc/Renderer.php:1057
 msgid "Added text"
 msgstr ""
 
-#: inc/Renderer.php:436 inc/Renderer.php:796 inc/Renderer.php:1005
-#: inc/Renderer.php:1007
+#: inc/Renderer.php:436 inc/Renderer.php:786 inc/Renderer.php:1101
+#: inc/Renderer.php:1103
 msgid "Export"
 msgstr ""
 
-#: inc/Renderer.php:437 inc/Renderer.php:1050
+#: inc/Renderer.php:437 inc/Renderer.php:1146
 msgid "Download"
 msgstr ""
 
-#: inc/Renderer.php:438 inc/Renderer.php:1018 inc/Renderer.php:1020
+#: inc/Renderer.php:438 inc/Renderer.php:1114 inc/Renderer.php:1116
 msgid "Format"
 msgstr ""
 
-#: inc/Renderer.php:439 inc/Renderer.php:1021
+#: inc/Renderer.php:439 inc/Renderer.php:1117
 msgid "Scale"
 msgstr ""
 
-#: inc/Renderer.php:440 inc/Renderer.php:1033
+#: inc/Renderer.php:440 inc/Renderer.php:1129
 msgid "Quality"
 msgstr ""
 
-#: inc/Renderer.php:441 inc/Renderer.php:1027
+#: inc/Renderer.php:441 inc/Renderer.php:1123
 msgid "Page size"
 msgstr ""
 
-#: inc/Renderer.php:442 inc/Renderer.php:1029
+#: inc/Renderer.php:442 inc/Renderer.php:1125
 msgid "Orientation"
 msgstr ""
 
-#: inc/Renderer.php:443 inc/Renderer.php:930 inc/Renderer.php:932
-#: inc/Renderer.php:1030
+#: inc/Renderer.php:443 inc/Renderer.php:1026 inc/Renderer.php:1028
+#: inc/Renderer.php:1126
 msgid "Portrait"
 msgstr ""
 
-#: inc/Renderer.php:444 inc/Renderer.php:931 inc/Renderer.php:933
-#: inc/Renderer.php:1031
+#: inc/Renderer.php:444 inc/Renderer.php:1027 inc/Renderer.php:1029
+#: inc/Renderer.php:1127
 msgid "Landscape"
 msgstr ""
 
-#: inc/Renderer.php:445 inc/Renderer.php:1025
+#: inc/Renderer.php:445 inc/Renderer.php:1121
 msgid "Transparent background"
 msgstr ""
 
-#: inc/Renderer.php:446 inc/Renderer.php:905 inc/Renderer.php:928
-#: inc/Renderer.php:1038
+#: inc/Renderer.php:446 inc/Renderer.php:1001 inc/Renderer.php:1024
+#: inc/Renderer.php:1134
 msgid "Design size"
 msgstr ""
 
-#: inc/Renderer.php:447 inc/Renderer.php:938 inc/Renderer.php:1040
+#: inc/Renderer.php:447 inc/Renderer.php:1034 inc/Renderer.php:1136
 msgid "Width (px)"
 msgstr ""
 
-#: inc/Renderer.php:448 inc/Renderer.php:941 inc/Renderer.php:1043
+#: inc/Renderer.php:448 inc/Renderer.php:1037 inc/Renderer.php:1139
 msgid "Height (px)"
 msgstr ""
 
-#: inc/Renderer.php:449 inc/Renderer.php:944
+#: inc/Renderer.php:449 inc/Renderer.php:1040
 msgid "Lock aspect ratio"
 msgstr ""
 
-#: inc/Renderer.php:450 inc/Renderer.php:929
+#: inc/Renderer.php:450 inc/Renderer.php:1025
 msgid "Auto (layout size)"
 msgstr ""
 
-#: inc/Renderer.php:451 inc/Renderer.php:936
+#: inc/Renderer.php:451 inc/Renderer.php:1032
 msgid "Custom"
 msgstr ""
 
@@ -586,354 +587,387 @@ msgstr ""
 msgid "Output size"
 msgstr ""
 
-#: inc/Renderer.php:454 inc/Renderer.php:880
-msgid "Background"
+#: inc/Renderer.php:453 inc/Renderer.php:803 inc/Renderer.php:845
+#: inc/Renderer.php:847
+msgid "Elements"
 msgstr ""
 
-#: inc/Renderer.php:455 inc/Renderer.php:860
-msgid "Header image"
+#: inc/Renderer.php:454 inc/Renderer.php:807
+msgid "Uploads"
 msgstr ""
 
-#: inc/Renderer.php:456 inc/Renderer.php:857 inc/Renderer.php:953
-msgid "Title"
-msgstr ""
-
-#: inc/Renderer.php:457 inc/Renderer.php:858 inc/Renderer.php:954
-msgid "Subtitle"
-msgstr ""
-
-#: inc/Renderer.php:458
-msgid "Calendar"
-msgstr ""
-
-#: inc/Renderer.php:459 inc/Renderer.php:959
-msgid "Holiday list"
-msgstr ""
-
-#: inc/Renderer.php:460 inc/Renderer.php:859 inc/Renderer.php:960
-msgid "Footer text"
-msgstr ""
-
-#: inc/Renderer.php:461
-msgid "Image"
-msgstr ""
-
-#: inc/Renderer.php:462 inc/Renderer.php:893
+#: inc/Renderer.php:455 inc/Renderer.php:467 inc/Renderer.php:805
+#: inc/Renderer.php:989
 msgid "Text"
 msgstr ""
 
-#: inc/Renderer.php:481
-msgid "Calendar preview and export"
+#: inc/Renderer.php:456
+msgid "Copy"
+msgstr ""
+
+#: inc/Renderer.php:457
+msgid "Paste"
+msgstr ""
+
+#: inc/Renderer.php:459 inc/Renderer.php:810 inc/Renderer.php:976
+msgid "Background"
+msgstr ""
+
+#: inc/Renderer.php:460 inc/Renderer.php:956
+msgid "Header image"
+msgstr ""
+
+#: inc/Renderer.php:461 inc/Renderer.php:953 inc/Renderer.php:1049
+msgid "Title"
+msgstr ""
+
+#: inc/Renderer.php:462 inc/Renderer.php:954 inc/Renderer.php:1050
+msgid "Subtitle"
+msgstr ""
+
+#: inc/Renderer.php:463
+msgid "Calendar"
+msgstr ""
+
+#: inc/Renderer.php:464 inc/Renderer.php:1055
+msgid "Holiday list"
+msgstr ""
+
+#: inc/Renderer.php:465 inc/Renderer.php:955 inc/Renderer.php:1056
+msgid "Footer text"
+msgstr ""
+
+#: inc/Renderer.php:466
+msgid "Image"
 msgstr ""
 
 #: inc/Renderer.php:486
+msgid "Calendar preview and export"
+msgstr ""
+
+#: inc/Renderer.php:492
 #, php-format
 msgid "Calendar preview: %s"
 msgstr ""
 
-#: inc/Renderer.php:504
+#: inc/Renderer.php:511
 msgid "Show toolbar"
 msgstr ""
 
-#: inc/Renderer.php:508
+#: inc/Renderer.php:516
 msgid "Exit preview"
 msgstr ""
 
-#: inc/Renderer.php:511
+#: inc/Renderer.php:519
 msgid "Preparing your calendar..."
 msgstr ""
 
-#: inc/Renderer.php:568
+#: inc/Renderer.php:576
 msgid "Condensed display"
 msgstr ""
 
-#: inc/Renderer.php:605 inc/Renderer.php:710 inc/Renderer.php:816
-#: inc/Renderer.php:1010
+#: inc/Renderer.php:613 inc/Renderer.php:718 inc/Renderer.php:849
+#: inc/Renderer.php:912 inc/Renderer.php:1106
 msgid "Close"
 msgstr ""
 
-#: inc/Renderer.php:611 inc/Renderer.php:613
+#: inc/Renderer.php:619 inc/Renderer.php:621 inc/Renderer.php:855
+#: inc/Renderer.php:869
 msgid "Upload image"
 msgstr ""
 
-#: inc/Renderer.php:616
+#: inc/Renderer.php:624
 msgid "Drag and drop an image here"
 msgstr ""
 
-#: inc/Renderer.php:617 inc/Renderer.php:687
+#: inc/Renderer.php:625 inc/Renderer.php:695
 msgid "or"
 msgstr ""
 
-#: inc/Renderer.php:619 inc/Renderer.php:1172
+#: inc/Renderer.php:627 inc/Renderer.php:1268
 msgid "Choose file"
 msgstr ""
 
-#: inc/Renderer.php:622
+#: inc/Renderer.php:630 inc/Renderer.php:872
 msgid ""
 "Large images are compressed in your browser before use. Nothing is uploaded "
 "to the server."
 msgstr ""
 
-#: inc/Renderer.php:629 inc/Renderer.php:643
+#: inc/Renderer.php:637 inc/Renderer.php:651
 msgid "Cancel"
 msgstr ""
 
-#: inc/Renderer.php:631
+#: inc/Renderer.php:639
 msgid "Use image"
 msgstr ""
 
-#: inc/Renderer.php:638
+#: inc/Renderer.php:646
 msgid "Start a new design?"
 msgstr ""
 
-#: inc/Renderer.php:640
+#: inc/Renderer.php:648
 msgid "Your saved design in this browser will be deleted."
 msgstr ""
 
-#: inc/Renderer.php:645
+#: inc/Renderer.php:653
 msgid "New design"
 msgstr ""
 
-#: inc/Renderer.php:652 inc/Renderer.php:792
+#: inc/Renderer.php:660 inc/Renderer.php:781
 msgid "History"
 msgstr ""
 
-#: inc/Renderer.php:654
+#: inc/Renderer.php:662
 msgid "Snapshots are stored only in your browser."
 msgstr ""
 
-#: inc/Renderer.php:658
+#: inc/Renderer.php:666
 msgid "Save snapshot"
 msgstr ""
 
-#: inc/Renderer.php:667
+#: inc/Renderer.php:675
 msgid "Pick a font, or type any Google Fonts family name and fetch it live."
 msgstr ""
 
-#: inc/Renderer.php:686
+#: inc/Renderer.php:694
 msgid "Drag and drop a font file here"
 msgstr ""
 
-#: inc/Renderer.php:712
+#: inc/Renderer.php:720
 msgid "Pick a template to preview it. Apply it, then keep customizing."
 msgstr ""
 
-#: inc/Renderer.php:743
+#: inc/Renderer.php:751
 msgid "Apply template"
 msgstr ""
 
-#: inc/Renderer.php:778
+#: inc/Renderer.php:775
 msgid "Undo"
 msgstr ""
 
-#: inc/Renderer.php:781
+#: inc/Renderer.php:778
 msgid "Redo"
 msgstr ""
 
 #: inc/Renderer.php:784
-msgid "Zoom out"
-msgstr ""
-
-#: inc/Renderer.php:787
-msgid "Fit to screen"
-msgstr ""
-
-#: inc/Renderer.php:789
-msgid "Zoom in"
-msgstr ""
-
-#: inc/Renderer.php:791
 msgid "Preview"
 msgstr ""
 
-#: inc/Renderer.php:794 inc/Renderer.php:811
-msgid "Settings"
-msgstr ""
-
-#: inc/Renderer.php:798
+#: inc/Renderer.php:788
 msgid "Hide toolbar"
 msgstr ""
 
-#: inc/Renderer.php:809
+#: inc/Renderer.php:813 inc/Renderer.php:907
+msgid "Settings"
+msgstr ""
+
+#: inc/Renderer.php:819 inc/Renderer.php:905
 msgid "Calendar customization"
 msgstr ""
 
-#: inc/Renderer.php:813
+#: inc/Renderer.php:857
+msgid ""
+"Images are independent elements. Drag and drop or paste them onto the "
+"canvas, then layer them freely."
+msgstr ""
+
+#: inc/Renderer.php:866
+msgid "Double-click any text on the canvas to edit it inline."
+msgstr ""
+
+#: inc/Renderer.php:884
+msgid "Zoom out"
+msgstr ""
+
+#: inc/Renderer.php:888
+msgid "Zoom"
+msgstr ""
+
+#: inc/Renderer.php:890
+msgid "Zoom in"
+msgstr ""
+
+#: inc/Renderer.php:893 inc/Renderer.php:895
+msgid "Fit to screen"
+msgstr ""
+
+#: inc/Renderer.php:909
 msgid "Changes apply instantly and are saved in your browser."
 msgstr ""
 
-#: inc/Renderer.php:822 inc/Renderer.php:823
+#: inc/Renderer.php:918 inc/Renderer.php:919
 msgid "Layout"
 msgstr ""
 
-#: inc/Renderer.php:825
+#: inc/Renderer.php:921
 msgid "Start month"
 msgstr ""
 
-#: inc/Renderer.php:827
+#: inc/Renderer.php:923
 msgid "Months shown"
 msgstr ""
 
-#: inc/Renderer.php:829
+#: inc/Renderer.php:925
 msgid "Compact"
 msgstr ""
 
-#: inc/Renderer.php:829
+#: inc/Renderer.php:925
 msgid "Standard"
 msgstr ""
 
-#: inc/Renderer.php:830
+#: inc/Renderer.php:926
 msgid "Large"
 msgstr ""
 
-#: inc/Renderer.php:830
+#: inc/Renderer.php:926
 msgid "Full width"
 msgstr ""
 
-#: inc/Renderer.php:838
+#: inc/Renderer.php:934
 msgid "Week starts"
 msgstr ""
 
-#: inc/Renderer.php:839
+#: inc/Renderer.php:935
 msgid "Monday"
 msgstr ""
 
-#: inc/Renderer.php:839 inc/Renderer.php:895
+#: inc/Renderer.php:935 inc/Renderer.php:991
 msgid "Sunday"
 msgstr ""
 
-#: inc/Renderer.php:842
+#: inc/Renderer.php:938
 msgid "Automatic (my country)"
 msgstr ""
 
-#: inc/Renderer.php:842
+#: inc/Renderer.php:938
 msgid "No holidays"
 msgstr ""
 
-#: inc/Renderer.php:846
+#: inc/Renderer.php:942
 msgid "Holidays"
 msgstr ""
 
-#: inc/Renderer.php:848
+#: inc/Renderer.php:944
 msgid "Language"
 msgstr ""
 
-#: inc/Renderer.php:851
+#: inc/Renderer.php:947
 msgid "Show holidays"
 msgstr ""
 
-#: inc/Renderer.php:852
+#: inc/Renderer.php:948
 msgid "Show holiday list"
 msgstr ""
 
-#: inc/Renderer.php:853
+#: inc/Renderer.php:949
 msgid "Mark today"
 msgstr ""
 
-#: inc/Renderer.php:855
+#: inc/Renderer.php:951
 msgid "Header"
 msgstr ""
 
-#: inc/Renderer.php:856
+#: inc/Renderer.php:952
 msgid "Show header"
 msgstr ""
 
-#: inc/Renderer.php:861
+#: inc/Renderer.php:957
 msgid "Header background"
 msgstr ""
 
-#: inc/Renderer.php:864
+#: inc/Renderer.php:960
 msgid "Layout background"
 msgstr ""
 
-#: inc/Renderer.php:878
+#: inc/Renderer.php:974
 msgid ""
 "Layout background only. Transparent stays transparent in PNG export and "
 "shows as a checkerboard here; PDF and print use white."
 msgstr ""
 
-#: inc/Renderer.php:882
+#: inc/Renderer.php:978
 msgid "Background color"
 msgstr ""
 
-#: inc/Renderer.php:889
+#: inc/Renderer.php:985
 msgid "Pattern color"
 msgstr ""
 
-#: inc/Renderer.php:890
+#: inc/Renderer.php:986
 msgid "Background image"
 msgstr ""
 
-#: inc/Renderer.php:893
+#: inc/Renderer.php:989
 msgid "Accent"
 msgstr ""
 
-#: inc/Renderer.php:894
+#: inc/Renderer.php:990
 msgid "Default day"
 msgstr ""
 
-#: inc/Renderer.php:894
+#: inc/Renderer.php:990
 msgid "Friday"
 msgstr ""
 
-#: inc/Renderer.php:895
+#: inc/Renderer.php:991
 msgid "Saturday"
 msgstr ""
 
-#: inc/Renderer.php:896
+#: inc/Renderer.php:992
 msgid "Holiday"
 msgstr ""
 
-#: inc/Renderer.php:897
+#: inc/Renderer.php:993
 msgid "Header title"
 msgstr ""
 
-#: inc/Renderer.php:897
+#: inc/Renderer.php:993
 msgid "Header subtitle"
 msgstr ""
 
-#: inc/Renderer.php:903
+#: inc/Renderer.php:999
 msgid "Colors"
 msgstr ""
 
-#: inc/Renderer.php:911
+#: inc/Renderer.php:1007
 msgid "Leave empty to use the language default."
 msgstr ""
 
-#: inc/Renderer.php:915
+#: inc/Renderer.php:1011
 msgid "Day names"
 msgstr ""
 
-#: inc/Renderer.php:919
+#: inc/Renderer.php:1015
 msgid "Reset to start"
 msgstr ""
 
-#: inc/Renderer.php:934
+#: inc/Renderer.php:1030
 msgid "Square"
 msgstr ""
 
-#: inc/Renderer.php:935
+#: inc/Renderer.php:1031
 msgid "Story"
 msgstr ""
 
-#: inc/Renderer.php:964
+#: inc/Renderer.php:1060
 msgid ""
 "Size is a percentage of the layout base size. Everything can be adjusted."
 msgstr ""
 
-#: inc/Renderer.php:998
+#: inc/Renderer.php:1094
 msgid "Print"
 msgstr ""
 
-#: inc/Renderer.php:1030
+#: inc/Renderer.php:1126
 msgid "Auto"
 msgstr ""
 
-#: inc/Renderer.php:1177
+#: inc/Renderer.php:1273
 msgid "Remove"
 msgstr ""
 
-#: inc/Renderer.php:1252
+#: inc/Renderer.php:1348
 msgid "Public holidays this month"
 msgstr ""
 

@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.0');
+define('PKCAL_VERSION', '0.6.1');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -580,9 +580,9 @@ check('free images independent of background',
     && str_contains($canvasJs, 'pendingUpload.create ? files : files.slice(0, 1)')
     && substr_count($canvasJs, "openUpload('image-' + Date.now(), true)") >= 2
     && !str_contains($canvasJs, "? el.id : 'background'"));
-check('layer controls toolbar context keyboard',
-    str_contains($canvasJs, 'data-tb="layer-front"')
-    && str_contains($canvasJs, 'data-tb="layer-back"')
+check('layer controls context keyboard only, not toolbar',
+    !str_contains($canvasJs, 'data-tb="layer-front"')
+    && !str_contains($canvasJs, 'typoToolbarControl')
     && str_contains($canvasJs, "applyLayer(el, 'front')")
     && str_contains($canvasJs, "applyLayer(el, 'back')")
     && str_contains($canvasJs, "event.code === 'BracketRight'")
@@ -598,6 +598,31 @@ check('export loading state blocks double click',
     && str_contains($canvasJs, 'pkcal-btn__spinner')
     && str_contains($canvasJs, "download.addEventListener('click', run)")
     && str_contains($css, '.pkcal-btn__spinner'));
+
+check('canva chrome rail drawer zoombar',
+    str_contains($html, 'pkcal-rail')
+    && str_contains($html, 'data-pkcal-rail="templates"')
+    && str_contains($html, 'data-pkcal-rail="elements"')
+    && str_contains($html, 'data-pkcal-rail="text"')
+    && str_contains($html, 'data-pkcal-rail="uploads"')
+    && str_contains($html, 'data-pkcal-rail="background"')
+    && str_contains($html, 'data-pkcal-rail="settings"')
+    && str_contains($html, 'data-pkcal-drawer')
+    && str_contains($html, 'pkcal-zoombar')
+    && str_contains($html, 'data-pkcal-zoom-slider')
+    && str_contains($css, '.pkcal-rail {')
+    && str_contains($css, '.pkcal-toolbar { top: 64px; bottom: auto;')
+    && str_contains($canvasJs, 'leftInset')
+    && str_contains($canvasJs, 'data-pkcal-zoom-slider'));
+check('dark context menu icons shortcuts copy paste',
+    str_contains($css, '.pkcal-context__shortcut')
+    && str_contains($css, 'background: #26272e;')
+    && str_contains($canvasJs, 'pkcal-context__icon')
+    && str_contains($canvasJs, "'Ctrl+Shift+]'")
+    && str_contains($canvasJs, 'copyElement(el)')
+    && str_contains($canvasJs, 'pasteElement()')
+    && str_contains($html, 'Copy')
+    && str_contains($html, 'Paste'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);
