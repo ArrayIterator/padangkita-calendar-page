@@ -1755,7 +1755,10 @@ final class Renderer
             . esc_html__('Transparent background', $t) . '</span></label>'
             . '<div data-pkcal-export-page-fields hidden>'
             . self::exportSelect('pageSize', __('Page size', $t), [
-                'a4' => 'A4', 'a3' => 'A3', 'letter' => 'Letter'], 'a4')
+                'auto' => __('Auto (follow design)', $t),
+                'a2' => 'A2', 'a3' => 'A3', 'a4' => 'A4', 'a5' => 'A5',
+                'letter' => 'Letter', 'legal' => 'Legal',
+                'tabloid' => 'Tabloid'], 'auto')
             . self::exportSelect('orientation', __('Orientation', $t), [
                 'auto' => __('Auto', $t), 'portrait' => __('Portrait', $t),
                 'landscape' => __('Landscape', $t)], 'auto')

@@ -7298,10 +7298,30 @@ function setupTool(root) {
         const opener = root.querySelector('[data-pkcal-export-open]');
         const download = root.querySelector('[data-pkcal-export-download]');
         if (!panel || !opener || !download) return;
-        const opts = { format: 'png', scale: 2, pageSize: 'a4',
+        const opts = { format: 'png', scale: 2, pageSize: 'auto',
             orientation: 'auto', quality: 100 };
         let exporting = false;
 
+        const PAGE_MM = { a2: [420, 594], a3: [297, 420],
+            a4: [210, 297], a5: [148, 210], letter: [216, 279],
+            legal: [216, 356], tabloid: [279, 432] };
+        function pageSpec(widthPx, heightPx) {
+            const orientation = opts.orientation === 'auto'
+                || opts.pageSize === 'auto'
+                ? (widthPx > heightPx ? 'landscape' : 'portrait')
+                : opts.orientation;
+            if (opts.pageSize === 'auto' || !PAGE_MM[opts.pageSize]) {
+                // Design sheets are authored at 150dpi, so the PDF page
+                // follows the design size exactly, full bleed.
+                const w = widthPx / 150 * 25.4;
+                const h = heightPx / 150 * 25.4;
+                return { format: [w, h], orientation, mm: [w, h] };
+            }
+            const base = PAGE_MM[opts.pageSize];
+            const mm = orientation === 'landscape'
+                ? [base[1], base[0]] : base;
+            return { format: opts.pageSize, orientation, mm };
+        }
         function syncExport() {
             panel.querySelectorAll('[data-pkcal-export-format]').forEach((btn) => {
                 const active = btn.getAttribute('data-pkcal-export-format') === opts.format;
@@ -7310,6 +7330,12 @@ function setupTool(root) {
             });
             const pageFields = panel.querySelector('[data-pkcal-export-page-fields]');
             if (pageFields) pageFields.hidden = opts.format === 'png';
+            const orientationField = panel.querySelector(
+                '[data-pkcal-export-dropdown="orientation"]');
+            if (orientationField && orientationField.parentElement) {
+                orientationField.parentElement.hidden =
+                    opts.pageSize === 'auto';
+            }
             const transparentRow = panel.querySelector(
                 '[data-pkcal-export-transparent-row]');
             if (transparentRow) transparentRow.hidden = opts.format !== 'png';
@@ -7319,9 +7345,13 @@ function setupTool(root) {
             }
             const output = panel.querySelector('[data-pkcal-export-output]');
             if (output) {
+                const spec = pageSpec(design.w, design.h);
                 output.textContent = config.labels.output_size + ': '
                     + Math.round(design.w * opts.scale) + ' x '
-                    + Math.round(design.h * opts.scale) + ' px';
+                    + Math.round(design.h * opts.scale) + ' px'
+                    + (opts.format === 'png' ? '' : ' - '
+                        + Math.round(spec.mm[0]) + ' x '
+                        + Math.round(spec.mm[1]) + ' mm');
             }
             syncSizeInputs();
         }
@@ -7436,15 +7466,16 @@ function setupTool(root) {
                             state = { ...JSON.parse(JSON.stringify(pageState)),
                                 pages: savedState.pages, activePage: pageIndex };
                             const off = exportWithOptions();
-                            const orientation = opts.orientation === 'auto'
-                                ? (off.width > off.height ? 'landscape' : 'portrait')
-                                : opts.orientation;
+                            const spec = pageSpec(
+                                off.width / opts.scale,
+                                off.height / opts.scale);
                             if (!doc) {
                                 doc = new window.jspdf.jsPDF({
-                                    orientation, unit: 'mm', format: opts.pageSize
+                                    orientation: spec.orientation,
+                                    unit: 'mm', format: spec.format
                                 });
                             } else {
-                                doc.addPage(opts.pageSize, orientation);
+                                doc.addPage(spec.format, spec.orientation);
                             }
                             const pageW = doc.internal.pageSize.getWidth();
                             const pageH = doc.internal.pageSize.getHeight();
@@ -7480,12 +7511,10 @@ function setupTool(root) {
                     pageStyle.setAttribute('data-pkcal-page-style', '');
                     document.head.appendChild(pageStyle);
                 }
-                const orientation = opts.orientation === 'auto'
-                    ? (design.w > design.h ? 'landscape' : 'portrait')
-                    : opts.orientation;
+                const spec = pageSpec(design.w, design.h);
                 pageStyle.textContent = '@page { size: '
-                    + opts.pageSize.toUpperCase() + ' ' + orientation
-                    + '; margin: 10mm; }';
+                    + spec.mm[0].toFixed(1) + 'mm '
+                    + spec.mm[1].toFixed(1) + 'mm; margin: 0; }';
                 window.print();
                 return null;
             });
@@ -7506,14 +7535,10 @@ function setupTool(root) {
                 btn.innerHTML = original;
             });
         }
-        download.addEventListener('click', () => {
-            if (state.printSize) opts.pageSize = state.printSize;
-            run();
-        });
+        download.addEventListener('click', () => run());
         root.querySelectorAll('[data-pkcal-landing-export]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 opts.format = btn.getAttribute('data-pkcal-landing-export');
-                if (state.printSize) opts.pageSize = state.printSize;
                 run(btn);
             });
         });

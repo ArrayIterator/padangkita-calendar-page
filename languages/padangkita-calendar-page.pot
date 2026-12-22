@@ -1592,3 +1592,7 @@ msgstr ""
 #: templates/calendar-page.php:38
 msgid "About this calendar"
 msgstr ""
+
+#: inc/Renderer.php
+msgid "Auto (follow design)"
+msgstr ""

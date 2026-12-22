@@ -618,9 +618,20 @@ check('export loading state blocks double click',
     && str_contains($canvasJs, 'download.disabled = false')
     && str_contains($canvasJs, "setAttribute('aria-busy', 'true')")
     && str_contains($canvasJs, 'pkcal-btn__spinner')
-    && str_contains($canvasJs, "opts.pageSize = state.printSize")
+    && str_contains($canvasJs, 'function pageSpec(widthPx, heightPx)')
     && str_contains($css, '.pkcal-btn__spinner'));
 
+check('export page sizes auto follow design plus paper sizes',
+    str_contains($html, 'data-value="auto"')
+    && str_contains($html, 'Auto (follow design)')
+    && str_contains($html, 'data-value="a2"')
+    && str_contains($html, 'data-value="a5"')
+    && str_contains($html, 'data-value="legal"')
+    && str_contains($html, 'data-value="tabloid"')
+    && str_contains($canvasJs, "pageSize: 'auto'")
+    && str_contains($canvasJs, 'widthPx / 150 * 25.4')
+    && str_contains($canvasJs, 'doc.addPage(spec.format, spec.orientation)')
+    && !str_contains($canvasJs, 'opts.pageSize = state.printSize'));
 check('canva chrome rail drawer zoombar',
     str_contains($html, 'pkcal-rail')
     && str_contains($html, 'data-pkcal-rail="templates"')

@@ -1605,3 +1605,7 @@ msgstr "Hapus"
 #: templates/calendar-page.php:38
 msgid "About this calendar"
 msgstr "Tentang kalender ini"
+
+#: inc/Renderer.php
+msgid "Auto (follow design)"
+msgstr "Otomatis (ikuti desain)"
