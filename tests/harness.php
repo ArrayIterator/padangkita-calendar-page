@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.5');
+define('PKCAL_VERSION', '0.6.6');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -332,14 +332,16 @@ check('payload supported languages only', array_keys($payload['languages']) === 
 check('payload site locale', $payload['siteLocale'] === 'id_ID');
 check('payload allowed years', $payload['years'] === [2026, 2027]);
 $templates = Renderer::templates();
-check('templates at least 8 presets', count($templates) >= 8);
+check('templates exactly 6 excellent presets', count($templates) === 6);
 check('templates cover layouts', count(array_unique(array_column(
-    array_column($templates, 'settings'), 'layout'))) >= 7);
-check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'swiss-grid'
+    array_column($templates, 'settings'), 'layout'))) >= 4);
+check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'swiss-year'
     && isset($payload['templates'][0]['settings']['colors']['headerBg']));
 check('defaults language follows site', $defaults['language'] === 'id');
 check('defaults saturday not red, sunday red',
-    $defaults['colors']['saturday'] === '#2563eb' && $defaults['colors']['sunday'] === '#e11d48');
+    $defaults['colors']['saturday'] === '#2563eb' && $defaults['colors']['sunday'] === '#d92323'
+    && $defaults['colors']['headerBg'] === '#ffffff'
+    && $defaults['designStyle'] === 'swiss');
 
 // AJAX: supported ok, unsupported and unknown rejected.
 $ok = Ajax::payload('us', 2026);
@@ -394,7 +396,7 @@ foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting
     'data-pkcal-file="bgImage"',
     'data-pkcal-day-name="0"', 'data-pkcal-export-open', 'data-pkcal-export-panel', 'data-pkcal-reset', '<canvas', 'role="img"',
     'data-pkcal-setting="year"', 'data-pkcal-templates-open', 'data-pkcal-templates',
-    'data-pkcal-template="swiss-grid"', 'data-pkcal-template-preview',
+    'data-pkcal-template="swiss-year"', 'data-pkcal-template-preview',
     'role="dialog"', 'aria-modal="true"', 'data-pkcal-overlay',
     'data-pkcal-toolbar', 'data-pkcal-add-text', 'data-pkcal-add-image',
     'data-pkcal-upload', 'data-pkcal-dropzone', 'data-pkcal-inline-editor',
@@ -511,12 +513,13 @@ check('template holiday list present', str_contains($template, 'pkcal-seo-list')
 check('previous template sets deleted', !str_contains(json_encode($templates),
     'bauhaus-grid') && !str_contains(json_encode($templates), 'koran-pagi')
     && !str_contains(json_encode($templates), 'meja-kayu')
-    && count($templates) === 8);
+    && count($templates) === 6);
 check('templates carry typography defaults', isset(
     $templates[0]['settings']['typography']['holiday']['size']));
 check('defaults modern dot marker lines grid',
     $defaults['holidayStyle'] === 'dot' && $defaults['gridStyle'] === 'lines'
-    && $defaults['font'] === 'g:Plus Jakarta Sans');
+    && $defaults['font'] === 'g:Inter'
+    && $defaults['layout'] === 'twelve-grid');
 check('typography panel controls', str_contains($html, 'data-pkcal-typo="holiday.size"')
     && str_contains($html, 'data-pkcal-typo="title.lineHeight"')
     && str_contains($html, 'data-pkcal-typo="day.letterSpacing"'));
@@ -638,10 +641,11 @@ check('export preview contained, size helper synced on render',
     && str_contains($css, 'max-height: 280px;')
     && str_contains($canvasJs, 'syncSizeInputs();'));
 $templateIds = array_column($templates, 'id');
-check('templates fresh eight, old set deleted',
-    $templateIds === ['swiss-grid', 'editorial-serif', 'midnight-poster',
-        'pastel-minimal', 'corporate-clean', 'emerald-mosque',
-        'retro-print', 'photo-split']);
+check('templates six excellent, old set deleted',
+    $templateIds === ['swiss-year', 'editorial', 'midnight',
+        'pastel', 'emerald', 'photo-split']
+    && count(array_unique(array_column(
+        array_column($templates, 'settings'), 'designStyle'))) === 6);
 $templatesFlatReadable = true;
 foreach ($templates as $template) {
     $settings = $template['settings'];

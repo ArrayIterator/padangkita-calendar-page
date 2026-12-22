@@ -60,7 +60,10 @@ const elements = defaultElements(editorState, eg);
 assert.deepStrictEqual(elements.map((el) => el.id),
     ['background', 'headerImage', 'calendar', 'list', 'title', 'subtitle', 'footer']);
 assert.strictEqual(hitTest(elements, elements[4].x + 10, elements[4].y + 10).id, 'title');
-assert.strictEqual(hitTest(elements, 2, 2).id, 'background');
+assert.strictEqual(hitTest(elements, 2, 2).id, 'headerImage',
+    'header flush edge-to-edge covers top corner');
+assert.deepStrictEqual([elements[1].x, elements[1].y, elements[1].w],
+    [0, 0, eg.w], 'header default full width edge-to-edge');
 const moved = moveElement({ ...elements[4] }, 10000, 0, eg);
 assert.ok(moved.x <= eg.w && moved.dirty);
 const resized = resizeElement({ x: 0, y: 0, w: 200, h: 100 }, 'se', 50, 10, true);
@@ -617,6 +620,25 @@ assert.ok(!elementInsideSheet(overflowEls[0], { w: 900, h: 900 }),
 clampElementsToSheet(overflowEls, { w: 900, h: 900 });
 assert.ok(elementInsideSheet(overflowEls[0], { w: 900, h: 900 }),
     'clamp brings overflow fully inside sheet');
+// Align to page: grouped moves as unit, multi aligns each to page.
+editorEls = editorFixture();
+groupElements(editorEls, ['a', 'b'], 'g-page');
+alignElements([editorEls[1], editorEls[2]], 'center', { w: 900, h: 900 }, 'page');
+assert.strictEqual(editorEls[2].x - editorEls[1].x, 200,
+    'grouped align keeps member offsets');
+assert.strictEqual((editorEls[1].x + editorEls[2].x + editorEls[2].w) / 2, 450,
+    'group centered on page');
+alignElements([editorEls[1], editorEls[2]], 'bottom', { w: 900, h: 900 }, 'page');
+assert.strictEqual(Math.max(editorEls[1].y + editorEls[1].h,
+    editorEls[2].y + editorEls[2].h), 900, 'group bottom on page');
+editorEls = editorFixture();
+alignElements([editorEls[1], editorEls[2]], 'right', { w: 900, h: 900 }, 'page');
+assert.ok(editorEls[1].x + editorEls[1].w === 900
+    && editorEls[2].x + editorEls[2].w === 900,
+    'multi-select align right to page');
+alignElements([editorEls[1]], 'middle', { w: 900, h: 900 });
+assert.strictEqual(editorEls[1].y + editorEls[1].h / 2, 450,
+    'single align middle to page');
 console.log('EDITOR TESTS PASSED');
 
 // Holiday labels: joint leave is named as joint leave, marker and

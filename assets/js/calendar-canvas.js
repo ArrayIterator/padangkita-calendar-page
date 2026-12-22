@@ -272,8 +272,8 @@ function defaultElements(state, g) {
     const rows = Math.ceil(g.months.length / g.cols);
     const blockH = g.titleH + g.weekdayH + 6 * g.cellH;
     const monthsH = rows * blockH + (rows - 1) * gap;
-    const headerY = pad;
-    const calendarY = pad + (g.headerH ? g.headerH + gap : 0);
+    const headerY = sideW ? pad : 0;
+    const calendarY = g.headerH ? g.headerH + gap : pad;
     const calendarH = monthsH + (g.legendH ? gap + g.legendH : 0);
     const listY = calendarY + calendarH + (g.listH ? gap : 0);
     const footerY = listY + (g.listH ? g.listH + gap : 0);
@@ -291,36 +291,39 @@ function defaultElements(state, g) {
         : headerBoxH * 0.16);
     const subtitleY = titleY + titleSize
         + (headerBoxH >= 120 ? 36 : headerBoxH * 0.14);
+    const textW = sideW ? headerBoxW - headerInset * 2
+        : headerBoxW * (state.designStyle === 'editorial' ? 0.92
+            : state.designStyle === 'pastel' ? 0.62 : 0.56);
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
     const elements = [
         { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
         { ...base, id: 'headerImage', type: 'headerImage', z: 1,
-            x: sideW ? g.w - pad - sideW : pad, y: headerY,
-            w: sideW || g.w - pad * 2, h: headerBoxH,
+            x: sideW ? g.w - sideW : 0, y: sideW ? 0 : headerY,
+            w: sideW || g.w, h: sideW ? g.h : headerBoxH,
             hidden: !state.showHeader },
         { ...base, id: 'calendar', type: 'calendar', x: pad, y: calendarY,
             w: gridW, h: calendarH, z: 2, hidden: !!state.blank },
         { ...base, id: 'list', type: 'list', x: pad, y: listY,
-            w: g.w - pad * 2, h: g.listH || 60, z: 3,
+            w: gridW, h: g.listH || 60, z: 3,
             hidden: !(state.showHolidays && state.showList && state.country !== 'none') },
         { ...base, id: 'title', type: 'title', z: 4, bold: true,
-            x: (sideW ? g.w - pad - sideW : pad) + headerInset,
+            x: (sideW ? g.w - sideW : pad) + headerInset,
             y: titleY,
-            w: headerBoxW - headerInset * 2, h: titleSize + 8,
+            w: textW, h: titleSize + 8,
             text: state.headerTitle || '', fontSize: Math.round(titleSize),
             color: (state.colors && state.colors.title) || '#ffffff',
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'subtitle', type: 'subtitle', z: 5,
-            x: (sideW ? g.w - pad - sideW : pad) + headerInset,
+            x: (sideW ? g.w - sideW : pad) + headerInset,
             y: subtitleY,
-            w: headerBoxW - headerInset * 2, h: subtitleSize + 4,
+            w: textW, h: subtitleSize + 4,
             text: state.subtitle || '', fontSize: Math.round(subtitleSize),
             color: (state.colors && state.colors.subtitle) || '#e8eef7',
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'footer', type: 'footer', z: 6, align: 'center',
-            x: pad, y: footerY, w: g.w - pad * 2, h: g.footerH || 34,
+            x: pad, y: footerY, w: gridW, h: g.footerH || 34,
             text: state.footerText || '', fontSize: 17, color: state.colors.text,
             hidden: !state.footerText }
     ];
@@ -691,11 +694,33 @@ function rotateElements(elements, degrees) {
     return members;
 }
 
-function alignElements(elements, mode, sheet) {
+function alignElements(elements, mode, sheet, relative) {
     const members = editableElements(elements);
-    const box = members.length > 1 ? selectionBounds(members)
-        : sheet && { x: 0, y: 0, w: sheet.w, h: sheet.h };
-    if (!members.length || !box) return members;
+    if (!members.length || !sheet) return members;
+    const grouped = members.length > 1
+        && members.every((el) => el.groupId
+            && el.groupId === members[0].groupId);
+    const toPage = relative === 'page' || members.length === 1 || grouped;
+    const box = toPage ? { x: 0, y: 0, w: sheet.w, h: sheet.h }
+        : selectionBounds(members);
+    if (grouped) {
+        /* A group aligns as one unit, keeping member offsets. */
+        const own = selectionBounds(members);
+        let dx = 0;
+        let dy = 0;
+        if (mode === 'left') dx = box.x - own.x;
+        else if (mode === 'center') dx = box.x + box.w / 2 - (own.x + own.w / 2);
+        else if (mode === 'right') dx = box.x + box.w - (own.x + own.w);
+        else if (mode === 'top') dy = box.y - own.y;
+        else if (mode === 'middle') dy = box.y + box.h / 2 - (own.y + own.h / 2);
+        else if (mode === 'bottom') dy = box.y + box.h - (own.y + own.h);
+        members.forEach((el) => {
+            el.x += dx;
+            el.y += dy;
+            el.dirty = true;
+        });
+        return members;
+    }
     members.forEach((el) => {
         const own = elementAabb(el);
         if (mode === 'left') el.x += box.x - own.x;
@@ -1066,9 +1091,11 @@ function geometry(state, holidayCount) {
     const monthsH = rows * blockH + (rows - 1) * gap;
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
+        const styleHeader = { swiss: 216, editorial: 238, midnight: 216,
+            pastel: 204 }[state.designStyle] || 188;
         const baseHeader = widthScale * (state.layout === 'twelve-poster'
             ? (state.headerImage ? 360 : 220)
-            : (state.headerImage ? 260 : 188));
+            : (state.headerImage ? 260 : styleHeader));
         const titleExtra = Math.max(0, typo.title.size - 100) * 0.9
             + Math.max(0, typo.subtitle.size - 100) * 0.35;
         headerH = Math.round(baseHeader + titleExtra);
@@ -1088,9 +1115,9 @@ function geometry(state, holidayCount) {
         ? Math.round(38 * Math.max(0.8, Math.min(1.9, typo.footer.size / 100))) : 0;
     const naturalListH = listH;
     const sections = (headerH ? 1 : 0) + (legendH ? 1 : 0) + (listH ? 1 : 0) + (footerH ? 1 : 0);
-    let h = pad * 2 + headerH + monthsH + legendH + listH + footerH + sections * gap;
+    let h = pad + (headerH ? 0 : pad) + headerH + monthsH + legendH + listH + footerH + sections * gap;
     if (size.height) {
-        const contentH = Math.max(120, size.height - pad * 2 - sections * gap);
+        const contentH = Math.max(120, size.height - pad - (headerH ? 0 : pad) - sections * gap);
         const naturalH = headerH + monthsH + legendH + listH + footerH;
         if (naturalH <= contentH) {
             const available = contentH - (naturalH - monthsH);
@@ -1598,20 +1625,7 @@ function setupTool(root) {
                 ctx.fillRect(el.x, el.y, el.w, el.h);
                 ctx.restore();
             }
-            if (state.accentStyle !== 'none') {
-                const titleEl = elementById('title');
-                const barY = titleEl && !titleEl.hidden
-                    ? Math.max(el.y + 18, titleEl.y - 20) : el.y + 28;
-                ctx.fillStyle = c.accent;
-                if (state.accentStyle === 'rule') {
-                    ctx.fillRect(el.x + 36, barY + 2, el.w - 72, 2);
-                } else if (state.titleAlign === 'center'
-                    && state.layout !== 'month-side') {
-                    ctx.fillRect(el.x + el.w / 2 - 36, barY, 72, 5);
-                } else {
-                    ctx.fillRect(el.x + 36, barY, 72, 5);
-                }
-            }
+            if (!img) drawDesignHeader(ctx, el);
         } else if (el.type === 'calendar') {
             if (el.settings) {
                 const spec = SPECS[el.settings.layout] || SPECS.month;
@@ -1654,6 +1668,129 @@ function setupTool(root) {
         } else {
             drawTextElement(ctx, el);
         }
+    }
+
+
+    /* Template composition, not just colors: each design style
+     * draws its own header architecture around the title elements. */
+    function drawDesignHeader(ctx, el) {
+        const c = state.colors;
+        const style = state.designStyle || 'swiss';
+        const year = String(state.year);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(el.x, el.y, el.w, el.h);
+        ctx.clip();
+        if (style === 'swiss') {
+            ctx.fillStyle = c.text;
+            ctx.fillRect(el.x, el.y, el.w, 6);
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x + 36, el.y + 34, 18, 18);
+            ctx.font = font('800', Math.min(el.h * 0.92, el.w * 0.24));
+            ctx.textAlign = 'right';
+            ctx.fillStyle = c.text;
+            ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.82);
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x + el.w - 28 - el.w * 0.2, el.y + el.h - 22,
+                el.w * 0.2, 6);
+        } else if (style === 'editorial') {
+            ctx.strokeStyle = c.accent;
+            ctx.lineWidth = 2;
+            [18, 26, el.h - 26, el.h - 18].forEach((dy) => {
+                ctx.beginPath();
+                ctx.moveTo(el.x + 36, el.y + dy);
+                ctx.lineTo(el.x + el.w - 36, el.y + dy);
+                ctx.stroke();
+            });
+            ctx.font = font('400', Math.min(el.h * 1.05, el.w * 0.26));
+            ctx.textAlign = 'center';
+            ctx.fillStyle = hexA(c.accent, 0.14);
+            ctx.fillText(year, el.x + el.w / 2, el.y + el.h * 0.86);
+            ctx.save();
+            ctx.translate(el.x + el.w / 2, el.y + 44);
+            ctx.rotate(Math.PI / 4);
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(-7, -7, 14, 14);
+            ctx.restore();
+        } else if (style === 'midnight') {
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x, el.y, 10, el.h);
+            ctx.fillStyle = hexA(c.accent, 0.5);
+            for (let i = 0; i < 5; i++) {
+                ctx.fillRect(el.x + 36 + i * 22, el.y + 30, 8, 8);
+            }
+            ctx.font = font('800', Math.min(el.h * 0.95, el.w * 0.25));
+            ctx.textAlign = 'right';
+            ctx.strokeStyle = c.accent;
+            ctx.lineWidth = 2;
+            ctx.strokeText(year, el.x + el.w - 30, el.y + el.h * 0.84);
+        } else if (style === 'pastel') {
+            ctx.fillStyle = hexA(c.accent, 0.18);
+            ctx.beginPath();
+            ctx.arc(el.x + el.w * 0.86, el.y + el.h * 0.42,
+                el.h * 0.62, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = c.accent;
+            ctx.beginPath();
+            ctx.arc(el.x + el.w * 0.86, el.y + el.h * 0.42,
+                el.h * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = font('800', Math.min(el.h * 0.34, el.w * 0.09));
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(year, el.x + el.w * 0.86, el.y + el.h * 0.54);
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x + 36, el.y + el.h - 24, 120, 6);
+        } else if (style === 'emerald') {
+            ctx.strokeStyle = c.accent;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(el.x + 18, el.y + 18, el.w - 36, el.h - 36);
+            ctx.lineWidth = 1;
+            ctx.strokeRect(el.x + 28, el.y + 28, el.w - 56, el.h - 56);
+            ctx.fillStyle = hexA(c.accent, 0.55);
+            for (let row = 0; row < 4; row++) {
+                for (let col = 0; col < 4; col++) {
+                    ctx.save();
+                    ctx.translate(el.x + 58 + col * 34,
+                        el.y + el.h - 150 + row * 34);
+                    ctx.rotate(Math.PI / 4);
+                    ctx.fillRect(-6, -6, 12, 12);
+                    ctx.restore();
+                }
+            }
+            ctx.font = font('800', Math.min(64, el.w * 0.17));
+            ctx.textAlign = 'left';
+            ctx.fillStyle = c.accent;
+            ctx.fillText(year, el.x + 44, el.y + el.h - 44);
+        } else if (style === 'photo') {
+            ctx.fillStyle = '#e9dcc8';
+            ctx.fillRect(el.x, el.y, el.w, el.h);
+            ctx.fillStyle = c.accent;
+            ctx.beginPath();
+            ctx.arc(el.x + el.w * 0.74, el.y + el.h * 0.34,
+                el.w * 0.13, 0, Math.PI * 2);
+            ctx.fill();
+            const hill = (color, base, peak) => {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(el.x, el.y + el.h);
+                ctx.lineTo(el.x, el.y + base);
+                ctx.lineTo(el.x + el.w * 0.45, el.y + peak);
+                ctx.lineTo(el.x + el.w * 0.78, el.y + base + 30);
+                ctx.lineTo(el.x + el.w, el.y + peak + 70);
+                ctx.lineTo(el.x + el.w, el.y + el.h);
+                ctx.closePath();
+                ctx.fill();
+            };
+            hill('#8a9a5b', el.h * 0.58, el.h * 0.4);
+            hill('#4c5b3c', el.h * 0.74, el.h * 0.56);
+            ctx.font = font('800', Math.min(58, el.w * 0.15));
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(year, el.x + 40, el.y + el.h - 40);
+        }
+        ctx.restore();
+        ctx.textAlign = 'left';
     }
 
     function drawImageFit(ctx, img, el) {
@@ -1795,11 +1932,33 @@ function setupTool(root) {
         const weekdayTypo = typoFor(state, 'weekday');
         const dayTypo = typoFor(state, 'day');
         const holidayTypo = typoFor(state, 'holiday');
+        const style = state.designStyle || 'swiss';
+        const monthSize = typoSize(
+            Math.max(17, (g.baseTitleH || g.titleH) * 0.62), monthTypo);
+        let monthX = x;
+        if (style === 'swiss' || style === 'midnight') {
+            ctx.fillStyle = c.accent;
+            ctx.font = font('800', monthSize * 0.82);
+            const num = String(month).padStart(2, '0');
+            ctx.fillText(num, x, y + g.titleH * 0.72);
+            monthX = x + ctx.measureText(num).width + 12;
+        } else if (style === 'pastel' || style === 'emerald'
+            || style === 'photo') {
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(x, y + g.titleH * 0.82, 42, 4);
+        }
         ctx.fillStyle = c.text;
-        ctx.font = font(monthTypo.bold ? '800' : '400',
-            typoSize(Math.max(17, (g.baseTitleH || g.titleH) * 0.62), monthTypo));
+        ctx.font = font(monthTypo.bold ? '800' : '400', monthSize);
         ctx.letterSpacing = monthTypo.letterSpacing + 'px';
-        ctx.fillText(truncate(ctx, names[month - 1] + ' ' + year, w), x, y + g.titleH * 0.72);
+        const monthLabel = style === 'swiss' || style === 'midnight'
+            ? names[month - 1].toUpperCase()
+            : names[month - 1] + ' ' + year;
+        ctx.fillText(truncate(ctx, monthLabel, w - (monthX - x)),
+            monthX, y + g.titleH * 0.72);
+        if (style === 'editorial') {
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(x, y + g.titleH * 0.86, w, 1.5);
+        }
 
         const order = state.weekStart === 'sunday' ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7];
         const labels = dayNames();
@@ -5158,6 +5317,12 @@ function setupTool(root) {
                     alignItem(L.align_top, 'top'),
                     alignItem(L.align_middle, 'middle'),
                     alignItem(L.align_bottom, 'bottom'),
+                    sep(),
+                    ...['left', 'center', 'right', 'top', 'middle', 'bottom']
+                        .map((mode) => item(L['align_page_' + mode], () => {
+                            alignElements(members, mode, design, 'page');
+                            render();
+                        }, false, 'align')),
                     ...(members.length >= 3 ? [
                         item(L.distribute_horizontal, () => {
                             distributeElements(members, 'horizontal');

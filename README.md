@@ -37,11 +37,14 @@ canvas redraw on every change:
 - Layout: single month, month with side panel, two / three / six
   months, twelve months grid, twelve months poster, descending.
 - **Templates** button opens a picker with a template list and a
-  large live preview (Swiss Grid, Editorial Serif, Midnight
-  Poster, Pastel Minimal, Corporate Clean, Emerald Mosque, Retro
-  Print, Photo Split). Eight printed-calendar presets, flat
-  three-color palettes, readable dates and holiday labels. Applying one sets layout, font,
-  colors, typography, and design style; keep customizing after.
+  large live preview (Swiss Year, Editorial, Midnight, Pastel,
+  Emerald, Photo Split). Six printed-calendar presets, each with
+  its own composition: giant year numeral, editorial rules, dark
+  poster, pastel disc, emerald side panel, photo-split landscape.
+  The header runs full width edge to edge by default. Applying one
+  sets layout, font, colors, typography, and design style; keep
+  customizing after. Multi-select and grouped elements align
+  left/center/right/top/middle/bottom to the selection or the page.
   The design itself is square-cornered: no border radius on the
   header, cells, holiday markers, images, or background.
 - Right-click any element for its context menu (edit, duplicate,
