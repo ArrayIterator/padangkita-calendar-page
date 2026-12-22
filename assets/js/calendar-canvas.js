@@ -1,0 +1,2190 @@
+'use strict';
+
+/*
+ * Client-side calendar builder: panel state lives in memory, the
+ * calendar is drawn on canvas, holidays come from pdkt-calendar-ajax.
+ * Export renders the same drawing offscreen, never the full page.
+ */
+
+const SPECS = {
+    'month': { w: 900, cols: 1, cellH: 88, titleH: 46, weekdayH: 30 },
+    'month-side': { w: 1240, cols: 1, cellH: 84, titleH: 46, weekdayH: 30 },
+    'two-months': { w: 1240, cols: 2, cellH: 80, titleH: 44, weekdayH: 28 },
+    'three-months': { w: 1440, cols: 3, cellH: 68, titleH: 42, weekdayH: 26 },
+    'six-months': { w: 1440, cols: 3, cellH: 54, titleH: 38, weekdayH: 24 },
+    'twelve-grid': { w: 1600, cols: 4, cellH: 40, titleH: 34, weekdayH: 20 },
+    'twelve-poster': { w: 1240, cols: 4, cellH: 36, titleH: 32, weekdayH: 18 },
+    'descending': { w: 820, cols: 1, cellH: 76, titleH: 44, weekdayH: 28 }
+};
+
+function parseTrace(text) {
+    if (!text) return '';
+    const match = String(text).match(/^loc=([A-Za-z]{2})$/m);
+    return match ? match[1].toLowerCase() : '';
+}
+
+function pickCountry(detected, supported, fallback) {
+    return supported.indexOf(detected) !== -1 ? detected : fallback;
+}
+
+function monthSequence(year, startMonth, count) {
+    const months = [];
+    for (let i = 0; i < count; i++) {
+        const offset = startMonth - 1 + i;
+        months.push([year + Math.floor(offset / 12), offset % 12 + 1]);
+    }
+    return months;
+}
+
+/*
+ * Keep the shown months inside the admin-supported years: the start
+ * year clamps into the list and the month count shrinks so the last
+ * shown month never passes December of the last supported year.
+ */
+function clampToYears(state, years) {
+    if (!years || !years.length) return state;
+    const min = Math.min(...years);
+    const max = Math.max(...years);
+    state.year = Math.max(min, Math.min(max, Number(state.year) || min));
+    state.startMonth = Math.max(1, Math.min(12, Number(state.startMonth) || 1));
+    const available = (max - state.year) * 12 + (13 - state.startMonth);
+    state.months = Math.max(1, Math.min(12, Number(state.months) || 1, available));
+    return state;
+}
+
+/*
+ * Merge a template preset into builder state: design fields only,
+ * the visitor year, country, language, and texts are kept. Months
+ * follow the preset layout and the result clamps to supported years.
+ */
+function applyTemplate(state, preset, monthCounts, years) {
+    const settings = (preset && preset.settings) || {};
+    Object.keys(settings).forEach((key) => {
+        if (key !== 'colors') state[key] = settings[key];
+    });
+    state.colors = { ...state.colors, ...(settings.colors || {}) };
+    state.months = (monthCounts && monthCounts[state.layout]) || state.months || 1;
+    return clampToYears(state, years);
+}
+
+/*
+ * Editor element model. Core elements mirror the printed-calendar
+ * parts; visitors can move/resize them and add their own text and
+ * image elements on top. Positions are design coordinates, the same
+ * space the canvas draws in, so export needs no conversion.
+ */
+function defaultElements(state, g) {
+    const pad = g.pad;
+    const gap = g.gap;
+    const sideW = state.layout === 'month-side' ? Math.round(g.w * 0.34) : 0;
+    const gridW = g.w - pad * 2 - (sideW ? sideW + gap : 0);
+    const rows = Math.ceil(g.months.length / g.cols);
+    const blockH = g.titleH + g.weekdayH + 6 * g.cellH;
+    const monthsH = rows * blockH + (rows - 1) * gap;
+    const headerY = pad;
+    const calendarY = pad + (g.headerH ? g.headerH + gap : 0);
+    const calendarH = monthsH + (g.legendH ? gap + g.legendH : 0);
+    const listY = calendarY + calendarH + (g.listH ? gap : 0);
+    const footerY = listY + (g.listH ? g.listH + gap : 0);
+    const titleSize = Math.min(64, Math.max(34, (g.w - pad * 2) * 0.055));
+    const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
+    const elements = [
+        { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
+        { ...base, id: 'headerImage', type: 'headerImage', z: 1,
+            x: sideW ? g.w - pad - sideW : pad, y: headerY,
+            w: sideW || g.w - pad * 2, h: sideW ? blockH : Math.max(g.headerH, 120),
+            hidden: !state.showHeader },
+        { ...base, id: 'calendar', type: 'calendar', x: pad, y: calendarY,
+            w: gridW, h: calendarH, z: 2 },
+        { ...base, id: 'list', type: 'list', x: pad, y: listY,
+            w: g.w - pad * 2, h: Math.max(g.listH, 60), z: 3,
+            hidden: !(state.showHolidays && state.showList && state.country !== 'none') },
+        { ...base, id: 'title', type: 'title', z: 4, bold: true,
+            x: (sideW ? g.w - pad - sideW : pad) + 36,
+            y: headerY + (sideW ? 24 : Math.max(g.headerH, 120) - 118),
+            w: (sideW || g.w - pad * 2) - 72, h: titleSize + 14,
+            text: state.headerTitle || '', fontSize: Math.round(titleSize), color: '#ffffff',
+            hidden: !state.showHeader },
+        { ...base, id: 'subtitle', type: 'subtitle', z: 5,
+            x: (sideW ? g.w - pad - sideW : pad) + 36,
+            y: headerY + (sideW ? 24 + titleSize + 22 : Math.max(g.headerH, 120) - 58),
+            w: (sideW || g.w - pad * 2) - 72, h: 52,
+            text: state.subtitle || '', fontSize: 20, color: '#ffffff',
+            hidden: !state.showHeader },
+        { ...base, id: 'footer', type: 'footer', z: 6, align: 'center',
+            x: pad, y: footerY, w: g.w - pad * 2, h: 34,
+            text: state.footerText || '', fontSize: 17, color: state.colors.text,
+            hidden: !state.footerText }
+    ];
+    return elements;
+}
+
+function hitTest(elements, x, y) {
+    const sorted = [...elements].filter((el) => !el.hidden)
+        .sort((a, b) => b.z - a.z);
+    return sorted.find((el) => x >= el.x && x <= el.x + el.w
+        && y >= el.y && y <= el.y + el.h) || null;
+}
+
+function moveElement(el, dx, dy, bounds) {
+    el.x = Math.max(-el.w / 2, Math.min(bounds.w - el.w / 2, el.x + dx));
+    el.y = Math.max(-el.h / 2, Math.min(bounds.h - el.h / 2, el.y + dy));
+    el.dirty = true;
+    return el;
+}
+
+function resizeElement(el, handle, dx, dy, keepAspect) {
+    const min = 24;
+    const ratio = el.h / el.w;
+    if (handle.indexOf('e') !== -1) el.w = Math.max(min, el.w + dx);
+    if (handle.indexOf('s') !== -1) el.h = Math.max(min, el.h + dy);
+    if (handle.indexOf('w') !== -1) {
+        const w = Math.max(min, el.w - dx);
+        el.x += el.w - w;
+        el.w = w;
+    }
+    if (handle.indexOf('n') !== -1) {
+        const h = Math.max(min, el.h - dy);
+        el.y += el.h - h;
+        el.h = h;
+    }
+    if (keepAspect) el.h = Math.max(min, Math.round(el.w * ratio));
+    el.dirty = true;
+    return el;
+}
+
+/* Downscale plan for uploaded images before use or storage. */
+function compressPlan(width, height, maxDimension) {
+    const max = maxDimension || 1920;
+    const scale = Math.min(1, max / Math.max(width, height));
+    return {
+        width: Math.max(1, Math.round(width * scale)),
+        height: Math.max(1, Math.round(height * scale)),
+        scaled: scale < 1
+    };
+}
+
+function formatBytes(bytes) {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+/*
+ * Minimal IndexedDB wrapper for the visitor design. Designs and
+ * compressed images live only in the visitor browser.
+ */
+function createDesignStore(idb) {
+    function open() {
+        return new Promise((resolve, reject) => {
+            const request = idb.open('pkcal-designs', 1);
+            request.onupgradeneeded = () => {
+                request.result.createObjectStore('designs');
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    }
+    function run(mode, action) {
+        return open().then((db) => new Promise((resolve, reject) => {
+            const tx = db.transaction('designs', mode);
+            const request = action(tx.objectStore('designs'));
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        }));
+    }
+    return {
+        get: (key) => run('readonly', (store) => store.get(key)),
+        put: (key, value) => run('readwrite', (store) => store.put(value, key)),
+        remove: (key) => run('readwrite', (store) => store.delete(key))
+    };
+}
+
+/* Stage view transform: design coordinates to viewport pixels. */
+function fitView(viewportW, viewportH, designW, designH) {
+    const scale = Math.min((viewportW - 48) / designW, (viewportH - 48) / designH);
+    return { scale, x: (viewportW - designW * scale) / 2,
+        y: (viewportH - designH * scale) / 2 };
+}
+
+function zoomAt(view, centerX, centerY, factor) {
+    const scale = Math.max(0.05, Math.min(4, view.scale * factor));
+    const ratio = scale / view.scale;
+    return { scale,
+        x: centerX - (centerX - view.x) * ratio,
+        y: centerY - (centerY - view.y) * ratio };
+}
+
+function isoDate(year, month, day) {
+    return year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+}
+
+/*
+ * Font values: system preset key ("sans"), Google family
+ * ("g:Inter"), or visitor-uploaded custom font ("c:<id>").
+ */
+function parseFontValue(value) {
+    const text = String(value || 'sans');
+    if (text.indexOf('g:') === 0) return { kind: 'google', family: text.slice(2) };
+    if (text.indexOf('c:') === 0) return { kind: 'custom', id: text.slice(2) };
+    return { kind: 'system', key: text };
+}
+
+function googleFontUrl(family, weights) {
+    const list = weights && weights.length ? weights : [400, 600, 700, 800];
+    return 'https://fonts.googleapis.com/css2?family='
+        + encodeURIComponent(family).replace(/%20/g, '+')
+        + ':wght@' + list.join(';') + '&display=swap';
+}
+
+function fontStack(value, systemFonts, customFonts) {
+    const parsed = parseFontValue(value);
+    const fallback = (systemFonts && systemFonts.sans) || 'sans-serif';
+    if (parsed.kind === 'google') return '"' + parsed.family + '", ' + fallback;
+    if (parsed.kind === 'custom') {
+        const found = (customFonts || []).some((entry) => entry.id === parsed.id);
+        return found ? '"PkcalCustom-' + parsed.id + '", ' + fallback : fallback;
+    }
+    return (systemFonts && systemFonts[parsed.key]) || fallback;
+}
+
+const CUSTOM_FONT_MAX_BYTES = 5 * 1024 * 1024;
+const CUSTOM_FONT_EXTENSIONS = ['woff2', 'woff', 'ttf', 'otf'];
+
+function validateCustomFont(name, size) {
+    const ext = String(name || '').split('.').pop().toLowerCase();
+    if (CUSTOM_FONT_EXTENSIONS.indexOf(ext) === -1) return { ok: false, error: 'type' };
+    if (!size) return { ok: false, error: 'type' };
+    if (size > CUSTOM_FONT_MAX_BYTES) return { ok: false, error: 'size' };
+    return { ok: true, error: '' };
+}
+
+function customFontDisplayName(filename) {
+    const base = String(filename || 'Custom font').replace(/\.[^.]+$/, '');
+    const name = base.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return name || 'Custom font';
+}
+
+function geometry(state, holidayCount) {
+    const spec = SPECS[state.layout] || SPECS.month;
+    const months = monthSequence(state.year, state.startMonth, state.months);
+    const pad = Math.round(spec.w * 0.035);
+    const gap = Math.round(spec.w * 0.018);
+    const rows = Math.ceil(months.length / spec.cols);
+    const blockH = spec.titleH + spec.weekdayH + 6 * spec.cellH;
+    const monthsH = rows * blockH + (rows - 1) * gap;
+    let headerH = 0;
+    if (state.showHeader && state.layout !== 'month-side') {
+        headerH = state.layout === 'twelve-poster'
+            ? (state.headerImage ? 430 : 200)
+            : (state.headerImage ? 280 : 164);
+    }
+    const legendH = state.showHolidays && state.country !== 'none' ? 36 : 0;
+    const listCols = spec.w >= 1200 ? 3 : 2;
+    let listH = 0;
+    if (state.showHolidays && state.showList && state.country !== 'none') {
+        const years = new Set(months.map((m) => m[0])).size;
+        listH = 40 + Math.ceil(Math.max(1, holidayCount) / listCols) * 25 + years * 22;
+    }
+    const footerH = state.footerText ? 38 : 0;
+    const sections = (headerH ? 1 : 0) + (legendH ? 1 : 0) + (listH ? 1 : 0) + (footerH ? 1 : 0);
+    const h = pad * 2 + headerH + monthsH + legendH + listH + footerH + sections * gap;
+    return { w: spec.w, h, pad, gap, cols: spec.cols, cellH: spec.cellH,
+        titleH: spec.titleH, weekdayH: spec.weekdayH, headerH, legendH,
+        listH, listCols, footerH, months };
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
+        defaultElements, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
+        createDesignStore, fitView, zoomAt, geometry, SPECS,
+        parseFontValue, googleFontUrl, fontStack, validateCustomFont,
+        customFontDisplayName, CUSTOM_FONT_MAX_BYTES };
+}
+
+function ready(fn) {
+    if (document.readyState === 'interactive' || document.readyState === 'complete') {
+        queueMicrotask(fn);
+    } else {
+        document.addEventListener('DOMContentLoaded', fn, { once: true });
+    }
+}
+
+if (typeof document !== 'undefined') {
+    ready(init);
+}
+
+function init() {
+    document.querySelectorAll('[data-pkcal-root]').forEach(setupTool);
+}
+
+function setupTool(root) {
+    const configEl = root.querySelector('[data-pkcal-config]');
+    const canvas = root.querySelector('[data-pkcal-canvas]');
+    if (!configEl || !canvas) return;
+    const config = JSON.parse(configEl.textContent);
+    const supported = Object.keys(config.countries);
+    const defaults = JSON.parse(JSON.stringify(config.defaults));
+    let state = freshState();
+    let holidays = config.holidays || {};
+    let decrees = config.decrees || {};
+    const images = {};
+    const status = root.querySelector('[data-pkcal-status]');
+    const note = root.querySelector('[data-pkcal-country-note]');
+    const savedNote = root.querySelector('[data-pkcal-saved]');
+    let pdfPromise = null;
+    let selectedId = null;
+    let design = { w: 900, h: 900 };
+    let view = { scale: 1, x: 0, y: 0 };
+    let viewFitted = false;
+    let undoStack = [];
+    let redoStack = [];
+    let applyingHistory = false;
+    let restoring = false;
+    let customFonts = [];
+    const googleFontPromises = {};
+    let fontTargetId = null;
+
+    function freshState() {
+        const s = JSON.parse(JSON.stringify(defaults));
+        s.countryChoice = 'auto';
+        s.headerImage = false;
+        s.bgImage = false;
+        s.elements = [];
+        return clampToYears(s, config.years);
+    }
+
+    function elementById(id) {
+        return (state.elements || []).find((el) => el.id === id) || null;
+    }
+
+    /*
+     * Core elements follow layout geometry until the visitor moves
+     * one (dirty); added elements are always kept as placed.
+     */
+    function ensureElements(g) {
+        const defaultsForLayout = defaultElements(state, g);
+        const kept = [];
+        defaultsForLayout.forEach((def) => {
+            const existing = elementById(def.id);
+            if (existing && existing.dirty) {
+                existing.hidden = def.hidden || !!existing.hiddenByUser;
+                kept.push(existing);
+            } else {
+                kept.push(def);
+            }
+        });
+        (state.elements || []).forEach((el) => {
+            if (!defaultsForLayout.some((def) => def.id === el.id)) kept.push(el);
+        });
+        state.elements = kept;
+        const sync = { title: state.headerTitle, subtitle: state.subtitle, footer: state.footerText };
+        Object.keys(sync).forEach((id) => {
+            const el = elementById(id);
+            if (el) el.text = sync[id] || '';
+        });
+        const footer = elementById('footer');
+        if (footer && state.footerText) footer.hidden = false;
+    }
+
+    function monthNames() {
+        const base = config.names[state.language].months;
+        return base.map((name, i) => state.monthNames[i] || name);
+    }
+
+    function dayNames() {
+        const base = config.names[state.language].days;
+        return base.map((name, i) => state.dayNames[i] || name);
+    }
+
+    function visibleHolidays(months) {
+        if (!state.showHolidays || state.country === 'none') return [];
+        const prefixes = new Set(months.map(([y, m]) =>
+            y + '-' + String(m).padStart(2, '0') + '-'));
+        return Object.keys(holidays).sort()
+            .filter((iso) => prefixes.has(iso.slice(0, 8)))
+            .map((iso) => ({ date: iso, name: holidays[iso].name, type: holidays[iso].type }));
+    }
+
+    function draw(target, scale) {
+        const months = monthSequence(state.year, state.startMonth, state.months);
+        const items = visibleHolidays(months);
+        const g = geometry(state, items.length);
+        ensureElements(g);
+        const bottom = Math.max(g.h, ...state.elements
+            .filter((el) => !el.hidden && el.type !== 'background')
+            .map((el) => el.y + el.h + g.pad));
+        g.h = Math.round(bottom);
+        const bg = elementById('background');
+        if (bg && !bg.dirty) {
+            bg.w = g.w;
+            bg.h = g.h;
+        }
+        design = { w: g.w, h: g.h };
+        target.width = g.w * scale;
+        target.height = g.h * scale;
+        const ctx = target.getContext('2d');
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        paint(ctx, g, months, items);
+        return g;
+    }
+
+    function render() {
+        const scale = Math.max(2, window.devicePixelRatio || 1);
+        draw(canvas, scale);
+        const box = root.querySelector('[data-pkcal-canvas-box]');
+        if (box) {
+            box.style.width = design.w + 'px';
+            box.style.height = design.h + 'px';
+        }
+        if (!viewFitted) {
+            fitStage();
+            viewFitted = true;
+        }
+        applyView();
+        updateNote();
+        renderOverlay();
+        scheduleSave();
+    }
+
+    function applyView() {
+        const transform = root.querySelector('[data-pkcal-transform]');
+        if (transform) {
+            transform.style.transform = 'translate(' + view.x + 'px,' + view.y
+                + 'px) scale(' + view.scale + ')';
+        }
+        const label = root.querySelector('[data-pkcal-zoom-fit]');
+        if (label) label.textContent = Math.round(view.scale * 100) + '%';
+    }
+
+    function fitStage() {
+        const viewport = root.querySelector('[data-pkcal-viewport]');
+        if (!viewport) return;
+        view = fitView(viewport.clientWidth, viewport.clientHeight, design.w, design.h);
+        applyView();
+    }
+
+    function updateNote() {
+        if (!note) return;
+        note.textContent = state.country !== 'none' && config.countries[state.country]
+            ? config.labels.showing + ' ' + config.countries[state.country] : '';
+    }
+
+    function font(weight, size, value) {
+        return weight + ' ' + size + 'px '
+            + fontStack(value || state.font, config.fonts, customFonts);
+    }
+
+    function fontLabel(value) {
+        const parsed = parseFontValue(value);
+        if (parsed.kind === 'google') return parsed.family;
+        if (parsed.kind === 'custom') {
+            const entry = customFonts.find((item) => item.id === parsed.id);
+            return entry ? entry.name : config.labels.custom_fonts;
+        }
+        return (config.fontLabels && config.fontLabels[parsed.key]) || parsed.key;
+    }
+
+    /*
+     * Load a picked font before drawing with it. Google families get
+     * one stylesheet link each, cached; custom fonts register from
+     * their stored blob. Failure resolves false and the canvas keeps
+     * the system fallback stack, so the editor never breaks offline.
+     */
+    function ensureFont(value) {
+        const parsed = parseFontValue(value);
+        if (parsed.kind === 'system') return Promise.resolve(true);
+        if (parsed.kind === 'custom') {
+            const entry = customFonts.find((item) => item.id === parsed.id);
+            return entry ? registerCustomFont(entry) : Promise.resolve(false);
+        }
+        if (googleFontPromises[parsed.family]) return googleFontPromises[parsed.family];
+        const spec = (config.googleFonts || [])
+            .find((item) => item.family === parsed.family);
+        const weights = spec ? spec.weights : [400, 600, 700, 800];
+        googleFontPromises[parsed.family] = new Promise((resolve) => {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = googleFontUrl(parsed.family, weights);
+            const timer = setTimeout(() => finish(false), 5000);
+            let done = false;
+            function finish(ok) {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                if (!ok) setStatus(config.labels.font_load_failed);
+                resolve(ok);
+            }
+            link.onload = () => {
+                if (!document.fonts || !document.fonts.load) {
+                    finish(true);
+                    return;
+                }
+                Promise.all(weights.map((weight) =>
+                    document.fonts.load(weight + ' 32px "' + parsed.family + '"')))
+                    .then(() => finish(true)).catch(() => finish(false));
+            };
+            link.onerror = () => finish(false);
+            document.head.appendChild(link);
+        });
+        return googleFontPromises[parsed.family];
+    }
+
+    function registerCustomFont(entry) {
+        if (entry.loaded) return Promise.resolve(true);
+        if (typeof FontFace === 'undefined' || !document.fonts) {
+            return Promise.resolve(false);
+        }
+        return entry.blob.arrayBuffer().then((buffer) => {
+            const face = new FontFace('PkcalCustom-' + entry.id, buffer);
+            return face.load().then((loaded) => {
+                document.fonts.add(loaded);
+                entry.loaded = true;
+                return true;
+            });
+        }).catch(() => {
+            setStatus(config.labels.font_load_failed);
+            return false;
+        });
+    }
+
+    function ensureDesignFonts() {
+        const values = new Set([state.font]);
+        (state.elements || []).forEach((el) => {
+            if (el.font) values.add(el.font);
+        });
+        return Promise.all([...values].map(ensureFont));
+    }
+
+    function paint(ctx, g, months, items) {
+        const c = state.colors;
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(0, 0, g.w, g.h);
+        [...state.elements].filter((el) => !el.hidden)
+            .sort((a, b) => a.z - b.z)
+            .forEach((el) => drawElement(ctx, el, g, months, items));
+    }
+
+    function drawElement(ctx, el, g, months, items) {
+        const c = state.colors;
+        const img = images[el.id] && images[el.id].img;
+        if (el.type === 'background') {
+            ctx.fillStyle = c.bg;
+            ctx.fillRect(el.x, el.y, el.w, el.h);
+            if (img) drawImageFit(ctx, img, el);
+        } else if (el.type === 'headerImage') {
+            ctx.fillStyle = headerFill(ctx, el.x, el.y, el.w, el.h);
+            roundRect(ctx, el.x, el.y, el.w, el.h, 18);
+            ctx.fill();
+            if (img) {
+                ctx.save();
+                roundRect(ctx, el.x, el.y, el.w, el.h, 18);
+                ctx.clip();
+                drawImageFit(ctx, img, el);
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.fillRect(el.x, el.y, el.w, el.h);
+                ctx.restore();
+            }
+            if (state.layout !== 'month-side') {
+                ctx.fillStyle = c.accent;
+                ctx.fillRect(el.x + 36, el.y + 28, 72, 5);
+            }
+        } else if (el.type === 'calendar') {
+            drawCalendarBox(ctx, el, g, months);
+        } else if (el.type === 'list') {
+            drawList(ctx, g, el, months, items);
+        } else if (el.type === 'image') {
+            if (img) {
+                ctx.save();
+                roundRect(ctx, el.x, el.y, el.w, el.h, 12);
+                ctx.clip();
+                drawImageFit(ctx, img, el);
+                ctx.restore();
+            } else {
+                ctx.strokeStyle = c.accent;
+                ctx.setLineDash([8, 6]);
+                roundRect(ctx, el.x, el.y, el.w, el.h, 12);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        } else {
+            drawTextElement(ctx, el);
+        }
+    }
+
+    function drawImageFit(ctx, img, el) {
+        if (el.fit === 'contain') {
+            const scale = Math.min(el.w / img.naturalWidth, el.h / img.naturalHeight);
+            const dw = img.naturalWidth * scale;
+            const dh = img.naturalHeight * scale;
+            ctx.drawImage(img, el.x + (el.w - dw) / 2, el.y + (el.h - dh) / 2, dw, dh);
+        } else {
+            cover(ctx, img, el.x, el.y, el.w, el.h);
+        }
+    }
+
+    function drawCalendarBox(ctx, el, g, months) {
+        const rows = Math.ceil(months.length / g.cols);
+        const legendH = g.legendH ? g.gap + g.legendH : 0;
+        const blockH = (el.h - legendH - (rows - 1) * g.gap) / rows;
+        const colW = (el.w - (g.cols - 1) * g.gap) / g.cols;
+        const scaleY = blockH / (g.titleH + g.weekdayH + 6 * g.cellH);
+        const scaled = { ...g,
+            titleH: g.titleH * scaleY, weekdayH: g.weekdayH * scaleY,
+            cellH: g.cellH * scaleY };
+        months.forEach(([year, month], i) => {
+            const x = el.x + (i % g.cols) * (colW + g.gap);
+            const y = el.y + Math.floor(i / g.cols) * (blockH + g.gap);
+            drawMonth(ctx, x, y, colW, year, month, scaled);
+        });
+        if (g.legendH) drawLegend(ctx, el.x, el.y + el.h - g.legendH);
+    }
+
+    function drawTextElement(ctx, el) {
+        const text = el.text || (el.type === 'title' ? String(state.year) : '');
+        if (!text) return;
+        const size = el.fontSize || 24;
+        ctx.fillStyle = el.color || state.colors.text;
+        ctx.font = font(el.bold ? '800' : '400', size, el.font);
+        const lines = [];
+        String(text).split('\n').forEach((paragraph) => {
+            let line = '';
+            paragraph.split(/\s+/).forEach((word) => {
+                const test = line ? line + ' ' + word : word;
+                if (ctx.measureText(test).width > el.w && line) {
+                    lines.push(line);
+                    line = word;
+                } else {
+                    line = test;
+                }
+            });
+            if (line) lines.push(line);
+        });
+        const maxLines = Math.max(1, Math.floor(el.h / (size * 1.18)));
+        ctx.textAlign = el.align || 'left';
+        const x = el.align === 'center' ? el.x + el.w / 2
+            : el.align === 'right' ? el.x + el.w : el.x;
+        lines.slice(0, maxLines).forEach((line, i) => {
+            ctx.fillText(truncate(ctx, line, el.w), x, el.y + size + i * size * 1.18);
+        });
+        ctx.textAlign = 'left';
+    }
+
+    function cover(ctx, img, x, y, w, h) {
+        const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        ctx.restore();
+    }
+
+    function headerFill(ctx, x, y, w, h) {
+        const c = state.colors;
+        if (state.headerStyle !== 'gradient') return c.headerBg;
+        const gradient = ctx.createLinearGradient(x, y, x + w, y + h);
+        gradient.addColorStop(0, c.headerBg);
+        gradient.addColorStop(1, c.accent);
+        return gradient;
+    }
+
+    function dayColor(isoWeekday, holiday) {
+        const c = state.colors;
+        if (holiday) return holiday.type === 'joint_leave' ? c.joint : c.holiday;
+        if (isoWeekday === 5) return c.friday;
+        if (isoWeekday === 6) return c.saturday;
+        if (isoWeekday === 7) return c.sunday;
+        return c.day;
+    }
+
+    function drawMonth(ctx, x, y, w, year, month, g) {
+        const c = state.colors;
+        const names = monthNames();
+        ctx.fillStyle = c.text;
+        ctx.font = font('800', Math.max(17, g.titleH * 0.62));
+        ctx.fillText(truncate(ctx, names[month - 1] + ' ' + year, w), x, y + g.titleH * 0.72);
+
+        const order = state.weekStart === 'sunday' ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7];
+        const labels = dayNames();
+        const cellW = w / 7;
+        ctx.font = font('700', Math.max(11, g.weekdayH * 0.52));
+        ctx.textAlign = 'center';
+        order.forEach((isoWeekday, i) => {
+            ctx.fillStyle = dayColor(isoWeekday, null);
+            ctx.fillText(labels[isoWeekday - 1], x + cellW * i + cellW / 2,
+                y + g.titleH + g.weekdayH * 0.7);
+        });
+        ctx.textAlign = 'left';
+
+        const first = new Date(Date.UTC(year, month - 1, 1));
+        const lead = state.weekStart === 'sunday'
+            ? first.getUTCDay() : (first.getUTCDay() + 6) % 7;
+        const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        const numSize = Math.max(13, Math.min(30, g.cellH * 0.36));
+        for (let day = 1; day <= days; day++) {
+            const cell = lead + day - 1;
+            const cx = x + (cell % 7) * cellW;
+            const cy = y + g.titleH + g.weekdayH + Math.floor(cell / 7) * g.cellH;
+            const date = new Date(Date.UTC(year, month - 1, day));
+            const isoWeekday = (date.getUTCDay() + 6) % 7 + 1;
+            const iso = isoDate(year, month, day);
+            const holiday = state.showHolidays && state.country !== 'none'
+                ? holidays[iso] : null;
+            if (holiday) {
+                ctx.fillStyle = hexA(dayColor(isoWeekday, holiday), 0.12);
+                roundRect(ctx, cx + 2, cy + 2, cellW - 4, g.cellH - 4, 8);
+                ctx.fill();
+            }
+            const isToday = state.showToday && iso === config.today;
+            ctx.fillStyle = isToday ? c.accent : dayColor(isoWeekday, holiday);
+            ctx.font = font(holiday || isToday ? '800' : '600', numSize);
+            ctx.textAlign = 'center';
+            ctx.fillText(String(day), cx + cellW / 2, cy + numSize * 1.15);
+            ctx.textAlign = 'left';
+            if (holiday && g.cellH >= 54) {
+                ctx.font = font('500', Math.max(10, g.cellH * 0.16));
+                wrapText(ctx, holiday.name, cx + 5, cy + numSize + 18,
+                    cellW - 10, Math.max(12, g.cellH * 0.19), 2, true);
+            }
+        }
+    }
+
+    function drawLegend(ctx, x, y) {
+        const c = state.colors;
+        const entries = [
+            [c.holiday, config.labels.national],
+            [c.joint, config.labels.joint_leave],
+            [c.accent, config.labels.today]
+        ];
+        ctx.font = font('500', 16);
+        let lx = x;
+        entries.forEach(([color, label], i) => {
+            ctx.fillStyle = color;
+            if (i === entries.length - 1) {
+                ctx.fillRect(lx + 1, y + 8, 12, 12);
+            } else {
+                ctx.beginPath();
+                ctx.arc(lx + 7, y + 14, 7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.fillStyle = c.text;
+            ctx.fillText(label, lx + 20, y + 20);
+            lx += 34 + ctx.measureText(label).width + 26;
+        });
+    }
+
+    function drawList(ctx, g, el, months, items) {
+        const c = state.colors;
+        const names = monthNames();
+        ctx.fillStyle = c.text;
+        ctx.font = font('700', 19);
+        ctx.fillText(config.labels.showing.replace(/:$/, ''), el.x, el.y + 20);
+        const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
+        ctx.font = font('500', 16);
+        if (!items.length) {
+            ctx.fillText(config.labels.no_holidays, el.x, el.y + 48);
+        }
+        items.forEach((item, i) => {
+            const col = Math.floor(i / Math.ceil(items.length / g.listCols || 1));
+            const row = i % Math.ceil(items.length / g.listCols || 1);
+            const x = el.x + col * (colW + g.gap);
+            const ly = el.y + 48 + row * 25;
+            const label = Number(item.date.slice(8)) + ' '
+                + names[Number(item.date.slice(5, 7)) - 1] + ' - ' + item.name;
+            ctx.fillStyle = item.type === 'joint_leave' ? c.joint : c.holiday;
+            ctx.fillText(truncate(ctx, label, colW), x, ly);
+        });
+        ctx.font = font('400', 14);
+        ctx.fillStyle = c.text;
+        let sy = el.y + el.h - 6;
+        [...new Set(months.map((m) => m[0]))].forEach((year) => {
+            const decree = decrees[String(year)];
+            const text = decree && decree.decree
+                ? decree.decree
+                : config.labels.not_decreed.replace('%d', year);
+            ctx.fillText(truncate(ctx, text, el.w), el.x, sy);
+            sy += 20;
+        });
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    function hexA(hex, alpha) {
+        const n = parseInt(hex.slice(1), 16);
+        return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + alpha + ')';
+    }
+
+    function truncate(ctx, text, maxWidth) {
+        if (ctx.measureText(text).width <= maxWidth) return text;
+        let out = text;
+        while (out.length > 1 && ctx.measureText(out + '...').width > maxWidth) {
+            out = out.slice(0, -1);
+        }
+        return out + '...';
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines, center) {
+        if (!text) return;
+        const words = String(text).split(/\s+/);
+        const lines = [];
+        let line = '';
+        words.forEach((word) => {
+            const test = line ? line + ' ' + word : word;
+            if (ctx.measureText(test).width > maxWidth && line) {
+                lines.push(line);
+                line = word;
+            } else {
+                line = test;
+            }
+        });
+        if (line) lines.push(line);
+        lines.slice(0, maxLines).forEach((textLine, i) => {
+            const shown = i === maxLines - 1 && lines.length > maxLines
+                ? truncate(ctx, textLine, maxWidth) : textLine;
+            if (center) {
+                ctx.textAlign = 'center';
+                ctx.fillText(shown, x + maxWidth / 2, y + i * lineHeight);
+                ctx.textAlign = 'left';
+            } else {
+                ctx.fillText(shown, x, y + i * lineHeight);
+            }
+        });
+    }
+
+    function fetchHolidays(country) {
+        const years = [...new Set(monthSequence(state.year, state.startMonth, state.months)
+            .map((m) => m[0]))];
+        holidays = {};
+        decrees = {};
+        return Promise.all(years.map((year) => {
+            const url = config.ajaxUrl + '?action=pdkt-calendar-ajax&country='
+                + encodeURIComponent(country) + '&year=' + year;
+            return fetch(url).then((r) => r.json()).then((data) => {
+                (data.holidays || []).forEach((h) => {
+                    holidays[h.date] = { name: h.name, type: h.type };
+                });
+                decrees[String(year)] = { decree: data.decree || '', source: data.source || '' };
+            }).catch(() => {});
+        }));
+    }
+
+    function setCountry(country) {
+        state.country = country;
+        if (country === 'none') {
+            holidays = {};
+            decrees = {};
+            render();
+            return;
+        }
+        fetchHolidays(country).then(render);
+    }
+
+    function detectCountry() {
+        if (state.countryChoice !== 'auto') return Promise.resolve();
+        return fetch('/cdn-cgi/trace').then((r) => r.text()).then((text) => {
+            const picked = pickCountry(parseTrace(text), supported, defaults.country);
+            if (picked !== state.country) setCountry(picked);
+        }).catch(() => {});
+    }
+
+    function bindPanel() {
+        root.querySelectorAll('[data-pkcal-setting]').forEach((input) => {
+            input.addEventListener('input', () => {
+                const key = input.getAttribute('data-pkcal-setting');
+                if (input.type === 'checkbox') {
+                    state[key] = input.checked;
+                    if (input.checked && (key === 'showHeader' || key === 'showList')) {
+                        ['headerImage', 'title', 'subtitle', 'list'].forEach((id) => {
+                            const el = elementById(id);
+                            if (el) el.hiddenByUser = false;
+                        });
+                    }
+                } else if (input.type === 'number') {
+                    state[key] = Number(input.value) || defaults[key];
+                } else if (key === 'startMonth' || key === 'year') {
+                    state[key] = Number(input.value);
+                } else if (key === 'country') {
+                    state.countryChoice = input.value;
+                    if (input.value === 'auto') {
+                        setCountry(defaults.country);
+                        detectCountry();
+                        return;
+                    }
+                    setCountry(input.value);
+                    return;
+                } else if (key.indexOf('dayName') === 0) {
+                    state.dayNames[Number(key.slice(7))] = input.value.trim();
+                } else {
+                    state[key] = input.value;
+                }
+                if (key === 'layout') {
+                    state.months = config.monthCounts[state.layout] || 1;
+                }
+                if (key === 'layout' || key === 'year' || key === 'startMonth' || key === 'months') {
+                    clampToYears(state, config.years);
+                    ['year', 'startMonth', 'months'].forEach((field) => {
+                        const fieldInput = root.querySelector('[data-pkcal-setting="' + field + '"]');
+                        if (fieldInput) fieldInput.value = state[field];
+                    });
+                }
+                if (key === 'year' || key === 'startMonth' || key === 'months') {
+                    if (state.country !== 'none') {
+                        fetchHolidays(state.country).then(render);
+                        return;
+                    }
+                }
+                render();
+            });
+        });
+        root.querySelectorAll('[data-pkcal-color]').forEach((input) => {
+            input.addEventListener('input', () => {
+                state.colors[input.getAttribute('data-pkcal-color')] = input.value;
+                render();
+            });
+        });
+        root.querySelectorAll('[data-pkcal-file]').forEach((input) => {
+            input.addEventListener('change', () => {
+                const key = input.getAttribute('data-pkcal-file');
+                const file = input.files && input.files[0];
+                if (file) setElementImage(key === 'bgImage' ? 'background' : key, file);
+            });
+        });
+        root.querySelectorAll('[data-pkcal-clear-file]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const key = button.getAttribute('data-pkcal-clear-file');
+                removeElementImage(key === 'bgImage' ? 'background' : key);
+                const input = root.querySelector('[data-pkcal-file="' + key + '"]');
+                if (input) input.value = '';
+            });
+        });
+        const reset = root.querySelector('[data-pkcal-reset]');
+        if (reset) reset.addEventListener('click', openResetConfirm);
+        const fontOpen = root.querySelector('[data-pkcal-font-open]');
+        if (fontOpen) fontOpen.addEventListener('click', () => openFontPicker(null));
+    }
+
+    function syncPanel() {
+        root.querySelectorAll('[data-pkcal-setting]').forEach((input) => {
+            const key = input.getAttribute('data-pkcal-setting');
+            if (input.type === 'checkbox') input.checked = !!state[key];
+            else if (key === 'country') input.value = state.countryChoice;
+            else if (key.indexOf('dayName') === 0) input.value = state.dayNames[Number(key.slice(7))];
+            else if (state[key] !== undefined) input.value = state[key];
+        });
+        root.querySelectorAll('[data-pkcal-color]').forEach((input) => {
+            input.value = state.colors[input.getAttribute('data-pkcal-color')];
+        });
+        root.querySelectorAll('[data-pkcal-file]').forEach((input) => {
+            input.value = '';
+        });
+        const current = root.querySelector('[data-pkcal-font-current]');
+        if (current) {
+            current.textContent = fontLabel(state.font);
+            current.style.fontFamily = fontStack(state.font, config.fonts, customFonts);
+        }
+    }
+
+    /*
+     * Template gallery popup: centered, blurred backdrop, Escape and
+     * backdrop close, focus returns to the button that opened it.
+     * Thumbnails are real mini renders from the same canvas renderer
+     * with the preset applied to a copy of the current state.
+     */
+    function bindTemplates() {
+        const popup = root.querySelector('[data-pkcal-templates]');
+        const opener = root.querySelector('[data-pkcal-templates-open]');
+        if (!popup || !opener) return;
+        let lastFocus = null;
+
+        function drawThumbs() {
+            (config.templates || []).forEach((preset) => {
+                const thumb = popup.querySelector('[data-pkcal-thumb="' + preset.id + '"]');
+                if (!thumb) return;
+                const savedState = state;
+                const savedImages = { ...images };
+                const preview = JSON.parse(JSON.stringify(state));
+                preview.startMonth = 1;
+                preview.elements = [];
+                applyTemplate(preview, preset, config.monthCounts, config.years);
+                preview.headerImage = false;
+                preview.bgImage = false;
+                state = preview;
+                Object.keys(images).forEach((key) => delete images[key]);
+                const months = monthSequence(state.year, state.startMonth, state.months);
+                const g = geometry(state, visibleHolidays(months).length);
+                draw(thumb, 480 / g.w);
+                state = savedState;
+                Object.assign(images, savedImages);
+            });
+        }
+
+        function open() {
+            lastFocus = document.activeElement;
+            popup.hidden = false;
+            Promise.all((config.templates || [])
+                .map((preset) => ensureFont(preset.settings.font)))
+                .then(drawThumbs);
+            drawThumbs();
+            const first = popup.querySelector('[data-pkcal-template]');
+            if (first) first.focus();
+        }
+
+        function close() {
+            popup.hidden = true;
+            if (lastFocus && lastFocus.focus) lastFocus.focus();
+        }
+
+        opener.addEventListener('click', open);
+        popup.querySelectorAll('[data-pkcal-templates-close]').forEach((el) => {
+            el.addEventListener('click', close);
+        });
+        popup.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                close();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const focusable = [...popup.querySelectorAll('button')];
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+        popup.querySelectorAll('[data-pkcal-template]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const preset = (config.templates || [])
+                    .find((item) => item.id === button.getAttribute('data-pkcal-template'));
+                if (!preset) return;
+                applyTemplate(state, preset, config.monthCounts, config.years);
+                syncPanel();
+                close();
+                ensureFont(state.font).then(() => {
+                    if (state.country !== 'none') fetchHolidays(state.country).then(render);
+                    else render();
+                });
+            });
+        });
+    }
+
+    /*
+     * Editor layer: HTML overlay elements over the canvas for
+     * selection, drag, and resize; contextual toolbar; upload popup
+     * with in-browser compression; design autosaved to IndexedDB in
+     * the visitor browser only.
+     */
+    const overlay = root.querySelector('[data-pkcal-overlay]');
+    const toolbar = root.querySelector('[data-pkcal-toolbar]');
+    const store = typeof indexedDB !== 'undefined' ? createDesignStore(indexedDB) : null;
+    let dragging = false;
+    let saveTimer = null;
+    let restored = false;
+    let pendingUpload = null;
+    let popupReturnFocus = null;
+
+    function overlayScale() {
+        return 1;
+    }
+
+    function renderOverlay() {
+        if (!overlay || dragging) return;
+        const scale = overlayScale();
+        overlay.innerHTML = '';
+        [...state.elements].filter((el) => !el.hidden)
+            .sort((a, b) => a.z - b.z)
+            .forEach((el) => {
+                const div = document.createElement('div');
+                div.className = 'pkcal-element' + (el.id === selectedId ? ' is-selected' : '');
+                div.dataset.elementId = el.id;
+                div.tabIndex = -1;
+                positionOverlay(div, el, scale);
+                if (el.id === selectedId && el.type !== 'background') {
+                    ['nw', 'ne', 'sw', 'se'].forEach((handle) => {
+                        const grip = document.createElement('span');
+                        grip.className = 'pkcal-handle pkcal-handle--' + handle;
+                        grip.dataset.handle = handle;
+                        div.appendChild(grip);
+                    });
+                }
+                div.addEventListener('pointerdown', (event) => startDrag(event, el, div));
+                div.addEventListener('dblclick', () => {
+                    if (isTextElement(el)) openTextEdit(el);
+                });
+                overlay.appendChild(div);
+            });
+        renderToolbar();
+    }
+
+    function positionOverlay(div, el, scale) {
+        div.style.left = el.x * scale + 'px';
+        div.style.top = el.y * scale + 'px';
+        div.style.width = el.w * scale + 'px';
+        div.style.height = el.h * scale + 'px';
+    }
+
+    function isTextElement(el) {
+        return ['title', 'subtitle', 'footer', 'text'].indexOf(el.type) !== -1;
+    }
+
+    function selectElement(id) {
+        selectedId = id;
+        renderOverlay();
+    }
+
+    function startDrag(event, el, div) {
+        event.preventDefault();
+        selectElement(el.id);
+        const handle = event.target.dataset ? event.target.dataset.handle : null;
+        if (el.type === 'background' && !handle) {
+            startPan(event);
+            return;
+        }
+        dragging = true;
+        const scale = view.scale;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const origin = { ...el };
+        div.setPointerCapture(event.pointerId);
+        function onMove(moveEvent) {
+            const dx = (moveEvent.clientX - startX) / scale;
+            const dy = (moveEvent.clientY - startY) / scale;
+            Object.assign(el, origin);
+            if (handle) resizeElement(el, handle, dx, dy, moveEvent.shiftKey);
+            else moveElement(el, dx, dy, design);
+            draw(canvas, Math.max(2, window.devicePixelRatio || 1));
+            const current = overlay.querySelector('[data-element-id="' + el.id + '"]');
+            if (current) positionOverlay(current, el, overlayScale());
+        }
+        function onUp() {
+            dragging = false;
+            div.removeEventListener('pointermove', onMove);
+            div.removeEventListener('pointerup', onUp);
+            render();
+        }
+        div.addEventListener('pointermove', onMove);
+        div.addEventListener('pointerup', onUp);
+    }
+
+    function elementLabel(el) {
+        return (config.labels.elements && config.labels.elements[el.type]) || el.type;
+    }
+
+    function renderToolbar() {
+        if (!toolbar) return;
+        const el = elementById(selectedId);
+        if (!el || el.hidden) {
+            toolbar.hidden = true;
+            toolbar.innerHTML = '';
+            return;
+        }
+        const L = config.labels;
+        let controls = '<span class="pkcal-toolbar__name">'
+            + L.selected + ' ' + elementLabel(el) + '</span>';
+        if (isTextElement(el)) {
+            controls += '<button type="button" class="pkcal-btn" data-tb="edit">'
+                + L.edit_text + '</button>'
+                + '<button type="button" class="pkcal-btn" data-tb="font" style="font-family:'
+                + fontStack(el.font || state.font, config.fonts, customFonts) + '">'
+                + fontLabel(el.font || state.font) + '</button>'
+                + '<label>' + L.font_size + ' <input type="number" data-tb="fontSize"'
+                + ' value="' + (el.fontSize || 24) + '" min="10" max="160"></label>'
+                + '<label>' + L.color + ' <input type="color" data-tb="color"'
+                + ' value="' + (el.color || '#202b3c') + '"></label>'
+                + '<label><input type="checkbox" data-tb="bold"'
+                + (el.bold ? ' checked' : '') + '> ' + L.bold + '</label>'
+                + '<label>' + L.align + ' <select data-tb="align">'
+                + ['left', 'center', 'right'].map((align) =>
+                    '<option value="' + align + '"'
+                    + (el.align === align ? ' selected' : '') + '>' + L[align] + '</option>').join('')
+                + '</select></label>';
+        }
+        if (el.type === 'background' || el.type === 'headerImage' || el.type === 'image') {
+            if (el.type !== 'image') {
+                const colorKey = el.type === 'background' ? 'bg' : 'headerBg';
+                controls += '<label>' + L.color + ' <input type="color" data-tb="bgColor"'
+                    + ' data-color-key="' + colorKey + '" value="' + state.colors[colorKey] + '"></label>';
+            }
+            controls += '<button type="button" class="pkcal-btn" data-tb="upload">'
+                + L.upload_replace + '</button>'
+                + '<label>' + L.fit + ' <select data-tb="fit">'
+                + '<option value="cover"' + (el.fit !== 'contain' ? ' selected' : '') + '>'
+                + L.cover + '</option>'
+                + '<option value="contain"' + (el.fit === 'contain' ? ' selected' : '') + '>'
+                + L.contain + '</option></select></label>';
+            if (images[el.id]) {
+                controls += '<button type="button" class="pkcal-btn" data-tb="removeImage">'
+                    + L.remove_image + '</button>';
+            }
+        }
+        if (el.type === 'calendar') {
+            controls += '<label>' + L.layout_model + ' <select data-tb="layout">'
+                + Object.keys(config.monthCounts).map((layout) =>
+                    '<option value="' + layout + '"'
+                    + (state.layout === layout ? ' selected' : '') + '>' + layout + '</option>').join('')
+                + '</select></label><span>' + L.calendar_hint + '</span>';
+        }
+        const added = ['text', 'image'].indexOf(el.type) !== -1;
+        if (added) {
+            controls += '<button type="button" class="pkcal-btn" data-tb="delete">'
+                + L.delete + '</button>';
+        } else if (el.type !== 'background' && el.type !== 'calendar') {
+            controls += '<button type="button" class="pkcal-btn" data-tb="hide">'
+                + L.hide + '</button>';
+        }
+        toolbar.innerHTML = controls;
+        toolbar.hidden = false;
+        bindToolbar(el);
+    }
+
+    function bindToolbar(el) {
+        toolbar.querySelectorAll('[data-tb]').forEach((control) => {
+            const action = control.getAttribute('data-tb');
+            control.addEventListener('input', () => {
+                if (action === 'fontSize') el.fontSize = Number(control.value) || el.fontSize;
+                else if (action === 'color') el.color = control.value;
+                else if (action === 'bold') el.bold = control.checked;
+                else if (action === 'align') el.align = control.value;
+                else if (action === 'fit') el.fit = control.value;
+                else if (action === 'bgColor') {
+                    state.colors[control.getAttribute('data-color-key')] = control.value;
+                    syncPanel();
+                } else if (action === 'layout') {
+                    state.layout = control.value;
+                    state.months = config.monthCounts[state.layout] || 1;
+                    clampToYears(state, config.years);
+                    syncPanel();
+                    if (state.country !== 'none') {
+                        fetchHolidays(state.country).then(render);
+                        return;
+                    }
+                }
+                el.dirty = true;
+                render();
+            });
+            control.addEventListener('click', () => {
+                if (action === 'edit') openTextEdit(el);
+                else if (action === 'font') openFontPicker(el.id);
+                else if (action === 'upload') openUpload(el.id);
+                else if (action === 'removeImage') removeElementImage(el.id);
+                else if (action === 'delete') {
+                    state.elements = state.elements.filter((item) => item.id !== el.id);
+                    delete images[el.id];
+                    selectedId = null;
+                    render();
+                } else if (action === 'hide') {
+                    el.hidden = true;
+                    el.hiddenByUser = true;
+                    el.dirty = true;
+                    selectedId = null;
+                    render();
+                }
+            });
+        });
+    }
+
+    function openPopup(selector) {
+        const popup = root.querySelector(selector);
+        if (!popup) return null;
+        popupReturnFocus = document.activeElement;
+        popup.hidden = false;
+        const focusable = popup.querySelector('textarea, button, input');
+        if (focusable) focusable.focus();
+        return popup;
+    }
+
+    function closePopup(popup) {
+        if (!popup) return;
+        popup.hidden = true;
+        if (popupReturnFocus && popupReturnFocus.focus) popupReturnFocus.focus();
+    }
+
+    function openTextEdit(el) {
+        const popup = openPopup('[data-pkcal-text-edit]');
+        const input = popup.querySelector('[data-pkcal-text-input]');
+        input.value = el.text || '';
+        input.oninput = () => {
+            el.text = input.value;
+            el.dirty = true;
+            if (el.type === 'title') state.headerTitle = input.value;
+            if (el.type === 'subtitle') state.subtitle = input.value;
+            if (el.type === 'footer') state.footerText = input.value;
+            syncPanel();
+            draw(canvas, Math.max(2, window.devicePixelRatio || 1));
+            scheduleSave();
+        };
+        popup.querySelector('[data-pkcal-text-done]').onclick = () => {
+            closePopup(popup);
+            render();
+        };
+    }
+
+    function openUpload(elementId) {
+        pendingUpload = { elementId, blob: null, img: null };
+        const popup = openPopup('[data-pkcal-upload]');
+        popup.querySelector('[data-pkcal-upload-preview]').hidden = true;
+        popup.querySelector('[data-pkcal-upload-use]').disabled = true;
+        popup.querySelector('[data-pkcal-upload-input]').value = '';
+    }
+
+    function loadImageFromBlob(blob) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = URL.createObjectURL(blob);
+        });
+    }
+
+    /*
+     * Compress in the browser: downscale to 1920px max dimension,
+     * re-encode WebP/JPEG at 0.85, keep PNG when transparency exists.
+     */
+    function compressImageFile(file) {
+        return loadImageFromBlob(file).then((img) => {
+            const plan = compressPlan(img.naturalWidth, img.naturalHeight, 1920);
+            const off = document.createElement('canvas');
+            off.width = plan.width;
+            off.height = plan.height;
+            const ctx = off.getContext('2d');
+            ctx.drawImage(img, 0, 0, plan.width, plan.height);
+            let hasAlpha = false;
+            if (file.type === 'image/png') {
+                const data = ctx.getImageData(0, 0, plan.width, plan.height).data;
+                for (let i = 3; i < data.length; i += 64) {
+                    if (data[i] < 255) {
+                        hasAlpha = true;
+                        break;
+                    }
+                }
+            }
+            const type = hasAlpha ? 'image/png' : 'image/webp';
+            return new Promise((resolve) => {
+                off.toBlob((blob) => {
+                    const finish = (finalBlob) => loadImageFromBlob(finalBlob).then((finalImg) =>
+                        resolve({ blob: finalBlob, img: finalImg,
+                            originalSize: file.size, width: plan.width, height: plan.height }));
+                    if (blob && (hasAlpha || blob.type === 'image/webp')) finish(blob);
+                    else off.toBlob(finish, 'image/jpeg', 0.85);
+                }, type, 0.85);
+            });
+        });
+    }
+
+    function setElementImage(elementId, file) {
+        setStatus(config.labels.preparing);
+        compressImageFile(file).then((result) => {
+            images[elementId] = { img: result.img, blob: result.blob };
+            if (elementId === 'headerImage') state.headerImage = true;
+            if (elementId === 'background') state.bgImage = true;
+            setStatus('');
+            render();
+        }).catch(() => setStatus(config.labels.export_failed));
+    }
+
+    function removeElementImage(elementId) {
+        delete images[elementId];
+        if (elementId === 'headerImage') state.headerImage = false;
+        if (elementId === 'background') state.bgImage = false;
+        render();
+    }
+
+
+    /*
+     * Font picker popup: system presets, curated Google Fonts (each
+     * previewed in its own face, loaded lazily as items scroll into
+     * view), and visitor-uploaded custom fonts stored in IndexedDB.
+     */
+    function currentFontValue() {
+        const el = fontTargetId ? elementById(fontTargetId) : null;
+        return el ? (el.font || state.font) : state.font;
+    }
+
+    function applyFontChoice(value) {
+        const el = fontTargetId ? elementById(fontTargetId) : null;
+        if (el) {
+            el.font = value;
+            el.dirty = true;
+        } else {
+            state.font = value;
+        }
+        syncPanel();
+        ensureFont(value).then(render);
+        render();
+    }
+
+    function fontItem(value, name, meta, deletable) {
+        const item = document.createElement('div');
+        item.className = 'pkcal-font-item'
+            + (value === currentFontValue() ? ' is-selected' : '');
+        const pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'pkcal-font-item__pick';
+        pick.style.fontFamily = fontStack(value, config.fonts, customFonts);
+        pick.innerHTML = '<span class="pkcal-font-item__name"></span>'
+            + '<span class="pkcal-font-item__meta"></span>';
+        pick.querySelector('.pkcal-font-item__name').textContent = name;
+        pick.querySelector('.pkcal-font-item__meta').textContent = meta || '';
+        pick.addEventListener('click', () => {
+            applyFontChoice(value);
+            closePopup(root.querySelector('[data-pkcal-fonts]'));
+        });
+        item.appendChild(pick);
+        if (deletable) {
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'pkcal-icon-btn pkcal-font-item__delete';
+            del.setAttribute('aria-label', config.labels.delete_font);
+            del.textContent = '\u00d7';
+            del.addEventListener('click', () => deleteCustomFont(value));
+            item.appendChild(del);
+        }
+        item.dataset.fontValue = value;
+        return item;
+    }
+
+    function renderFontPicker() {
+        const list = root.querySelector('[data-pkcal-font-list]');
+        if (!list) return;
+        const L = config.labels;
+        list.innerHTML = '';
+        const group = (title) => {
+            const head = document.createElement('h3');
+            head.className = 'pkcal-font-group';
+            head.textContent = title;
+            list.appendChild(head);
+        };
+        group(L.system_fonts);
+        Object.keys(config.fonts).forEach((key) => {
+            list.appendChild(fontItem(key,
+                (config.fontLabels && config.fontLabels[key]) || key, '', false));
+        });
+        group(L.google_fonts);
+        const googleItems = [];
+        (config.googleFonts || []).forEach((spec) => {
+            const item = fontItem('g:' + spec.family, spec.family,
+                (L.font_categories && L.font_categories[spec.category]) || spec.category,
+                false);
+            list.appendChild(item);
+            googleItems.push(item);
+        });
+        group(L.custom_fonts);
+        if (!customFonts.length) {
+            const empty = document.createElement('p');
+            empty.className = 'pkcal-popup__hint';
+            empty.textContent = L.custom_font_hint;
+            list.appendChild(empty);
+        }
+        customFonts.forEach((entry) => {
+            list.appendChild(fontItem('c:' + entry.id, entry.name,
+                formatBytes(entry.blob ? entry.blob.size : 0), true));
+        });
+        if (typeof IntersectionObserver !== 'undefined') {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        ensureFont(entry.target.dataset.fontValue);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { root: list });
+            googleItems.forEach((item) => observer.observe(item));
+        }
+    }
+
+    function openFontPicker(targetId) {
+        fontTargetId = targetId;
+        const error = root.querySelector('[data-pkcal-font-error]');
+        if (error) error.textContent = '';
+        renderFontPicker();
+        openPopup('[data-pkcal-fonts]');
+    }
+
+    function deleteCustomFont(value) {
+        const id = parseFontValue(value).id;
+        customFonts = customFonts.filter((entry) => entry.id !== id);
+        if (state.font === value) state.font = 'sans';
+        (state.elements || []).forEach((el) => {
+            if (el.font === value) el.font = '';
+        });
+        syncPanel();
+        renderFontPicker();
+        render();
+    }
+
+    function handleCustomFontFile(file) {
+        const error = root.querySelector('[data-pkcal-font-error]');
+        const check = validateCustomFont(file && file.name, file && file.size);
+        if (!check.ok) {
+            if (error) {
+                error.textContent = check.error === 'size'
+                    ? config.labels.font_too_large : config.labels.font_invalid;
+            }
+            return;
+        }
+        const entry = {
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+            name: customFontDisplayName(file.name),
+            blob: file,
+            loaded: false
+        };
+        registerCustomFont(entry).then((ok) => {
+            if (!ok) {
+                if (error) error.textContent = config.labels.font_invalid;
+                return;
+            }
+            customFonts.push(entry);
+            if (error) error.textContent = '';
+            applyFontChoice('c:' + entry.id);
+            closePopup(root.querySelector('[data-pkcal-fonts]'));
+        });
+    }
+
+    function bindFontPicker() {
+        const popup = root.querySelector('[data-pkcal-fonts]');
+        if (!popup) return;
+        const input = popup.querySelector('[data-pkcal-font-input]');
+        const dropzone = popup.querySelector('[data-pkcal-font-dropzone]');
+        popup.querySelector('[data-pkcal-font-upload]')
+            .addEventListener('click', () => input.click());
+        input.addEventListener('change', () => {
+            if (input.files[0]) handleCustomFontFile(input.files[0]);
+            input.value = '';
+        });
+        ['dragover', 'dragenter'].forEach((name) => dropzone.addEventListener(name, (event) => {
+            event.preventDefault();
+            dropzone.classList.add('is-over');
+        }));
+        ['dragleave', 'drop'].forEach((name) => dropzone.addEventListener(name, (event) => {
+            event.preventDefault();
+            dropzone.classList.remove('is-over');
+        }));
+        dropzone.addEventListener('drop', (event) => {
+            if (event.dataTransfer.files[0]) handleCustomFontFile(event.dataTransfer.files[0]);
+        });
+    }
+
+    function openResetConfirm() {
+        openPopup('[data-pkcal-confirm]');
+    }
+
+    function resetDesign() {
+        const done = () => {
+            state = freshState();
+            customFonts = [];
+            Object.keys(images).forEach((key) => delete images[key]);
+            selectedId = null;
+            syncPanel();
+            setCountry(defaults.country);
+            detectCountry();
+            render();
+        };
+        if (store) store.remove('current').then(done).catch(done);
+        else done();
+    }
+
+    function scheduleSave() {
+        if (!restored || restoring) return;
+        if (!store) {
+            if (savedNote) savedNote.textContent = config.labels.storage_unavailable;
+            return;
+        }
+        pushUndo();
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveDesign, 800);
+    }
+
+    function saveDesign() {
+        if (savedNote) savedNote.textContent = config.labels.saving;
+        const blobs = {};
+        Object.keys(images).forEach((id) => {
+            if (images[id] && images[id].blob) blobs[id] = images[id].blob;
+        });
+        store.put('current', {
+            version: 1,
+            state: JSON.parse(JSON.stringify(state)),
+            images: blobs,
+            fonts: customFonts.map((entry) => ({
+                id: entry.id, name: entry.name, blob: entry.blob
+            }))
+        }).then(() => {
+            if (savedNote) savedNote.textContent = config.labels.saved;
+        }).catch(() => {
+            if (savedNote) savedNote.textContent = config.labels.storage_unavailable;
+        });
+    }
+
+    function restoreDesign() {
+        if (!store) {
+            restored = true;
+            if (savedNote) savedNote.textContent = config.labels.storage_unavailable;
+            return Promise.resolve();
+        }
+        restoring = true;
+        return store.get('current').then((saved) => {
+            if (!saved || !saved.state || !Array.isArray(saved.state.elements)) return null;
+            state = { ...freshState(), ...saved.state };
+            clampToYears(state, config.years);
+            customFonts = (saved.fonts || []).map((entry) => ({
+                id: entry.id, name: entry.name, blob: entry.blob, loaded: false
+            }));
+            const loads = Object.keys(saved.images || {}).map((id) =>
+                loadImageFromBlob(saved.images[id]).then((img) => {
+                    images[id] = { img, blob: saved.images[id] };
+                }).catch(() => {}));
+            return Promise.all(loads.concat(customFonts.map(registerCustomFont)))
+                .then(() => ensureDesignFonts());
+        }).then(() => {
+            restoring = false;
+            restored = true;
+            syncPanel();
+            if (state.country && state.country !== 'none') {
+                return fetchHolidays(state.country).then(render);
+            }
+            render();
+            return null;
+        }).catch(() => {
+            restoring = false;
+            restored = true;
+            render();
+        });
+    }
+
+    function bindEditor() {
+        const addText = root.querySelector('[data-pkcal-add-text]');
+        if (addText) addText.addEventListener('click', () => {
+            const id = 'text-' + Date.now();
+            const el = { id, type: 'text', x: design.w / 2 - 160, y: design.h / 2 - 30,
+                w: 320, h: 60, z: 20 + state.elements.length, hidden: false, dirty: true,
+                text: config.labels.elements.text, fontSize: 36, color: state.colors.text,
+                bold: true, align: 'center', fit: 'cover' };
+            state.elements.push(el);
+            selectElement(id);
+            render();
+            openTextEdit(el);
+        });
+        const addImage = root.querySelector('[data-pkcal-add-image]');
+        if (addImage) addImage.addEventListener('click', () => {
+            const id = 'image-' + Date.now();
+            state.elements.push({ id, type: 'image', x: design.w / 2 - 180,
+                y: design.h / 2 - 135, w: 360, h: 270, z: 20 + state.elements.length,
+                hidden: false, dirty: true, fit: 'cover', align: 'left', bold: false });
+            selectElement(id);
+            render();
+            openUpload(id);
+        });
+        root.querySelectorAll('[data-pkcal-popup-close]').forEach((el) => {
+            el.addEventListener('click', () => closePopup(el.closest('.pkcal-popup')));
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                root.querySelectorAll('.pkcal-popup:not([hidden])')
+                    .forEach((popup) => closePopup(popup));
+                return;
+            }
+            const el = elementById(selectedId);
+            if (!el || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+            const step = event.shiftKey ? 10 : 1;
+            if (event.key.indexOf('Arrow') === 0) {
+                event.preventDefault();
+                moveElement(el,
+                    event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0,
+                    event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0,
+                    design);
+                render();
+            } else if (event.key === 'Delete' || event.key === 'Backspace') {
+                if (['text', 'image'].indexOf(el.type) !== -1) {
+                    state.elements = state.elements.filter((item) => item.id !== el.id);
+                    delete images[el.id];
+                } else if (el.type !== 'background' && el.type !== 'calendar') {
+                    el.hidden = true;
+                    el.hiddenByUser = true;
+                    el.dirty = true;
+                }
+                selectedId = null;
+                render();
+            }
+        });
+        const uploadPopup = root.querySelector('[data-pkcal-upload]');
+        if (uploadPopup) {
+            const input = uploadPopup.querySelector('[data-pkcal-upload-input]');
+            const dropzone = uploadPopup.querySelector('[data-pkcal-dropzone]');
+            const use = uploadPopup.querySelector('[data-pkcal-upload-use]');
+            function handleFile(file) {
+                if (!file || !pendingUpload) return;
+                setStatus(config.labels.preparing);
+                compressImageFile(file).then((result) => {
+                    pendingUpload.blob = result.blob;
+                    pendingUpload.img = result.img;
+                    const preview = uploadPopup.querySelector('[data-pkcal-upload-preview]');
+                    preview.hidden = false;
+                    preview.querySelector('[data-pkcal-upload-img]').src =
+                        URL.createObjectURL(result.blob);
+                    preview.querySelector('[data-pkcal-upload-sizes]').textContent =
+                        formatBytes(result.originalSize) + ' -> '
+                        + formatBytes(result.blob.size) + ' ('
+                        + result.width + 'x' + result.height + ')';
+                    use.disabled = false;
+                    setStatus('');
+                }).catch(() => setStatus(config.labels.export_failed));
+            }
+            uploadPopup.querySelector('[data-pkcal-upload-pick]')
+                .addEventListener('click', () => input.click());
+            input.addEventListener('change', () => handleFile(input.files[0]));
+            ['dragover', 'dragenter'].forEach((name) => dropzone.addEventListener(name, (event) => {
+                event.preventDefault();
+                dropzone.classList.add('is-over');
+            }));
+            ['dragleave', 'drop'].forEach((name) => dropzone.addEventListener(name, (event) => {
+                event.preventDefault();
+                dropzone.classList.remove('is-over');
+            }));
+            dropzone.addEventListener('drop', (event) => {
+                handleFile(event.dataTransfer.files[0]);
+            });
+            use.addEventListener('click', () => {
+                if (!pendingUpload || !pendingUpload.blob) return;
+                images[pendingUpload.elementId] = {
+                    img: pendingUpload.img, blob: pendingUpload.blob
+                };
+                if (pendingUpload.elementId === 'headerImage') state.headerImage = true;
+                if (pendingUpload.elementId === 'background') state.bgImage = true;
+                closePopup(uploadPopup);
+                render();
+            });
+        }
+        const confirmReset = root.querySelector('[data-pkcal-confirm-reset]');
+        if (confirmReset) confirmReset.addEventListener('click', () => {
+            closePopup(root.querySelector('[data-pkcal-confirm]'));
+            resetDesign();
+        });
+    }
+
+    function startPan(event) {
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const origin = { ...view };
+        function onMove(moveEvent) {
+            view = { ...origin,
+                x: origin.x + moveEvent.clientX - startX,
+                y: origin.y + moveEvent.clientY - startY };
+            applyView();
+        }
+        function onUp() {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+    }
+
+    function snapshot() {
+        return { state: JSON.parse(JSON.stringify(state)), images: { ...images },
+            fonts: customFonts };
+    }
+
+    function applySnapshot(snap) {
+        applyingHistory = true;
+        state = JSON.parse(JSON.stringify(snap.state));
+        Object.keys(images).forEach((key) => delete images[key]);
+        Object.assign(images, snap.images || {});
+        customFonts = snap.fonts || customFonts;
+        selectedId = null;
+        syncPanel();
+        if (state.country !== 'none') fetchHolidays(state.country).then(render);
+        else render();
+        applyingHistory = false;
+    }
+
+    let lastUndoJson = '';
+    function pushUndo() {
+        if (applyingHistory || !restored) return;
+        const json = JSON.stringify(state);
+        if (json === lastUndoJson) return;
+        if (lastUndoJson) {
+            undoStack.push(JSON.parse(lastUndoJson).snapshot);
+            if (undoStack.length > 50) undoStack.shift();
+            redoStack = [];
+        }
+        lastUndoJson = JSON.stringify({ snapshot: snapshot() });
+    }
+
+    function undo() {
+        if (!undoStack.length) return;
+        redoStack.push(snapshot());
+        const snap = undoStack.pop();
+        lastUndoJson = JSON.stringify({ snapshot: snap });
+        applySnapshot(snap);
+    }
+
+    function redo() {
+        if (!redoStack.length) return;
+        undoStack.push(snapshot());
+        const snap = redoStack.pop();
+        lastUndoJson = JSON.stringify({ snapshot: snap });
+        applySnapshot(snap);
+    }
+
+    function saveSnapshot() {
+        if (!store) return Promise.resolve();
+        const off = document.createElement('canvas');
+        draw(off, 240 / design.w);
+        const blobs = {};
+        Object.keys(images).forEach((id) => {
+            if (images[id] && images[id].blob) blobs[id] = images[id].blob;
+        });
+        const entry = {
+            id: Date.now(),
+            ts: Date.now(),
+            thumb: off.toDataURL('image/jpeg', 0.7),
+            state: JSON.parse(JSON.stringify(state)),
+            images: blobs,
+            fonts: customFonts.map((entry) => ({
+                id: entry.id, name: entry.name, blob: entry.blob
+            }))
+        };
+        return store.get('history').then((list) => {
+            const history = Array.isArray(list) ? list : [];
+            history.unshift(entry);
+            return store.put('history', history.slice(0, 20));
+        });
+    }
+
+    function renderHistory() {
+        const list = root.querySelector('[data-pkcal-history-list]');
+        if (!list) return;
+        if (!store) {
+            list.innerHTML = '<p>' + config.labels.storage_unavailable + '</p>';
+            return;
+        }
+        store.get('history').then((entries) => {
+            const history = Array.isArray(entries) ? entries : [];
+            if (!history.length) {
+                list.innerHTML = '<p>' + config.labels.no_history + '</p>';
+                return;
+            }
+            list.innerHTML = '';
+            history.forEach((entry) => {
+                const row = document.createElement('div');
+                row.className = 'pkcal-history__item';
+                const img = document.createElement('img');
+                img.src = entry.thumb || '';
+                img.alt = '';
+                const meta = document.createElement('span');
+                meta.textContent = new Date(entry.ts).toLocaleString();
+                const restore = document.createElement('button');
+                restore.type = 'button';
+                restore.className = 'pkcal-btn';
+                restore.textContent = config.labels.restore;
+                restore.addEventListener('click', () => {
+                    const loads = Object.keys(entry.images || {}).map((id) =>
+                        loadImageFromBlob(entry.images[id]).then((loaded) => ({
+                            id, img: loaded, blob: entry.images[id]
+                        })).catch(() => null));
+                    customFonts = (entry.fonts || []).map((font) => ({
+                        id: font.id, name: font.name, blob: font.blob, loaded: false
+                    }));
+                    Promise.all(loads.concat(customFonts.map(registerCustomFont)))
+                        .then(() => ensureDesignFonts())
+                        .then(() => {
+                        const snapImages = {};
+                        loadedImages.filter(Boolean).forEach((item) => {
+                            snapImages[item.id] = { img: item.img, blob: item.blob };
+                        });
+                        closePopup(root.querySelector('[data-pkcal-history]'));
+                        applySnapshot({ state: entry.state, images: snapImages,
+                            fonts: customFonts });
+                        });
+                });
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'pkcal-btn';
+                del.textContent = config.labels.delete;
+                del.addEventListener('click', () => {
+                    store.put('history', history.filter((item) => item.id !== entry.id))
+                        .then(renderHistory);
+                });
+                row.append(img, meta, restore, del);
+                list.appendChild(row);
+            });
+        }).catch(() => {
+            list.innerHTML = '<p>' + config.labels.storage_unavailable + '</p>';
+        });
+    }
+
+    function hidePreloader() {
+        const preloader = root.querySelector('[data-pkcal-preloader]');
+        if (!preloader || preloader.classList.contains('is-done')) return;
+        preloader.classList.add('is-done');
+        setTimeout(() => { preloader.hidden = true; }, 350);
+    }
+
+    function bindStage() {
+        const app = root.querySelector('[data-pkcal-app]');
+        const viewport = root.querySelector('[data-pkcal-viewport]');
+        const gear = root.querySelector('[data-pkcal-gear]');
+        const panel = root.querySelector('[data-pkcal-panel]');
+        if (gear && panel) {
+            gear.addEventListener('click', () => {
+                panel.hidden = !panel.hidden;
+                gear.classList.toggle('is-active', !panel.hidden);
+            });
+            const close = panel.querySelector('[data-pkcal-gear-close]');
+            if (close) close.addEventListener('click', () => {
+                panel.hidden = true;
+                gear.classList.remove('is-active');
+            });
+        }
+        const collapse = root.querySelector('[data-pkcal-topbar-collapse]');
+        const expand = root.querySelector('[data-pkcal-topbar-expand]');
+        function setTopbarCollapsed(collapsed) {
+            if (app) app.classList.toggle('is-topbar-collapsed', collapsed);
+            if (expand) expand.hidden = !collapsed;
+            try {
+                localStorage.setItem('pkcal-topbar', collapsed ? 'collapsed' : 'open');
+            } catch (error) { /* storage may be unavailable */ }
+        }
+        if (collapse) collapse.addEventListener('click', () => setTopbarCollapsed(true));
+        if (expand) expand.addEventListener('click', () => setTopbarCollapsed(false));
+        try {
+            if (localStorage.getItem('pkcal-topbar') === 'collapsed') setTopbarCollapsed(true);
+        } catch (error) { /* storage may be unavailable */ }
+
+        const uploadOpen = root.querySelector('[data-pkcal-upload-open]');
+        if (uploadOpen) uploadOpen.addEventListener('click', () => {
+            const el = elementById(selectedId);
+            const target = el && ['background', 'headerImage', 'image'].indexOf(el.type) !== -1
+                ? el.id : 'background';
+            openUpload(target);
+        });
+        const undoBtn = root.querySelector('[data-pkcal-undo]');
+        const redoBtn = root.querySelector('[data-pkcal-redo]');
+        if (undoBtn) undoBtn.addEventListener('click', undo);
+        if (redoBtn) redoBtn.addEventListener('click', redo);
+        document.addEventListener('keydown', (event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+                event.preventDefault();
+                if (event.shiftKey) redo();
+                else undo();
+            }
+            if (event.key === 'Escape' && app && app.classList.contains('is-preview')) {
+                setPreview(false);
+            }
+        });
+
+        function zoomBy(factor) {
+            if (!viewport) return;
+            view = zoomAt(view, viewport.clientWidth / 2, viewport.clientHeight / 2, factor);
+            applyView();
+        }
+        const zoomIn = root.querySelector('[data-pkcal-zoom-in]');
+        const zoomOut = root.querySelector('[data-pkcal-zoom-out]');
+        const zoomFit = root.querySelector('[data-pkcal-zoom-fit]');
+        if (zoomIn) zoomIn.addEventListener('click', () => zoomBy(1.2));
+        if (zoomOut) zoomOut.addEventListener('click', () => zoomBy(1 / 1.2));
+        if (zoomFit) zoomFit.addEventListener('click', fitStage);
+
+        function setPreview(on) {
+            if (!app) return;
+            app.classList.toggle('is-preview', on);
+            const exit = root.querySelector('[data-pkcal-preview-exit]');
+            if (exit) exit.hidden = !on;
+            selectedId = null;
+            renderOverlay();
+            requestAnimationFrame(fitStage);
+        }
+        const preview = root.querySelector('[data-pkcal-preview]');
+        const previewExit = root.querySelector('[data-pkcal-preview-exit]');
+        if (preview) preview.addEventListener('click', () => setPreview(true));
+        if (previewExit) previewExit.addEventListener('click', () => setPreview(false));
+
+        const historyOpen = root.querySelector('[data-pkcal-history-open]');
+        if (historyOpen) historyOpen.addEventListener('click', () => {
+            openPopup('[data-pkcal-history]');
+            renderHistory();
+        });
+        const historySave = root.querySelector('[data-pkcal-history-save]');
+        if (historySave) historySave.addEventListener('click', () => {
+            saveSnapshot().then(renderHistory);
+        });
+
+        if (viewport) {
+            viewport.addEventListener('pointerdown', (event) => {
+                if (event.target === viewport
+                    || event.target.hasAttribute('data-pkcal-transform')) {
+                    startPan(event);
+                }
+            });
+            viewport.addEventListener('wheel', (event) => {
+                event.preventDefault();
+                const rect = viewport.getBoundingClientRect();
+                if (event.ctrlKey || event.metaKey) {
+                    view = zoomAt(view, event.clientX - rect.left,
+                        event.clientY - rect.top, event.deltaY < 0 ? 1.1 : 1 / 1.1);
+                } else {
+                    view = { ...view, x: view.x - event.deltaX, y: view.y - event.deltaY };
+                }
+                applyView();
+            }, { passive: false });
+            const pointers = new Map();
+            let pinchDistance = 0;
+            viewport.addEventListener('pointerdown', (event) => {
+                pointers.set(event.pointerId, event);
+                if (pointers.size === 2) {
+                    const [a, b] = [...pointers.values()];
+                    pinchDistance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+                }
+            });
+            viewport.addEventListener('pointermove', (event) => {
+                if (!pointers.has(event.pointerId)) return;
+                pointers.set(event.pointerId, event);
+                if (pointers.size === 2 && pinchDistance > 0) {
+                    const [a, b] = [...pointers.values()];
+                    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+                    const rect = viewport.getBoundingClientRect();
+                    view = zoomAt(view,
+                        (a.clientX + b.clientX) / 2 - rect.left,
+                        (a.clientY + b.clientY) / 2 - rect.top,
+                        distance / pinchDistance);
+                    pinchDistance = distance;
+                    applyView();
+                }
+            });
+            ['pointerup', 'pointercancel'].forEach((name) =>
+                viewport.addEventListener(name, (event) => pointers.delete(event.pointerId)));
+        }
+        window.addEventListener('resize', () => {
+            if (!viewFitted) return;
+            applyView();
+            renderOverlay();
+        });
+    }
+
+    function setStatus(text) {
+        if (status) status.textContent = text || '';
+    }
+
+    function exportCanvas() {
+        const off = document.createElement('canvas');
+        draw(off, 2);
+        return off;
+    }
+
+    function fileName(ext) {
+        return 'calendar-' + state.year + '-'
+            + String(state.startMonth).padStart(2, '0') + '.' + ext;
+    }
+
+    function bindExport() {
+        const png = root.querySelector('[data-pkcal-export-png]');
+        if (png) png.addEventListener('click', () => {
+            setStatus(config.labels.preparing);
+            ensureDesignFonts().then(() => {
+            try {
+                exportCanvas().toBlob((blob) => {
+                    if (!blob) {
+                        setStatus(config.labels.export_failed);
+                        return;
+                    }
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = fileName('png');
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                    setStatus('');
+                }, 'image/png');
+            } catch (error) {
+                setStatus(config.labels.export_failed);
+            }
+            });
+        });
+        const pdf = root.querySelector('[data-pkcal-export-pdf]');
+        if (pdf) pdf.addEventListener('click', () => {
+            setStatus(config.labels.preparing);
+            Promise.all([loadPdf(), ensureDesignFonts()]).then(() => {
+                const off = exportCanvas();
+                const landscape = off.width > off.height;
+                const doc = new window.jspdf.jsPDF({
+                    orientation: landscape ? 'landscape' : 'portrait',
+                    unit: 'mm', format: 'a4'
+                });
+                const pageW = doc.internal.pageSize.getWidth();
+                const pageH = doc.internal.pageSize.getHeight();
+                const scale = Math.min(pageW / off.width, pageH / off.height);
+                const w = off.width * scale;
+                const h = off.height * scale;
+                doc.addImage(off.toDataURL('image/png'), 'PNG',
+                    (pageW - w) / 2, (pageH - h) / 2, w, h);
+                doc.save(fileName('pdf'));
+                setStatus('');
+            }).catch(() => setStatus(config.labels.export_failed));
+        });
+        const print = root.querySelector('[data-pkcal-print]');
+        if (print) print.addEventListener('click', () => {
+            ensureDesignFonts().then(() => {
+            let area = document.querySelector('.pkcal-print-area');
+            if (!area) {
+                area = document.createElement('div');
+                area.className = 'pkcal-print-area';
+                document.body.appendChild(area);
+            }
+            area.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = exportCanvas().toDataURL('image/png');
+            img.alt = '';
+            area.appendChild(img);
+            window.print();
+            });
+        });
+    }
+
+    function loadPdf() {
+        if (window.jspdf) return Promise.resolve();
+        if (!pdfPromise) {
+            pdfPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = config.pdfUrl;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+        return pdfPromise;
+    }
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(render, 150);
+    });
+
+    bindPanel();
+    bindTemplates();
+    bindFontPicker();
+    bindEditor();
+    bindStage();
+    bindExport();
+    render();
+    const fontsReady = document.fonts && document.fonts.ready
+        ? document.fonts.ready : Promise.resolve();
+    Promise.race([
+        restoreDesign().then(detectCountry).then(() => fontsReady),
+        new Promise((resolve) => setTimeout(resolve, 4000))
+    ]).then(hidePreloader);
+}

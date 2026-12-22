@@ -1,0 +1,800 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Padangkita\CalendarPage;
+
+use DateTimeImmutable;
+
+/*
+ * Server shell for the client-side calendar tool: builder panel markup,
+ * canvas element, JSON payload with built-in defaults and the initial
+ * country's holidays, plus real HTML heading and holiday list around
+ * the canvas for search engines and no-JS visitors. All customization
+ * after that happens in the browser (assets/js/calendar-canvas.js);
+ * nothing is stored server-side.
+ */
+final class Renderer
+{
+    /** @var array<string, int> */
+    public const MONTH_COUNTS = [
+        'month' => 1,
+        'month-side' => 1,
+        'two-months' => 2,
+        'three-months' => 3,
+        'six-months' => 6,
+        'twelve-grid' => 12,
+        'twelve-poster' => 12,
+        'descending' => 2,
+    ];
+
+    /** @var array<string, string> */
+    public const FONTS = [
+        'sans' => '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        'serif' => 'Georgia, "Times New Roman", Times, serif',
+        'rounded' => 'ui-rounded, "SF Pro Rounded", "Trebuchet MS", "Segoe UI", sans-serif',
+        'mono' => 'ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace',
+        'display' => '"Arial Narrow", "Liberation Sans Narrow", "Helvetica Neue", Arial, sans-serif',
+    ];
+
+    /*
+     * Curated Google Fonts the visitor can pick in the font picker.
+     * Loaded from Google only when picked (or previewed in the
+     * picker); weights are the ones requested from the CSS2 API.
+     *
+     * @var array<int, array{family:string, category:string, weights:int[]}>
+     */
+    public const GOOGLE_FONTS = [
+        ['family' => 'Inter', 'category' => 'sans', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Poppins', 'category' => 'sans', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Montserrat', 'category' => 'sans', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Roboto', 'category' => 'sans', 'weights' => [400, 500, 700]],
+        ['family' => 'Open Sans', 'category' => 'sans', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Lato', 'category' => 'sans', 'weights' => [400, 700]],
+        ['family' => 'Plus Jakarta Sans', 'category' => 'sans', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Nunito', 'category' => 'sans', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Raleway', 'category' => 'sans', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Work Sans', 'category' => 'sans', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Playfair Display', 'category' => 'serif', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Merriweather', 'category' => 'serif', 'weights' => [400, 700]],
+        ['family' => 'Lora', 'category' => 'serif', 'weights' => [400, 600, 700]],
+        ['family' => 'PT Serif', 'category' => 'serif', 'weights' => [400, 700]],
+        ['family' => 'Oswald', 'category' => 'display', 'weights' => [400, 500, 600, 700]],
+        ['family' => 'Bebas Neue', 'category' => 'display', 'weights' => [400]],
+        ['family' => 'Archivo Black', 'category' => 'display', 'weights' => [400]],
+        ['family' => 'Anton', 'category' => 'display', 'weights' => [400]],
+        ['family' => 'Dancing Script', 'category' => 'handwriting', 'weights' => [400, 600, 700]],
+        ['family' => 'Pacifico', 'category' => 'handwriting', 'weights' => [400]],
+        ['family' => 'Caveat', 'category' => 'handwriting', 'weights' => [400, 600, 700]],
+        ['family' => 'Satisfy', 'category' => 'handwriting', 'weights' => [400]],
+        ['family' => 'JetBrains Mono', 'category' => 'mono', 'weights' => [400, 600, 700, 800]],
+        ['family' => 'Space Mono', 'category' => 'mono', 'weights' => [400, 700]],
+    ];
+
+    /**
+     * Built-in defaults the tool starts from. The visitor changes them
+     * in the panel; a page reload returns to these.
+     *
+     * @return array<string, mixed>
+     */
+    public static function defaults(string $pageTitle = ''): array
+    {
+        $today = Frontend::today();
+        $country = self::initialCountry();
+        return [
+            'layout' => 'month',
+            'months' => 1,
+            'year' => Admin::clampYear((int) $today->format('Y')),
+            'startMonth' => (int) $today->format('n'),
+            'countryMode' => 'auto',
+            'country' => $country,
+            'language' => Admin::initialLanguage(),
+            'font' => 'sans',
+            'size' => 'standard',
+            'weekStart' => 'monday',
+            'headerTitle' => $pageTitle,
+            'subtitle' => __('Public holidays and joint leave, straight from the official decree.', 'padangkita-calendar-page'),
+            'footerText' => '',
+            'showHolidays' => true,
+            'showList' => true,
+            'showHeader' => true,
+            'showToday' => true,
+            'headerStyle' => 'flat',
+            'colors' => [
+                'headerBg' => '#052962',
+                'bg' => '#ffffff',
+                'text' => '#202b3c',
+                'accent' => '#c62828',
+                'day' => '#202b3c',
+                'friday' => '#202b3c',
+                'saturday' => '#202b3c',
+                'sunday' => '#c62828',
+                'holiday' => '#c62828',
+                'joint' => '#b7791f',
+            ],
+            'dayNames' => ['', '', '', '', '', '', ''],
+            'monthNames' => array_fill(0, 12, ''),
+        ];
+    }
+
+    /*
+     * First guess before the browser reads /cdn-cgi/trace: Cloudflare
+     * sets CF-IPCountry on proxied requests. Unknown, XX, and T1 have
+     * no pack, so they fall back to Indonesia.
+     */
+    public static function initialCountry(): string
+    {
+        $header = isset($_SERVER['HTTP_CF_IPCOUNTRY'])
+            ? strtolower(trim((string) $_SERVER['HTTP_CF_IPCOUNTRY'])) : '';
+        if (Admin::isSupportedCountry($header)) {
+            return $header;
+        }
+        $supported = Admin::supported()['countries'];
+        return in_array('id', $supported, true) ? 'id' : $supported[0];
+    }
+
+    /** @return array<string, string> */
+    public static function layouts(): array
+    {
+        return [
+            'month' => __('Single month', 'padangkita-calendar-page'),
+            'month-side' => __('Single month, side panel', 'padangkita-calendar-page'),
+            'two-months' => __('Two months', 'padangkita-calendar-page'),
+            'three-months' => __('Three months (quarter)', 'padangkita-calendar-page'),
+            'six-months' => __('Six months (half year)', 'padangkita-calendar-page'),
+            'twelve-grid' => __('Twelve months, one page', 'padangkita-calendar-page'),
+            'twelve-poster' => __('Twelve months poster', 'padangkita-calendar-page'),
+            'descending' => __('Descending (stacked)', 'padangkita-calendar-page'),
+        ];
+    }
+
+    /*
+     * Template presets for the front-page gallery: design combos in
+     * the spirit of printed wall and desk calendars. Colors and
+     * gradients only, never external images. Applying one merges its
+     * settings into the visitor state; year, country, language, and
+     * header text stay theirs to keep customizing.
+     *
+     * @return array<int, array{id:string, name:string, settings:array<string, mixed>}>
+     */
+    public static function templates(): array
+    {
+        $t = 'padangkita-calendar-page';
+        $preset = static function (string $id, string $name, string $layout, string $font,
+            string $size, string $headerBg, string $accent, string $bg, string $text,
+            string $sunday, bool $showHeader = true, bool $showList = true): array {
+            return [
+                'id' => $id,
+                'name' => $name,
+                'settings' => [
+                    'layout' => $layout,
+                    'font' => $font,
+                    'size' => $size,
+                    'headerStyle' => 'gradient',
+                    'showHeader' => $showHeader,
+                    'showList' => $showList,
+                    'colors' => [
+                        'headerBg' => $headerBg, 'bg' => $bg, 'text' => $text,
+                        'accent' => $accent, 'day' => $text, 'friday' => $text,
+                        'saturday' => $text, 'sunday' => $sunday,
+                        'holiday' => $sunday, 'joint' => '#b7791f',
+                    ],
+                ],
+            ];
+        };
+        return [
+            $preset('corporate-navy', __('Corporate Navy', $t), 'two-months', 'g:Inter',
+                'standard', '#052962', '#f4b942', '#ffffff', '#202b3c', '#c62828'),
+            $preset('eco-green', __('Eco Green Wall', $t), 'six-months', 'g:Poppins',
+                'large', '#14532d', '#84cc16', '#f7fee7', '#1a2e05', '#15803d'),
+            $preset('mosque-green', __('Mosque Green Poster', $t), 'twelve-poster', 'g:Playfair Display',
+                'standard', '#065f46', '#d4af37', '#f0fdf4', '#052e22', '#047857'),
+            $preset('desk-orange', __('Desk Orange', $t), 'descending', 'g:Oswald',
+                'standard', '#ea580c', '#f97316', '#fff7ed', '#431407', '#dc2626'),
+            $preset('blue-side', __('Blue Side Panel', $t), 'month-side', 'g:Montserrat',
+                'large', '#1d4ed8', '#38bdf8', '#eff6ff', '#172554', '#dc2626'),
+            $preset('minimal-white', __('Minimal White', $t), 'month', 'sans',
+                'standard', '#111827', '#111827', '#ffffff', '#111827', '#dc2626', false),
+            $preset('gold-elegant', __('Gold Elegant', $t), 'month', 'g:Playfair Display',
+                'standard', '#292524', '#d4af37', '#fffbeb', '#44403c', '#b91c1c'),
+            $preset('red-twelve', __('Red Accent Year', $t), 'twelve-grid', 'g:Bebas Neue',
+                'large', '#991b1b', '#ef4444', '#ffffff', '#450a0a', '#dc2626'),
+            $preset('quarter-teal', __('Quarter Teal', $t), 'three-months', 'g:Nunito',
+                'large', '#0f766e', '#2dd4bf', '#f0fdfa', '#042f2e', '#e11d48'),
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function labels(): array
+    {
+        return [
+            'national' => __('National holiday', 'padangkita-calendar-page'),
+            'joint_leave' => __('Joint leave', 'padangkita-calendar-page'),
+            'source' => __('Source', 'padangkita-calendar-page'),
+            'no_holidays' => __('No public holidays in this period.', 'padangkita-calendar-page'),
+            'not_decreed' => __('Holiday decree for %d has not been issued yet.', 'padangkita-calendar-page'),
+            'showing' => __('Showing holidays:', 'padangkita-calendar-page'),
+            'preparing' => __('Preparing export...', 'padangkita-calendar-page'),
+            'export_failed' => __('Export failed. Please try again.', 'padangkita-calendar-page'),
+            'today' => __('Today', 'padangkita-calendar-page'),
+            'edit_text' => __('Edit text', 'padangkita-calendar-page'),
+            'font_size' => __('Size', 'padangkita-calendar-page'),
+            'font' => __('Font', 'padangkita-calendar-page'),
+            'system_fonts' => __('System fonts', 'padangkita-calendar-page'),
+            'google_fonts' => __('Google Fonts', 'padangkita-calendar-page'),
+            'custom_fonts' => __('Your fonts', 'padangkita-calendar-page'),
+            'upload_custom_font' => __('Upload custom font', 'padangkita-calendar-page'),
+            'custom_font_hint' => __('WOFF2, WOFF, TTF, or OTF up to 5 MB. Stored only in your browser, never uploaded to the server.', 'padangkita-calendar-page'),
+            'custom_font_drop' => __('Drag and drop a font file here, or', 'padangkita-calendar-page'),
+            'font_invalid' => __('That file is not a supported font (WOFF2, WOFF, TTF, OTF).', 'padangkita-calendar-page'),
+            'font_too_large' => __('Font file is too large (max 5 MB).', 'padangkita-calendar-page'),
+            'font_load_failed' => __('Font could not be loaded, using a fallback font.', 'padangkita-calendar-page'),
+            'delete_font' => __('Delete font', 'padangkita-calendar-page'),
+            'font_categories' => [
+                'sans' => __('Sans', 'padangkita-calendar-page'),
+                'serif' => __('Serif', 'padangkita-calendar-page'),
+                'display' => __('Display', 'padangkita-calendar-page'),
+                'handwriting' => __('Handwriting', 'padangkita-calendar-page'),
+                'mono' => __('Mono', 'padangkita-calendar-page'),
+                'rounded' => __('Rounded', 'padangkita-calendar-page'),
+            ],
+            'color' => __('Color', 'padangkita-calendar-page'),
+            'bold' => __('Bold', 'padangkita-calendar-page'),
+            'align' => __('Align', 'padangkita-calendar-page'),
+            'left' => __('Left', 'padangkita-calendar-page'),
+            'center' => __('Center', 'padangkita-calendar-page'),
+            'right' => __('Right', 'padangkita-calendar-page'),
+            'upload_replace' => __('Upload / replace image', 'padangkita-calendar-page'),
+            'remove_image' => __('Remove image', 'padangkita-calendar-page'),
+            'fit' => __('Fit', 'padangkita-calendar-page'),
+            'cover' => __('Cover', 'padangkita-calendar-page'),
+            'contain' => __('Contain', 'padangkita-calendar-page'),
+            'delete' => __('Delete', 'padangkita-calendar-page'),
+            'hide' => __('Hide', 'padangkita-calendar-page'),
+            'layout_model' => __('Layout model', 'padangkita-calendar-page'),
+            'calendar_hint' => __('Day colors and holidays are in the side panel.', 'padangkita-calendar-page'),
+            'saved' => __('Saved in your browser', 'padangkita-calendar-page'),
+            'saving' => __('Saving...', 'padangkita-calendar-page'),
+            'storage_unavailable' => __('Browser storage unavailable, design kept for this visit only.', 'padangkita-calendar-page'),
+            'selected' => __('Selected:', 'padangkita-calendar-page'),
+            'restore' => __('Restore', 'padangkita-calendar-page'),
+            'no_history' => __('No snapshots yet.', 'padangkita-calendar-page'),
+            'elements' => [
+                'background' => __('Background', 'padangkita-calendar-page'),
+                'headerImage' => __('Header image', 'padangkita-calendar-page'),
+                'title' => __('Title', 'padangkita-calendar-page'),
+                'subtitle' => __('Subtitle', 'padangkita-calendar-page'),
+                'calendar' => __('Calendar', 'padangkita-calendar-page'),
+                'list' => __('Holiday list', 'padangkita-calendar-page'),
+                'footer' => __('Footer text', 'padangkita-calendar-page'),
+                'image' => __('Image', 'padangkita-calendar-page'),
+                'text' => __('Text', 'padangkita-calendar-page'),
+            ],
+        ];
+    }
+
+    public static function render(string $pageTitle = ''): string
+    {
+        $defaults = self::defaults($pageTitle);
+        $today = Frontend::today();
+        $holidays = Holidays::all($defaults['country']);
+        $payload = self::payload($defaults, $holidays);
+        $title = $pageTitle !== '' ? $pageTitle
+            : __('Calendar Builder', 'padangkita-calendar-page');
+
+        $html = '<div class="pkcal-tool" data-pkcal-root>';
+        $html .= '<div class="pkcal-tool__head"><h1 class="pkcal-tool__title">'
+            . esc_html($title) . '</h1>'
+            . '<p class="pkcal-tool__subtitle">' . esc_html($defaults['subtitle']) . '</p></div>';
+        $html .= '<section class="pkcal-app" data-pkcal-app aria-label="'
+            . esc_attr__('Calendar preview and export', 'padangkita-calendar-page') . '">';
+        $html .= self::topbarHtml($title);
+        $html .= '<p class="pkcal-stage__status" data-pkcal-status aria-live="polite"></p>';
+        $aria = sprintf(
+            /* translators: %s: calendar title. */
+            __('Calendar preview: %s', 'padangkita-calendar-page'),
+            $title
+        );
+        $html .= '<div class="pkcal-viewport" data-pkcal-viewport>'
+            . '<div class="pkcal-transform" data-pkcal-transform>'
+            . '<div class="pkcal-canvas-box" data-pkcal-canvas-box>'
+            . '<canvas class="pkcal-canvas"'
+            . ' data-pkcal-canvas role="img" aria-label="' . esc_attr($aria) . '"'
+            . ' width="900" height="900"></canvas>'
+            . '<div class="pkcal-overlay" data-pkcal-overlay></div>'
+            . '</div></div>'
+            . '<div class="pkcal-toolbar" data-pkcal-toolbar hidden></div>'
+            . self::panelHtml($defaults)
+            . '<button type="button" class="pkcal-topbar-expand" data-pkcal-topbar-expand hidden'
+            . ' aria-label="' . esc_attr__('Show toolbar', 'padangkita-calendar-page') . '">'
+            . '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"'
+            . ' stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
+            . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
+            . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'
+            . '<div class="pkcal-preloader" data-pkcal-preloader role="status">'
+            . '<span class="pkcal-preloader__spinner" aria-hidden="true"></span>'
+            . '<span>' . esc_html__('Preparing your calendar...', 'padangkita-calendar-page')
+            . '</span></div>'
+            . '</div>';
+        $html .= '</section>';
+        $html .= '<script type="application/json" data-pkcal-config>'
+            . wp_json_encode($payload) . '</script>';
+        $html .= '<noscript><style>.pkcal-app{display:none}'
+            . '.pkcal-fallback{display:block}</style></noscript>';
+        $html .= '<div class="pkcal-fallback">'
+            . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays)
+            . '</div>';
+        $html .= self::holidayListHtml($defaults, $holidays);
+        $html .= self::templatesPopupHtml();
+        $html .= self::editorPopupsHtml();
+        $html .= '</div>';
+        return $html;
+    }
+
+    /**
+     * @param array<string, mixed> $defaults
+     * @param array<string, array{name:string, type:string}> $holidays
+     * @return array<string, mixed>
+     */
+    public static function payload(array $defaults, array $holidays): array
+    {
+        $years = Admin::allowedYears();
+        $decrees = [];
+        foreach (Holidays::years($defaults['country']) as $year => $pack) {
+            if (!in_array($year, $years, true)) {
+                continue;
+            }
+            $decrees[(string) $year] = [
+                'decree' => (string) $pack['decree'],
+                'source' => (string) $pack['source'],
+            ];
+        }
+        $holidays = array_filter(
+            $holidays,
+            static fn (string $iso): bool => in_array((int) substr($iso, 0, 4), $years, true),
+            ARRAY_FILTER_USE_KEY
+        );
+        return [
+            'defaults' => $defaults,
+            'years' => $years,
+            'templates' => self::templates(),
+            'today' => Frontend::today()->format('Y-m-d'),
+            'countries' => Admin::supportedCountries(),
+            'languages' => array_intersect_key(Admin::LANGUAGES, array_flip(Admin::supported()['languages'])),
+            'siteLocale' => get_locale(),
+            'monthCounts' => self::MONTH_COUNTS,
+            'fonts' => self::FONTS,
+            'fontLabels' => [
+                'sans' => __('Sans', 'padangkita-calendar-page'),
+                'serif' => __('Serif', 'padangkita-calendar-page'),
+                'rounded' => __('Rounded', 'padangkita-calendar-page'),
+                'mono' => __('Mono', 'padangkita-calendar-page'),
+                'display' => __('Condensed display', 'padangkita-calendar-page'),
+            ],
+            'googleFonts' => self::GOOGLE_FONTS,
+            'names' => [
+                'id' => ['months' => self::monthNames('id'), 'days' => self::dayNames('id')],
+                'en' => ['months' => self::monthNames('en'), 'days' => self::dayNames('en')],
+            ],
+            'holidays' => $holidays,
+            'decrees' => $decrees,
+            'ajaxUrl' => admin_url('admin-ajax.php'),
+            'pdfUrl' => PKCAL_URL . 'assets/vendor/jspdf-2.5.2.umd.min.js',
+            'labels' => self::labels(),
+        ];
+    }
+
+    /** @return string[] January first. */
+    public static function monthNames(string $language): array
+    {
+        return $language === 'en'
+            ? ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                'August', 'September', 'October', 'November', 'December']
+            : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+                'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    }
+
+    /** @return string[] Monday first abbreviations. */
+    public static function dayNames(string $language): array
+    {
+        return $language === 'en'
+            ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+            : ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    }
+
+    private static function editorPopupsHtml(): string
+    {
+        $t = 'padangkita-calendar-page';
+        $close = '<button type="button" class="pkcal-icon-btn" data-pkcal-popup-close'
+            . ' aria-label="' . esc_attr__('Close', $t) . '">&times;</button>';
+        $html = '<div class="pkcal-popup" data-pkcal-upload hidden>'
+            . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
+            . '<div class="pkcal-popup__card pkcal-popup__card--small" role="dialog" aria-modal="true"'
+            . ' aria-labelledby="pkcal-upload-title">'
+            . '<div class="pkcal-popup__head"><h2 id="pkcal-upload-title">'
+            . esc_html__('Upload image', $t) . '</h2>' . $close . '</div>'
+            . '<div class="pkcal-dropzone" data-pkcal-dropzone tabindex="0">'
+            . '<p>' . esc_html__('Drag and drop an image here, or', $t) . '</p>'
+            . '<button type="button" class="pkcal-btn" data-pkcal-upload-pick>'
+            . esc_html__('Choose file', $t) . '</button>'
+            . '<input type="file" accept="image/*" data-pkcal-upload-input hidden>'
+            . '<p class="pkcal-popup__hint">'
+            . esc_html__('Large images are compressed in your browser before use. Nothing is uploaded to the server.', $t)
+            . '</p></div>'
+            . '<div class="pkcal-upload-preview" data-pkcal-upload-preview hidden>'
+            . '<img alt="" data-pkcal-upload-img>'
+            . '<p data-pkcal-upload-sizes></p></div>'
+            . '<div class="pkcal-popup__actions">'
+            . '<button type="button" class="pkcal-btn" data-pkcal-popup-close>'
+            . esc_html__('Cancel', $t) . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-upload-use disabled>'
+            . esc_html__('Use image', $t) . '</button>'
+            . '</div></div></div>';
+        $html .= '<div class="pkcal-popup" data-pkcal-text-edit hidden>'
+            . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
+            . '<div class="pkcal-popup__card pkcal-popup__card--small" role="dialog" aria-modal="true"'
+            . ' aria-labelledby="pkcal-text-title">'
+            . '<div class="pkcal-popup__head"><h2 id="pkcal-text-title">'
+            . esc_html__('Edit text', $t) . '</h2>' . $close . '</div>'
+            . '<textarea class="pkcal-textarea" data-pkcal-text-input rows="4"></textarea>'
+            . '<div class="pkcal-popup__actions">'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-text-done>'
+            . esc_html__('Done', $t) . '</button>'
+            . '</div></div></div>';
+        $html .= '<div class="pkcal-popup" data-pkcal-confirm hidden>'
+            . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
+            . '<div class="pkcal-popup__card pkcal-popup__card--small" role="dialog" aria-modal="true"'
+            . ' aria-labelledby="pkcal-confirm-title">'
+            . '<div class="pkcal-popup__head"><h2 id="pkcal-confirm-title">'
+            . esc_html__('Start a new design?', $t) . '</h2>' . $close . '</div>'
+            . '<p class="pkcal-popup__hint">'
+            . esc_html__('Your saved design in this browser will be deleted.', $t) . '</p>'
+            . '<div class="pkcal-popup__actions">'
+            . '<button type="button" class="pkcal-btn" data-pkcal-popup-close>'
+            . esc_html__('Cancel', $t) . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--danger" data-pkcal-confirm-reset>'
+            . esc_html__('New design', $t) . '</button>'
+            . '</div></div></div>';
+        $html .= '<div class="pkcal-popup" data-pkcal-history hidden>'
+            . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
+            . '<div class="pkcal-popup__card" role="dialog" aria-modal="true"'
+            . ' aria-labelledby="pkcal-history-title">'
+            . '<div class="pkcal-popup__head"><h2 id="pkcal-history-title">'
+            . esc_html__('History', $t) . '</h2>' . $close . '</div>'
+            . '<p class="pkcal-popup__hint">'
+            . esc_html__('Snapshots are stored only in your browser.', $t) . '</p>'
+            . '<div class="pkcal-history" data-pkcal-history-list></div>'
+            . '<div class="pkcal-popup__actions">'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-history-save>'
+            . esc_html__('Save snapshot', $t) . '</button>'
+            . '</div></div></div>';
+        $html .= '<div class="pkcal-popup" data-pkcal-fonts hidden>'
+            . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
+            . '<div class="pkcal-popup__card" role="dialog" aria-modal="true"'
+            . ' aria-labelledby="pkcal-fonts-title">'
+            . '<div class="pkcal-popup__head"><h2 id="pkcal-fonts-title">'
+            . esc_html__('Font', $t) . '</h2>' . $close . '</div>'
+            . '<div class="pkcal-font-list" data-pkcal-font-list></div>'
+            . '<div class="pkcal-dropzone pkcal-font-dropzone" data-pkcal-font-dropzone tabindex="0">'
+            . '<p>' . esc_html__('Drag and drop a font file here, or', $t) . '</p>'
+            . '<button type="button" class="pkcal-btn" data-pkcal-font-upload>'
+            . esc_html__('Upload custom font', $t) . '</button>'
+            . '<input type="file" accept=".woff2,.woff,.ttf,.otf" data-pkcal-font-input hidden>'
+            . '<p class="pkcal-popup__hint">'
+            . esc_html__('WOFF2, WOFF, TTF, or OTF up to 5 MB. Stored only in your browser, never uploaded to the server.', $t)
+            . '</p><p class="pkcal-font-error" data-pkcal-font-error role="alert"></p></div>'
+            . '</div></div>';
+        return $html;
+    }
+
+    private static function templatesPopupHtml(): string
+    {
+        $t = 'padangkita-calendar-page';
+        $html = '<div class="pkcal-popup" data-pkcal-templates hidden>'
+            . '<div class="pkcal-popup__backdrop" data-pkcal-templates-close></div>'
+            . '<div class="pkcal-popup__card" role="dialog" aria-modal="true"'
+            . ' aria-labelledby="pkcal-templates-title">'
+            . '<div class="pkcal-popup__head"><h2 id="pkcal-templates-title">'
+            . esc_html__('Templates', $t) . '</h2>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-templates-close'
+            . ' aria-label="' . esc_attr__('Close', $t) . '">&times;</button></div>'
+            . '<p class="pkcal-popup__hint">'
+            . esc_html__('Pick a template to start from. You can keep customizing after applying it.', $t)
+            . '</p><div class="pkcal-templates">';
+        foreach (self::templates() as $template) {
+            $html .= '<button type="button" class="pkcal-template"'
+                . ' data-pkcal-template="' . esc_attr($template['id']) . '">'
+                . '<canvas class="pkcal-template__thumb" data-pkcal-thumb="'
+                . esc_attr($template['id']) . '" width="480" height="360" aria-hidden="true"></canvas>'
+                . '<span class="pkcal-template__name">' . esc_html($template['name']) . '</span>'
+                . '</button>';
+        }
+        return $html . '</div></div></div>';
+    }
+
+
+    private static function topbarHtml(string $title): string
+    {
+        $t = 'padangkita-calendar-page';
+        $icon = static function (string $path): string {
+            return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"'
+                . ' stroke="currentColor" stroke-width="2" stroke-linecap="round"'
+                . ' stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
+        };
+        $gear = $icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9'
+            . 'l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21'
+            . 'a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1'
+            . 'a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3'
+            . 'a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1'
+            . 'a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3'
+            . 'a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1'
+            . 'a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1'
+            . 'a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
+        $btn = static function (string $attr, string $label, string $class = 'pkcal-btn'): string {
+            return '<button type="button" class="' . $class . '" ' . $attr . '>'
+                . esc_html($label) . '</button>';
+        };
+        $html = '<div class="pkcal-topbar">'
+            . '<span class="pkcal-topbar__title">' . esc_html($title)
+            . ' <span class="pkcal-stage__saved" data-pkcal-saved aria-live="polite"></span>'
+            . ' <span class="pkcal-stage__note" data-pkcal-country-note></span></span>'
+            . '<span class="pkcal-topbar__actions">'
+            . $btn('data-pkcal-templates-open', __('Templates', $t))
+            . $btn('data-pkcal-upload-open', __('Upload', $t))
+            . $btn('data-pkcal-add-text', __('Add text', $t))
+            . $btn('data-pkcal-add-image', __('Add image', $t))
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-undo'
+            . ' aria-label="' . esc_attr__('Undo', $t) . '">'
+            . $icon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>') . '</button>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-redo'
+            . ' aria-label="' . esc_attr__('Redo', $t) . '">'
+            . $icon('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>') . '</button>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-zoom-out'
+            . ' aria-label="' . esc_attr__('Zoom out', $t) . '">'
+            . $icon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/>') . '</button>'
+            . '<button type="button" class="pkcal-icon-btn pkcal-zoom-label" data-pkcal-zoom-fit'
+            . ' aria-label="' . esc_attr__('Fit to screen', $t) . '">100%</button>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-zoom-in'
+            . ' aria-label="' . esc_attr__('Zoom in', $t) . '">'
+            . $icon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>') . '</button>'
+            . $btn('data-pkcal-preview', __('Preview', $t))
+            . $btn('data-pkcal-history-open', __('History', $t))
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-gear'
+            . ' aria-label="' . esc_attr__('Settings', $t) . '">' . $gear . '</button>'
+            . $btn('data-pkcal-print', __('Print', $t))
+            . $btn('data-pkcal-export-png', __('Export PNG', $t))
+            . $btn('data-pkcal-export-pdf', __('Export PDF', $t), 'pkcal-btn pkcal-btn--primary')
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-topbar-collapse'
+            . ' aria-label="' . esc_attr__('Hide toolbar', $t) . '">'
+            . $icon('<path d="m18 15-6-6-6 6"/>') . '</button>'
+            . '</span></div>';
+        return $html;
+    }
+
+    /** @param array<string, mixed> $d */
+    private static function panelHtml(array $d): string
+    {
+        $t = 'padangkita-calendar-page';
+        $html = '<aside class="pkcal-panel" data-pkcal-panel hidden aria-label="'
+            . esc_attr__('Calendar customization', 'padangkita-calendar-page') . '">';
+        $html .= '<div class="pkcal-panel__head"><h2>'
+            . esc_html__('Settings', $t) . '</h2><span>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-reset>'
+            . esc_html__('Reset', $t) . '</button>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-gear-close'
+            . ' aria-label="' . esc_attr__('Close', $t) . '">&times;</button>'
+            . '</span></div>';
+
+        $html .= self::group(__('Layout', $t), true,
+            self::select('layout', __('Layout', $t), self::layouts(), $d['layout'])
+            . self::select('year', __('Year', $t), self::yearOptions(), (string) $d['year'])
+            . self::select('startMonth', __('Start month', $t),
+                self::monthOptions(), (string) $d['startMonth'])
+            . self::number('months', __('Months shown', $t), $d['months'], 1, 12)
+            . self::select('size', __('Size', $t), [
+                'compact' => __('Compact', $t), 'standard' => __('Standard', $t),
+                'large' => __('Large', $t), 'full' => __('Full width', $t),
+            ], $d['size'])
+            . '<div class="pkcal-field"><span>' . esc_html__('Font', $t) . '</span>'
+            . '<button type="button" class="pkcal-font-btn" data-pkcal-font-open>'
+            . '<span data-pkcal-font-current>' . esc_html__('Sans', $t) . '</span>'
+            . '<span aria-hidden="true">&#9662;</span></button></div>'
+            . self::select('weekStart', __('Week starts', $t), [
+                'monday' => __('Monday', $t), 'sunday' => __('Sunday', $t),
+            ], $d['weekStart']));
+
+        $countryOptions = ['auto' => __('Automatic (my country)', $t), 'none' => __('No holidays', $t)];
+        foreach (Admin::supportedCountries() as $code => $name) {
+            $countryOptions[$code] = $name;
+        }
+        $html .= self::group(__('Holidays', $t), true,
+            self::select('country', __('Country', $t), $countryOptions, 'auto')
+            . self::select('language', __('Language', $t),
+                array_intersect_key(Admin::LANGUAGES, array_flip(Admin::supported()['languages'])),
+                $d['language'])
+            . self::check('showHolidays', __('Show holidays', $t), true)
+            . self::check('showList', __('Show holiday list', $t), true)
+            . self::check('showToday', __('Mark today', $t), true));
+
+        $html .= self::group(__('Header', $t), false,
+            self::check('showHeader', __('Show header', $t), true)
+            . self::text('headerTitle', __('Title', $t), $d['headerTitle'])
+            . self::text('subtitle', __('Subtitle', $t), $d['subtitle'])
+            . self::text('footerText', __('Footer text', $t), '')
+            . self::file('headerImage', __('Header image', $t))
+            . self::color('headerBg', __('Header background', $t), $d['colors']['headerBg']));
+
+        $html .= self::group(__('Background', $t), false,
+            self::color('bg', __('Background color', $t), $d['colors']['bg'])
+            . self::file('bgImage', __('Background image', $t)));
+
+        $colorFields = [
+            'text' => __('Text', $t), 'accent' => __('Accent', $t),
+            'day' => __('Default day', $t), 'friday' => __('Friday', $t),
+            'saturday' => __('Saturday', $t), 'sunday' => __('Sunday', $t),
+            'holiday' => __('Holiday', $t), 'joint' => __('Joint leave', $t),
+        ];
+        $colors = '';
+        foreach ($colorFields as $key => $label) {
+            $colors .= self::color($key, $label, $d['colors'][$key]);
+        }
+        $html .= self::group(__('Colors', $t), false, $colors);
+
+        $names = '<p class="pkcal-field__hint">'
+            . esc_html__('Leave empty to use the language default.', $t) . '</p>';
+        foreach (self::dayNames('en') as $i => $label) {
+            $names .= self::text('dayName' . $i, $label, '', 'data-pkcal-day-name="' . $i . '"');
+        }
+        $html .= self::group(__('Day names', $t), false, $names);
+
+        $html .= '</aside>';
+        return $html;
+    }
+
+    private static function group(string $title, bool $open, string $fields): string
+    {
+        return '<details class="pkcal-group"' . ($open ? ' open' : '') . '>'
+            . '<summary>' . esc_html($title) . '</summary>'
+            . '<div class="pkcal-group__fields">' . $fields . '</div></details>';
+    }
+
+    /** @param array<string, string> $options */
+    private static function select(string $key, string $label, array $options, string $value): string
+    {
+        $html = '<label class="pkcal-field"><span>' . esc_html($label) . '</span>'
+            . '<select data-pkcal-setting="' . esc_attr($key) . '">';
+        foreach ($options as $optionValue => $optionLabel) {
+            $html .= '<option value="' . esc_attr((string) $optionValue) . '"'
+                . ((string) $optionValue === $value ? ' selected' : '') . '>'
+                . esc_html($optionLabel) . '</option>';
+        }
+        return $html . '</select></label>';
+    }
+
+    private static function number(string $key, string $label, int $value, int $min, int $max): string
+    {
+        return '<label class="pkcal-field"><span>' . esc_html($label) . '</span>'
+            . '<input type="number" data-pkcal-setting="' . esc_attr($key) . '"'
+            . ' value="' . $value . '" min="' . $min . '" max="' . $max . '"></label>';
+    }
+
+    private static function text(string $key, string $label, string $value, string $extra = ''): string
+    {
+        return '<label class="pkcal-field"><span>' . esc_html($label) . '</span>'
+            . '<input type="text" data-pkcal-setting="' . esc_attr($key) . '"'
+            . ($extra !== '' ? ' ' . $extra : '')
+            . ' value="' . esc_attr($value) . '"></label>';
+    }
+
+    private static function color(string $key, string $label, string $value): string
+    {
+        return '<label class="pkcal-field pkcal-field--color"><span>' . esc_html($label) . '</span>'
+            . '<input type="color" data-pkcal-color="' . esc_attr($key) . '"'
+            . ' value="' . esc_attr($value) . '"></label>';
+    }
+
+    private static function file(string $key, string $label): string
+    {
+        return '<label class="pkcal-field"><span>' . esc_html($label) . '</span>'
+            . '<input type="file" accept="image/*" data-pkcal-file="' . esc_attr($key) . '">'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-clear-file="'
+            . esc_attr($key) . '">' . esc_html__('Remove', 'padangkita-calendar-page')
+            . '</button></label>';
+    }
+
+    private static function check(string $key, string $label, bool $checked): string
+    {
+        return '<label class="pkcal-field pkcal-field--check">'
+            . '<input type="checkbox" data-pkcal-setting="' . esc_attr($key) . '"'
+            . ($checked ? ' checked' : '') . '><span>' . esc_html($label) . '</span></label>';
+    }
+
+    /** @return array<string, string> Admin-supported years only. */
+    private static function yearOptions(): array
+    {
+        $options = [];
+        foreach (Admin::allowedYears() as $year) {
+            $options[(string) $year] = (string) $year;
+        }
+        return $options;
+    }
+
+    /** @return array<string, string> */
+    private static function monthOptions(): array
+    {
+        $options = [];
+        foreach (self::monthNames('id') as $i => $name) {
+            $options[(string) ($i + 1)] = $name;
+        }
+        return $options;
+    }
+
+    /** @param array<string, array{name:string, type:string}> $holidays */
+    private static function monthHtml(int $year, int $month, array $holidays): string
+    {
+        $today = Frontend::today();
+        $first = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), $today->getTimezone());
+        $lead = (int) $first->format('N') - 1;
+        $cells = (int) (ceil(($lead + (int) $first->format('t')) / 7) * 7);
+        $cursor = $first->modify("-{$lead} days");
+        $html = '<section><h2>' . esc_html(self::monthNames('id')[$month - 1] . ' ' . $year)
+            . '</h2><div class="pkcal-fallback__grid">';
+        for ($cell = 0; $cell < $cells; $cell++) {
+            $iso = $cursor->format('Y-m-d');
+            $holiday = $holidays[$iso] ?? null;
+            $html .= '<span' . ($holiday ? ' title="' . esc_attr($holiday['name']) . '"' : '')
+                . '>' . esc_html($cursor->format('j')) . '</span>';
+            $cursor = $cursor->modify('+1 day');
+        }
+        return $html . '</div></section>';
+    }
+
+    /**
+     * @param array<string, mixed> $defaults
+     * @param array<string, array{name:string, type:string}> $holidays
+     */
+    private static function holidayListHtml(array $defaults, array $holidays): string
+    {
+        $today = Frontend::today();
+        $prefix = $today->format('Y-m-');
+        $html = '<div class="pkcal-seo-list"><h2>'
+            . esc_html__('Public holidays this month', 'padangkita-calendar-page') . '</h2><ul>';
+        $found = false;
+        foreach ($holidays as $iso => $holiday) {
+            if (!str_starts_with($iso, $prefix)) {
+                continue;
+            }
+            $found = true;
+            $html .= '<li>' . esc_html(self::humanDate($iso)) . ' - '
+                . esc_html($holiday['name']) . ' ('
+                . esc_html($holiday['type'] === 'joint_leave'
+                    ? __('Joint leave', 'padangkita-calendar-page')
+                    : __('National holiday', 'padangkita-calendar-page'))
+                . ')</li>';
+        }
+        if (!$found) {
+            $html .= '<li>' . esc_html__('No public holidays in this period.', 'padangkita-calendar-page') . '</li>';
+        }
+        $html .= '</ul>';
+        $decree = Holidays::decree($defaults['country'], (int) $today->format('Y'));
+        if ($decree !== null && $decree['decree'] !== '') {
+            $html .= '<p>' . esc_html($decree['decree']);
+            if ($decree['source'] !== '') {
+                $html .= ' - <a href="' . esc_url($decree['source'])
+                    . '" target="_blank" rel="noopener">'
+                    . esc_html__('Source', 'padangkita-calendar-page') . '</a>';
+            }
+            $html .= '</p>';
+        }
+        return $html . '</div>';
+    }
+
+    public static function humanDate(string $iso): string
+    {
+        $parts = explode('-', $iso);
+        if (count($parts) !== 3) {
+            return $iso;
+        }
+        return (int) $parts[2] . ' ' . self::monthNames('id')[(int) $parts[1] - 1] . ' ' . $parts[0];
+    }
+}

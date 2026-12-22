@@ -1,0 +1,456 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Local harness with WordPress stubs. Run: php tests/harness.php
+ * Proves holiday data, supported country/language settings, theme-only
+ * dequeue, SEO shell, panel markup, and AJAX without a WP install.
+ */
+
+define('ABSPATH', '/tmp/');
+define('PKCAL_VERSION', '0.5.1');
+define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
+define('PKCAL_DIR', dirname(__DIR__) . '/');
+define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
+
+$GLOBALS['hooks'] = [];
+$GLOBALS['is_calendar'] = true;
+$GLOBALS['today'] = new DateTimeImmutable('2026-12-22', new DateTimeZone('Asia/Jakarta'));
+$GLOBALS['option'] = [];
+$GLOBALS['options_pages'] = [];
+$GLOBALS['locale'] = 'id_ID';
+$GLOBALS['content'] = '<p>SEO copy about the calendar.</p>';
+$GLOBALS['loop'] = 0;
+
+function add_action(string $hook, $callback, int $priority = 10, int $args = 1): void
+{
+    $GLOBALS['hooks'][$hook][] = $callback;
+}
+function add_filter(string $hook, $callback, int $priority = 10, int $args = 1): void
+{
+    $GLOBALS['hooks'][$hook][] = $callback;
+}
+function load_plugin_textdomain(...$args): bool
+{
+    return true;
+}
+function plugin_basename(string $file): string
+{
+    return basename(dirname($file)) . '/' . basename($file);
+}
+function __($text, $domain = null)
+{
+    return $text;
+}
+function esc_html($text): string
+{
+    return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+}
+function esc_attr($text): string
+{
+    return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+}
+function esc_url($url): string
+{
+    return htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8');
+}
+function esc_html__($text, $domain = null): string
+{
+    return esc_html($text);
+}
+function esc_attr__($text, $domain = null): string
+{
+    return esc_attr($text);
+}
+function is_page(): bool
+{
+    return true;
+}
+function get_queried_object_id(): int
+{
+    return 42;
+}
+function get_page_template_slug(int $id): string
+{
+    return $GLOBALS['is_calendar'] ? 'padangkita-calendar-page' : '';
+}
+function current_datetime(): DateTimeImmutable
+{
+    return $GLOBALS['today'];
+}
+function home_url(string $path = '/'): string
+{
+    return 'https://example.test' . $path;
+}
+function get_the_title(): string
+{
+    return 'Kalender';
+}
+function get_bloginfo(string $show = ''): string
+{
+    return $show === 'charset' ? 'UTF-8' : 'Padangkita';
+}
+function bloginfo(string $show = ''): void
+{
+    echo get_bloginfo($show);
+}
+function language_attributes(): void
+{
+    echo 'lang="id"';
+}
+function body_class(string $class = ''): void
+{
+    echo 'class="' . esc_attr($class) . '"';
+}
+function wp_json_encode($data): string
+{
+    return json_encode($data, JSON_UNESCAPED_SLASHES);
+}
+function wp_head(): void
+{
+    echo '<!--wp-head-marker-->' . "\n";
+}
+function wp_footer(): void
+{
+    echo '<!--wp-footer-marker-->' . "\n";
+}
+function have_posts(): bool
+{
+    return $GLOBALS['loop'] < 1;
+}
+function the_post(): void
+{
+    $GLOBALS['loop']++;
+}
+function get_the_content(): string
+{
+    return $GLOBALS['content'];
+}
+function the_content(): void
+{
+    echo $GLOBALS['content'];
+}
+function get_option(string $key, $default = false)
+{
+    return $GLOBALS['option'] === [] ? $default : $GLOBALS['option'];
+}
+function get_locale(): string
+{
+    return $GLOBALS['locale'];
+}
+function sanitize_text_field($text): string
+{
+    return trim(strip_tags((string) $text));
+}
+function admin_url(string $path = ''): string
+{
+    return 'https://example.test/wp-admin/' . $path;
+}
+function wp_unslash($value)
+{
+    return $value;
+}
+function register_setting(string $group, string $name, array $args = []): void
+{
+    $GLOBALS['registered_settings'][$name] = $args;
+}
+function add_options_page($title, $menu, $cap, $slug, $callback): void
+{
+    $GLOBALS['options_pages'][$slug] = [$title, $menu, $cap];
+}
+function settings_fields(string $group): void
+{
+    echo '<input type="hidden" name="option_page" value="' . esc_attr($group) . '">';
+}
+function submit_button(): void
+{
+    echo '<input type="submit" value="Save">';
+}
+function current_user_can(string $cap, ...$args): bool
+{
+    return true;
+}
+function get_stylesheet_directory_uri(): string
+{
+    return 'https://example.test/wp-content/themes/koperasikita-child';
+}
+function get_template_directory_uri(): string
+{
+    return 'https://example.test/wp-content/themes/koperasikita';
+}
+
+final class JsonSent extends Exception
+{
+    public $payload;
+    public int $status;
+
+    public function __construct($payload, int $status)
+    {
+        parent::__construct('json');
+        $this->payload = $payload;
+        $this->status = $status;
+    }
+}
+function wp_send_json($payload, int $status = 200): void
+{
+    throw new JsonSent($payload, $status);
+}
+
+final class StubAsset
+{
+    public string $src;
+
+    public function __construct(string $src)
+    {
+        $this->src = $src;
+    }
+}
+final class StubRegistry
+{
+    /** @var array<string, StubAsset> */
+    public array $registered = [];
+    /** @var string[] */
+    public array $queue = [];
+
+    public function add(string $handle, string $src): void
+    {
+        $this->registered[$handle] = new StubAsset($src);
+        $this->queue[] = $handle;
+    }
+}
+$GLOBALS['wp_styles'] = new StubRegistry();
+$GLOBALS['wp_scripts'] = new StubRegistry();
+function wp_enqueue_style(string $handle, string $src = '', array $deps = [], $ver = false): void
+{
+    $GLOBALS['wp_styles']->add($handle, $src);
+}
+function wp_enqueue_script(string $handle, string $src = '', array $deps = [], $ver = false, bool $footer = false): void
+{
+    $GLOBALS['wp_scripts']->add($handle, $src);
+}
+function wp_dequeue_style(string $handle): void
+{
+    $GLOBALS['wp_styles']->queue = array_values(array_diff($GLOBALS['wp_styles']->queue, [$handle]));
+}
+function wp_deregister_style(string $handle): void
+{
+    unset($GLOBALS['wp_styles']->registered[$handle]);
+}
+function wp_dequeue_script(string $handle): void
+{
+    $GLOBALS['wp_scripts']->queue = array_values(array_diff($GLOBALS['wp_scripts']->queue, [$handle]));
+}
+function wp_deregister_script(string $handle): void
+{
+    unset($GLOBALS['wp_scripts']->registered[$handle]);
+}
+
+require PKCAL_DIR . 'inc/Holidays.php';
+require PKCAL_DIR . 'inc/Admin.php';
+require PKCAL_DIR . 'inc/Renderer.php';
+require PKCAL_DIR . 'inc/Ajax.php';
+require PKCAL_DIR . 'inc/Frontend.php';
+require PKCAL_DIR . 'inc/Plugin.php';
+
+use Padangkita\CalendarPage\Admin;
+use Padangkita\CalendarPage\Ajax;
+use Padangkita\CalendarPage\Frontend;
+use Padangkita\CalendarPage\Holidays;
+use Padangkita\CalendarPage\Plugin;
+use Padangkita\CalendarPage\Renderer;
+
+$failures = 0;
+function check(string $label, bool $ok): void
+{
+    global $failures;
+    echo ($ok ? 'PASS' : 'FAIL') . ' ' . $label . "\n";
+    if (!$ok) {
+        $failures++;
+    }
+}
+
+// Client tool: no block, no metabox, only supported country/language admin.
+Plugin::boot();
+Admin::menu();
+check('no block or metabox code', !file_exists(PKCAL_DIR . 'inc/Block.php')
+    && !file_exists(PKCAL_DIR . 'inc/PageMeta.php')
+    && !file_exists(PKCAL_DIR . 'inc/Settings.php')
+    && !isset($GLOBALS['hooks']['add_meta_boxes']));
+check('admin menu is Calendar Builder manage_options',
+    ($GLOBALS['options_pages'][Admin::PAGE] ?? null) === ['Calendar Builder', 'Calendar Builder', 'manage_options']);
+
+// Supported settings sanitize.
+$clean = Admin::sanitize(['countries' => ['US', 'zz', 'id'], 'languages' => ['en', 'fr']]);
+check('sanitize drops unknown country/language', $clean['countries'] === ['id', 'us']
+    && $clean['languages'] === ['en']);
+check('sanitize empty falls back to all', Admin::sanitize(['countries' => [], 'languages' => []])
+    === Admin::defaults());
+check('sanitize non-array falls back', Admin::sanitize('x') === Admin::defaults());
+
+// Supported years modes.
+check('default years this year +1', Admin::allowedYears() === [2026, 2027]);
+check('this year only', Admin::allowedYearsFor(['yearMode' => 'this_year'], 2026) === [2026]);
+check('years ahead 3', Admin::allowedYearsFor(['yearMode' => 'ahead', 'yearsAhead' => 3], 2026)
+    === [2026, 2027, 2028, 2029]);
+check('custom range past and future',
+    Admin::allowedYearsFor(['yearMode' => 'custom', 'yearFrom' => 2024, 'yearTo' => 2028], 2026)
+    === [2024, 2025, 2026, 2027, 2028]);
+$reversed = Admin::sanitize(['yearMode' => 'custom', 'yearFrom' => 2030, 'yearTo' => 2025]);
+check('reversed custom range sanitized', $reversed['yearFrom'] === 2025 && $reversed['yearTo'] === 2030);
+$wide = Admin::sanitize(['yearMode' => 'custom', 'yearFrom' => 1900, 'yearTo' => 2200]);
+check('custom range max span 50', $wide['yearTo'] - $wide['yearFrom'] === 50);
+check('years ahead clamped 1-10', Admin::sanitize(['yearsAhead' => 99])['yearsAhead'] === 10
+    && Admin::sanitize(['yearsAhead' => 0])['yearsAhead'] === 1);
+check('bad year mode falls back', Admin::sanitize(['yearMode' => 'nope'])['yearMode'] === 'ahead');
+
+// Initial language follows site locale within supported list.
+$GLOBALS['option'] = ['countries' => ['id', 'us'], 'languages' => ['en', 'id']];
+$GLOBALS['locale'] = 'id_ID';
+check('initial language id from site locale', Admin::initialLanguage() === 'id');
+$GLOBALS['locale'] = 'en_US';
+check('initial language en from site locale', Admin::initialLanguage() === 'en');
+$GLOBALS['option'] = ['countries' => ['us'], 'languages' => ['en']];
+check('initial language falls back to first supported', Admin::initialLanguage() === 'id' || Admin::initialLanguage() === 'en');
+$GLOBALS['locale'] = 'id_ID';
+check('initial language en when id unsupported', Admin::initialLanguage() === 'en');
+
+// Holiday data.
+$years = Holidays::years();
+check('id 2026 17+8, 2027 18+8', count($years[2026]['national']) === 17
+    && count($years[2026]['joint_leave']) === 8
+    && count($years[2027]['national']) === 18
+    && count($years[2027]['joint_leave']) === 8);
+check('packs id us gb ca au', array_keys(Holidays::countries()) === ['id', 'au', 'ca', 'gb', 'us']);
+
+// Payload reflects supported lists + site locale.
+$GLOBALS['option'] = ['countries' => ['id', 'us'], 'languages' => ['id']];
+$defaults = Renderer::defaults('Kalender');
+$payload = Renderer::payload($defaults, Holidays::all('id'));
+check('payload supported countries only', array_keys($payload['countries']) === ['id', 'us']);
+check('payload supported languages only', array_keys($payload['languages']) === ['id']);
+check('payload site locale', $payload['siteLocale'] === 'id_ID');
+check('payload allowed years', $payload['years'] === [2026, 2027]);
+$templates = Renderer::templates();
+check('templates at least 8 presets', count($templates) >= 8);
+check('templates cover layouts', count(array_unique(array_column(
+    array_column($templates, 'settings'), 'layout'))) >= 7);
+check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'corporate-navy'
+    && isset($payload['templates'][0]['settings']['colors']['headerBg']));
+check('defaults language follows site', $defaults['language'] === 'id');
+check('defaults saturday not red, sunday red',
+    $defaults['colors']['saturday'] !== '#c62828' && $defaults['colors']['sunday'] === '#c62828');
+
+// AJAX: supported ok, unsupported and unknown rejected.
+$ok = Ajax::payload('us', 2026);
+check('ajax supported us 2026', !isset($ok['error']) && count($ok['holidays']) === 11);
+$unsupported = Ajax::payload('gb', 2026);
+check('ajax unsupported country rejected', ($unsupported['error'] ?? '') === 'unknown_country');
+$unknown = Ajax::payload('zz', 2026);
+check('ajax unknown country rejected', ($unknown['error'] ?? '') === 'unknown_country');
+$GLOBALS['option'] = [];
+$noPack = Ajax::payload('ca', 2027);
+check('ajax allowed year without pack empty, no decree', $noPack['year'] === 2027
+    && $noPack['holidays'] === [] && $noPack['decree'] === '');
+$outside = Ajax::payload('id', 2030);
+check('ajax outside supported years rejected', ($outside['error'] ?? '') === 'year_not_supported'
+    && $outside['years'] === [2026, 2027]);
+$GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
+    'yearMode' => 'custom', 'yearFrom' => 2024, 'yearTo' => 2025];
+$past = Ajax::payload('id', 2024);
+check('ajax custom past year allowed, no pack marks', !isset($past['error'])
+    && $past['holidays'] === []);
+check('ajax current year rejected under custom past range',
+    (Ajax::payload('id', 2026)['error'] ?? '') === 'year_not_supported');
+$GLOBALS['option'] = [];
+
+// Theme-only dequeue incl uploads/<slug>/ combined.
+$GLOBALS['wp_styles']->add('theme-style', 'https://example.test/wp-content/themes/koperasikita/app.css');
+$GLOBALS['wp_styles']->add('theme-combined', 'https://example.test/wp-content/uploads/koperasikita/combined-abc.css');
+$GLOBALS['wp_styles']->add('wp-block-library', 'https://example.test/wp-includes/css/block.css');
+$GLOBALS['wp_styles']->add('seo-css', 'https://example.test/wp-content/plugins/seo/seo.css');
+$GLOBALS['wp_scripts']->add('theme-app', 'https://example.test/wp-content/themes/koperasikita/app.js');
+$GLOBALS['wp_scripts']->add('site-kit', 'https://example.test/wp-content/plugins/google-site-kit/js.js');
+Frontend::enqueue();
+check('theme + combined dequeued', !isset($GLOBALS['wp_styles']->registered['theme-style'])
+    && !isset($GLOBALS['wp_styles']->registered['theme-combined'])
+    && !isset($GLOBALS['wp_scripts']->registered['theme-app']));
+check('core/plugin/own kept', isset($GLOBALS['wp_styles']->registered['wp-block-library'])
+    && isset($GLOBALS['wp_styles']->registered['seo-css'])
+    && isset($GLOBALS['wp_scripts']->registered['site-kit'])
+    && isset($GLOBALS['wp_styles']->registered[Frontend::STYLE])
+    && isset($GLOBALS['wp_scripts']->registered[Frontend::SCRIPT]));
+check('own script is calendar-canvas', str_contains(
+    $GLOBALS['wp_scripts']->registered[Frontend::SCRIPT]->src, 'calendar-canvas.js'));
+
+// Title clean.
+$parts = Frontend::documentTitleParts(['title' => ['x'], 'site' => 'Padangkita']);
+check('document title clean no Array', $parts === ['title' => 'Kalender', 'site' => 'Padangkita']);
+
+// Render: panel controls, canvas, SEO H1/list, landmarks.
+$html = Renderer::render('Kalender');
+foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting="country"',
+    'data-pkcal-setting="language"', 'data-pkcal-color="saturday"',
+    'data-pkcal-file="headerImage"', 'data-pkcal-file="bgImage"',
+    'data-pkcal-day-name="0"', 'data-pkcal-export-png', 'data-pkcal-export-pdf',
+    'data-pkcal-print', 'data-pkcal-reset', '<canvas', 'role="img"',
+    'data-pkcal-setting="year"', 'data-pkcal-templates-open', 'data-pkcal-templates',
+    'data-pkcal-template="corporate-navy"', 'data-pkcal-thumb="mosque-green"',
+    'role="dialog"', 'aria-modal="true"', 'data-pkcal-overlay',
+    'data-pkcal-toolbar', 'data-pkcal-add-text', 'data-pkcal-add-image',
+    'data-pkcal-upload', 'data-pkcal-dropzone', 'data-pkcal-text-edit',
+    'data-pkcal-confirm', 'data-pkcal-saved', 'data-pkcal-app',
+    'data-pkcal-viewport', 'data-pkcal-transform', 'data-pkcal-gear',
+    'data-pkcal-zoom-in', 'data-pkcal-zoom-fit', 'data-pkcal-preview',
+    'data-pkcal-history-open', 'data-pkcal-preloader',
+    'data-pkcal-topbar-collapse', 'data-pkcal-undo',
+    'data-pkcal-font-open', 'data-pkcal-fonts', 'data-pkcal-font-list',
+    'data-pkcal-font-upload', 'data-pkcal-font-input',
+    'accept=".woff2,.woff,.ttf,.otf"'] as $needle) {
+    check('render contains ' . $needle, str_contains($html, $needle));
+}
+check('render H1 page title', str_contains($html, '<h1 class="pkcal-tool__title">Kalender</h1>'));
+check('render SEO holiday list localized', str_contains($html, '25 Desember 2026')
+    && str_contains($html, 'Kelahiran Yesus Kristus'));
+check('render landmarks', str_contains($html, '<aside') && str_contains($html, '<section class="pkcal-app"'));
+check('render all 8 layouts offered', substr_count($html, '<option value="') >= 8
+    && str_contains($html, 'twelve-poster') && str_contains($html, 'descending'));
+$canvasJs = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
+check('today bold accent, no circle', str_contains($canvasJs, 'isToday ? c.accent')
+    && !str_contains($canvasJs, 'arc(cx'));
+check('editor indexeddb + compression in js', str_contains($canvasJs, 'createDesignStore')
+    && str_contains($canvasJs, 'compressPlan'));
+check('google fonts payload at least 20', count($payload['googleFonts'] ?? []) >= 20
+    && ($payload['googleFonts'][0]['family'] ?? '') === 'Inter');
+check('google fonts cover categories', count(array_unique(array_column(
+    $payload['googleFonts'], 'category'))) >= 5);
+check('templates may specify google fonts', str_contains(
+    json_encode($templates), 'g:Inter'));
+check('font labels in payload', isset($payload['labels']['upload_custom_font'],
+    $payload['labels']['font_load_failed'], $payload['fontLabels']['sans']));
+check('human date localized', Renderer::humanDate('2026-12-24') === '24 Desember 2026');
+check('year select options are supported years', str_contains($html, '<option value="2026" selected>2026</option>')
+    && str_contains($html, '<option value="2027">2027</option>')
+    && !str_contains($html, '<option value="2028">'));
+$GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
+    'yearMode' => 'custom', 'yearFrom' => 2024, 'yearTo' => 2025];
+$pastHtml = Renderer::render('Kalender');
+check('year select limited to custom range', str_contains($pastHtml, '<option value="2024">2024</option>')
+    && str_contains($pastHtml, '<option value="2025" selected>2025</option>')
+    && !str_contains($pastHtml, '<option value="2026">'));
+$GLOBALS['option'] = [];
+
+// Template: wp_head/wp_footer markers, H1, editor content SEO section.
+$GLOBALS['loop'] = 0;
+ob_start();
+include PKCAL_DIR . 'templates/calendar-page.php';
+$template = ob_get_clean();
+check('template wp_head and wp_footer run', str_contains($template, '<!--wp-head-marker-->')
+    && str_contains($template, '<!--wp-footer-marker-->'));
+check('template main landmark + H1', str_contains($template, '<main') && str_contains($template, '<h1'));
+check('template editor content SEO section', str_contains($template, 'pkcal-content')
+    && str_contains($template, 'SEO copy about the calendar.'));
+check('template holiday list present', str_contains($template, 'pkcal-seo-list'));
+
+echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
+exit($failures === 0 ? 0 : 1);

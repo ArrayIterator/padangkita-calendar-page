@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Padangkita\CalendarPage;
+
+/*
+ * Client-side calendar tool. Admin only chooses supported countries
+ * and languages; the visitor customizes everything else on the
+ * landing page itself, and defaults live in Renderer::defaults().
+ */
+final class Plugin
+{
+    public static function boot(): void
+    {
+        add_action('init', [self::class, 'loadTextDomain']);
+        Ajax::register();
+        Admin::register();
+        add_filter('theme_page_templates', [Frontend::class, 'pageTemplates']);
+        add_filter('template_include', [Frontend::class, 'templateInclude'], 99);
+        add_action('wp_enqueue_scripts', [Frontend::class, 'enqueue'], PHP_INT_MAX);
+        add_action('wp_print_footer_scripts', [Frontend::class, 'stripThemeFooterScripts'], 0);
+        add_filter('document_title_parts', [Frontend::class, 'documentTitleParts'], PHP_INT_MAX);
+    }
+
+    public static function loadTextDomain(): void
+    {
+        load_plugin_textdomain(
+            'padangkita-calendar-page',
+            false,
+            dirname(plugin_basename(PKCAL_FILE)) . '/languages'
+        );
+    }
+}

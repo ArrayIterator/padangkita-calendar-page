@@ -1,0 +1,676 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the padangkita-calendar-page package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: padangkita-calendar-page\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 05:47+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: inc/Admin.php:44 inc/Admin.php:45 inc/Admin.php:208 inc/Renderer.php:283
+msgid "Calendar Builder"
+msgstr ""
+
+#: inc/Admin.php:210
+msgid ""
+"Visitors customize the calendar on the landing page itself. Here you only "
+"choose which countries, languages, and years the tool offers."
+msgstr ""
+
+#: inc/Admin.php:215
+msgid "Supported Country"
+msgstr ""
+
+#: inc/Admin.php:222
+msgid "Supported Language"
+msgstr ""
+
+#: inc/Admin.php:229
+msgid "Supported Years"
+msgstr ""
+
+#: inc/Admin.php:231
+msgid "This year only"
+msgstr ""
+
+#: inc/Admin.php:232
+msgid "This year and years ahead"
+msgstr ""
+
+#: inc/Admin.php:233
+msgid "Custom range, from year to year"
+msgstr ""
+
+#: inc/Admin.php:241
+msgid "Years ahead"
+msgstr ""
+
+#: inc/Admin.php:244
+msgid "From year"
+msgstr ""
+
+#: inc/Admin.php:247
+msgid "To year"
+msgstr ""
+
+#: inc/Admin.php:252
+#, php-format
+msgid "Visitors can currently choose: %s"
+msgstr ""
+
+#: inc/Frontend.php:21
+msgid "Calendar Landing Page"
+msgstr ""
+
+#: inc/Renderer.php:96
+msgid "Public holidays and joint leave, straight from the official decree."
+msgstr ""
+
+#: inc/Renderer.php:140
+msgid "Single month"
+msgstr ""
+
+#: inc/Renderer.php:141
+msgid "Single month, side panel"
+msgstr ""
+
+#: inc/Renderer.php:142
+msgid "Two months"
+msgstr ""
+
+#: inc/Renderer.php:143
+msgid "Three months (quarter)"
+msgstr ""
+
+#: inc/Renderer.php:144
+msgid "Six months (half year)"
+msgstr ""
+
+#: inc/Renderer.php:145
+msgid "Twelve months, one page"
+msgstr ""
+
+#: inc/Renderer.php:146
+msgid "Twelve months poster"
+msgstr ""
+
+#: inc/Renderer.php:147
+msgid "Descending (stacked)"
+msgstr ""
+
+#: inc/Renderer.php:186
+msgid "Corporate Navy"
+msgstr ""
+
+#: inc/Renderer.php:188
+msgid "Eco Green Wall"
+msgstr ""
+
+#: inc/Renderer.php:190
+msgid "Mosque Green Poster"
+msgstr ""
+
+#: inc/Renderer.php:192
+msgid "Desk Orange"
+msgstr ""
+
+#: inc/Renderer.php:194
+msgid "Blue Side Panel"
+msgstr ""
+
+#: inc/Renderer.php:196
+msgid "Minimal White"
+msgstr ""
+
+#: inc/Renderer.php:198
+msgid "Gold Elegant"
+msgstr ""
+
+#: inc/Renderer.php:200
+msgid "Red Accent Year"
+msgstr ""
+
+#: inc/Renderer.php:202
+msgid "Quarter Teal"
+msgstr ""
+
+#: inc/Renderer.php:211 inc/Renderer.php:772
+msgid "National holiday"
+msgstr ""
+
+#: inc/Renderer.php:212 inc/Renderer.php:635 inc/Renderer.php:771
+msgid "Joint leave"
+msgstr ""
+
+#: inc/Renderer.php:213 inc/Renderer.php:785
+msgid "Source"
+msgstr ""
+
+#: inc/Renderer.php:214 inc/Renderer.php:776
+msgid "No public holidays in this period."
+msgstr ""
+
+#: inc/Renderer.php:215
+#, php-format
+msgid "Holiday decree for %d has not been issued yet."
+msgstr ""
+
+#: inc/Renderer.php:216
+msgid "Showing holidays:"
+msgstr ""
+
+#: inc/Renderer.php:217
+msgid "Preparing export..."
+msgstr ""
+
+#: inc/Renderer.php:218
+msgid "Export failed. Please try again."
+msgstr ""
+
+#: inc/Renderer.php:219
+msgid "Today"
+msgstr ""
+
+#: inc/Renderer.php:220 inc/Renderer.php:438
+msgid "Edit text"
+msgstr ""
+
+#: inc/Renderer.php:221 inc/Renderer.php:594
+msgid "Size"
+msgstr ""
+
+#: inc/Renderer.php:222 inc/Renderer.php:476 inc/Renderer.php:598
+msgid "Font"
+msgstr ""
+
+#: inc/Renderer.php:223
+msgid "System fonts"
+msgstr ""
+
+#: inc/Renderer.php:224
+msgid "Google Fonts"
+msgstr ""
+
+#: inc/Renderer.php:225
+msgid "Your fonts"
+msgstr ""
+
+#: inc/Renderer.php:226 inc/Renderer.php:481
+msgid "Upload custom font"
+msgstr ""
+
+#: inc/Renderer.php:227 inc/Renderer.php:484
+msgid ""
+"WOFF2, WOFF, TTF, or OTF up to 5 MB. Stored only in your browser, never "
+"uploaded to the server."
+msgstr ""
+
+#: inc/Renderer.php:228 inc/Renderer.php:479
+msgid "Drag and drop a font file here, or"
+msgstr ""
+
+#: inc/Renderer.php:229
+msgid "That file is not a supported font (WOFF2, WOFF, TTF, OTF)."
+msgstr ""
+
+#: inc/Renderer.php:230
+msgid "Font file is too large (max 5 MB)."
+msgstr ""
+
+#: inc/Renderer.php:231
+msgid "Font could not be loaded, using a fallback font."
+msgstr ""
+
+#: inc/Renderer.php:232
+msgid "Delete font"
+msgstr ""
+
+#: inc/Renderer.php:234 inc/Renderer.php:368 inc/Renderer.php:600
+msgid "Sans"
+msgstr ""
+
+#: inc/Renderer.php:235 inc/Renderer.php:369
+msgid "Serif"
+msgstr ""
+
+#: inc/Renderer.php:236
+msgid "Display"
+msgstr ""
+
+#: inc/Renderer.php:237
+msgid "Handwriting"
+msgstr ""
+
+#: inc/Renderer.php:238 inc/Renderer.php:371
+msgid "Mono"
+msgstr ""
+
+#: inc/Renderer.php:239 inc/Renderer.php:370
+msgid "Rounded"
+msgstr ""
+
+#: inc/Renderer.php:241
+msgid "Color"
+msgstr ""
+
+#: inc/Renderer.php:242
+msgid "Bold"
+msgstr ""
+
+#: inc/Renderer.php:243
+msgid "Align"
+msgstr ""
+
+#: inc/Renderer.php:244
+msgid "Left"
+msgstr ""
+
+#: inc/Renderer.php:245
+msgid "Center"
+msgstr ""
+
+#: inc/Renderer.php:246
+msgid "Right"
+msgstr ""
+
+#: inc/Renderer.php:247
+msgid "Upload / replace image"
+msgstr ""
+
+#: inc/Renderer.php:248
+msgid "Remove image"
+msgstr ""
+
+#: inc/Renderer.php:249
+msgid "Fit"
+msgstr ""
+
+#: inc/Renderer.php:250
+msgid "Cover"
+msgstr ""
+
+#: inc/Renderer.php:251
+msgid "Contain"
+msgstr ""
+
+#: inc/Renderer.php:252
+msgid "Delete"
+msgstr ""
+
+#: inc/Renderer.php:253
+msgid "Hide"
+msgstr ""
+
+#: inc/Renderer.php:254
+msgid "Layout model"
+msgstr ""
+
+#: inc/Renderer.php:255
+msgid "Day colors and holidays are in the side panel."
+msgstr ""
+
+#: inc/Renderer.php:256
+msgid "Saved in your browser"
+msgstr ""
+
+#: inc/Renderer.php:257
+msgid "Saving..."
+msgstr ""
+
+#: inc/Renderer.php:258
+msgid "Browser storage unavailable, design kept for this visit only."
+msgstr ""
+
+#: inc/Renderer.php:259
+msgid "Selected:"
+msgstr ""
+
+#: inc/Renderer.php:260
+msgid "Restore"
+msgstr ""
+
+#: inc/Renderer.php:261
+msgid "No snapshots yet."
+msgstr ""
+
+#: inc/Renderer.php:263 inc/Renderer.php:627
+msgid "Background"
+msgstr ""
+
+#: inc/Renderer.php:264 inc/Renderer.php:624
+msgid "Header image"
+msgstr ""
+
+#: inc/Renderer.php:265 inc/Renderer.php:621
+msgid "Title"
+msgstr ""
+
+#: inc/Renderer.php:266 inc/Renderer.php:622
+msgid "Subtitle"
+msgstr ""
+
+#: inc/Renderer.php:267
+msgid "Calendar"
+msgstr ""
+
+#: inc/Renderer.php:268
+msgid "Holiday list"
+msgstr ""
+
+#: inc/Renderer.php:269 inc/Renderer.php:623
+msgid "Footer text"
+msgstr ""
+
+#: inc/Renderer.php:270
+msgid "Image"
+msgstr ""
+
+#: inc/Renderer.php:271 inc/Renderer.php:632
+msgid "Text"
+msgstr ""
+
+#: inc/Renderer.php:290
+msgid "Calendar preview and export"
+msgstr ""
+
+#: inc/Renderer.php:295
+#, php-format
+msgid "Calendar preview: %s"
+msgstr ""
+
+#: inc/Renderer.php:309
+msgid "Show toolbar"
+msgstr ""
+
+#: inc/Renderer.php:313
+msgid "Exit preview"
+msgstr ""
+
+#: inc/Renderer.php:316
+msgid "Preparing your calendar..."
+msgstr ""
+
+#: inc/Renderer.php:372
+msgid "Condensed display"
+msgstr ""
+
+#: inc/Renderer.php:409 inc/Renderer.php:500 inc/Renderer.php:585
+msgid "Close"
+msgstr ""
+
+#: inc/Renderer.php:415
+msgid "Upload image"
+msgstr ""
+
+#: inc/Renderer.php:417
+msgid "Drag and drop an image here, or"
+msgstr ""
+
+#: inc/Renderer.php:419
+msgid "Choose file"
+msgstr ""
+
+#: inc/Renderer.php:422
+msgid ""
+"Large images are compressed in your browser before use. Nothing is uploaded "
+"to the server."
+msgstr ""
+
+#: inc/Renderer.php:429 inc/Renderer.php:454
+msgid "Cancel"
+msgstr ""
+
+#: inc/Renderer.php:431
+msgid "Use image"
+msgstr ""
+
+#: inc/Renderer.php:442
+msgid "Done"
+msgstr ""
+
+#: inc/Renderer.php:449
+msgid "Start a new design?"
+msgstr ""
+
+#: inc/Renderer.php:451
+msgid "Your saved design in this browser will be deleted."
+msgstr ""
+
+#: inc/Renderer.php:456
+msgid "New design"
+msgstr ""
+
+#: inc/Renderer.php:463 inc/Renderer.php:561
+msgid "History"
+msgstr ""
+
+#: inc/Renderer.php:465
+msgid "Snapshots are stored only in your browser."
+msgstr ""
+
+#: inc/Renderer.php:469
+msgid "Save snapshot"
+msgstr ""
+
+#: inc/Renderer.php:498 inc/Renderer.php:542
+msgid "Templates"
+msgstr ""
+
+#: inc/Renderer.php:502
+msgid ""
+"Pick a template to start from. You can keep customizing after applying it."
+msgstr ""
+
+#: inc/Renderer.php:543
+msgid "Upload"
+msgstr ""
+
+#: inc/Renderer.php:544
+msgid "Add text"
+msgstr ""
+
+#: inc/Renderer.php:545
+msgid "Add image"
+msgstr ""
+
+#: inc/Renderer.php:547
+msgid "Undo"
+msgstr ""
+
+#: inc/Renderer.php:550
+msgid "Redo"
+msgstr ""
+
+#: inc/Renderer.php:553
+msgid "Zoom out"
+msgstr ""
+
+#: inc/Renderer.php:556
+msgid "Fit to screen"
+msgstr ""
+
+#: inc/Renderer.php:558
+msgid "Zoom in"
+msgstr ""
+
+#: inc/Renderer.php:560
+msgid "Preview"
+msgstr ""
+
+#: inc/Renderer.php:563 inc/Renderer.php:581
+msgid "Settings"
+msgstr ""
+
+#: inc/Renderer.php:564
+msgid "Print"
+msgstr ""
+
+#: inc/Renderer.php:565
+msgid "Export PNG"
+msgstr ""
+
+#: inc/Renderer.php:566
+msgid "Export PDF"
+msgstr ""
+
+#: inc/Renderer.php:568
+msgid "Hide toolbar"
+msgstr ""
+
+#: inc/Renderer.php:579
+msgid "Calendar customization"
+msgstr ""
+
+#: inc/Renderer.php:583
+msgid "Reset"
+msgstr ""
+
+#: inc/Renderer.php:588 inc/Renderer.php:589
+msgid "Layout"
+msgstr ""
+
+#: inc/Renderer.php:590
+msgid "Year"
+msgstr ""
+
+#: inc/Renderer.php:591
+msgid "Start month"
+msgstr ""
+
+#: inc/Renderer.php:593
+msgid "Months shown"
+msgstr ""
+
+#: inc/Renderer.php:595
+msgid "Compact"
+msgstr ""
+
+#: inc/Renderer.php:595
+msgid "Standard"
+msgstr ""
+
+#: inc/Renderer.php:596
+msgid "Large"
+msgstr ""
+
+#: inc/Renderer.php:596
+msgid "Full width"
+msgstr ""
+
+#: inc/Renderer.php:602
+msgid "Week starts"
+msgstr ""
+
+#: inc/Renderer.php:603
+msgid "Monday"
+msgstr ""
+
+#: inc/Renderer.php:603 inc/Renderer.php:634
+msgid "Sunday"
+msgstr ""
+
+#: inc/Renderer.php:606
+msgid "Automatic (my country)"
+msgstr ""
+
+#: inc/Renderer.php:606
+msgid "No holidays"
+msgstr ""
+
+#: inc/Renderer.php:610
+msgid "Holidays"
+msgstr ""
+
+#: inc/Renderer.php:611
+msgid "Country"
+msgstr ""
+
+#: inc/Renderer.php:612
+msgid "Language"
+msgstr ""
+
+#: inc/Renderer.php:615
+msgid "Show holidays"
+msgstr ""
+
+#: inc/Renderer.php:616
+msgid "Show holiday list"
+msgstr ""
+
+#: inc/Renderer.php:617
+msgid "Mark today"
+msgstr ""
+
+#: inc/Renderer.php:619
+msgid "Header"
+msgstr ""
+
+#: inc/Renderer.php:620
+msgid "Show header"
+msgstr ""
+
+#: inc/Renderer.php:625
+msgid "Header background"
+msgstr ""
+
+#: inc/Renderer.php:628
+msgid "Background color"
+msgstr ""
+
+#: inc/Renderer.php:629
+msgid "Background image"
+msgstr ""
+
+#: inc/Renderer.php:632
+msgid "Accent"
+msgstr ""
+
+#: inc/Renderer.php:633
+msgid "Default day"
+msgstr ""
+
+#: inc/Renderer.php:633
+msgid "Friday"
+msgstr ""
+
+#: inc/Renderer.php:634
+msgid "Saturday"
+msgstr ""
+
+#: inc/Renderer.php:635
+msgid "Holiday"
+msgstr ""
+
+#: inc/Renderer.php:641
+msgid "Colors"
+msgstr ""
+
+#: inc/Renderer.php:644
+msgid "Leave empty to use the language default."
+msgstr ""
+
+#: inc/Renderer.php:648
+msgid "Day names"
+msgstr ""
+
+#: inc/Renderer.php:701
+msgid "Remove"
+msgstr ""
+
+#: inc/Renderer.php:761
+msgid "Public holidays this month"
+msgstr ""
+
+#: templates/calendar-page.php:36
+msgid "About this calendar"
+msgstr ""
