@@ -125,15 +125,15 @@
 .pkcal-topbar__actions { display: flex; align-items: center; gap: 6px;
     flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
 .pkcal-topbar__actions::-webkit-scrollbar { display: none; }
-.pkcal-app .pkcal-btn { background: rgba(255,255,255,0.08); color: #e8eef7;
+.pkcal-topbar .pkcal-btn { background: rgba(255,255,255,0.08); color: #e8eef7;
     border: 1px solid rgba(255,255,255,0.16); border-radius: 999px;
     padding: 8px 14px; font-size: 13px; font-weight: 700; white-space: nowrap;
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; min-height: 40px; }
-.pkcal-app .pkcal-btn:hover { background: rgba(255,255,255,0.18); }
-.pkcal-app .pkcal-btn--primary { background: #f4b942;
+.pkcal-topbar .pkcal-btn:hover { background: rgba(255,255,255,0.18); }
+.pkcal-topbar .pkcal-btn--primary { background: #f4b942;
     border-color: transparent; color: #231600; }
-.pkcal-app .pkcal-btn--primary:hover { background: #ffc95e; }
-.pkcal-app .pkcal-btn--danger { background: #b42318; color: #fff; }
+.pkcal-topbar .pkcal-btn--primary:hover { background: #ffc95e; }
+.pkcal-topbar .pkcal-btn--danger { background: #b42318; color: #fff; }
 .pkcal-app .pkcal-icon-btn { background: transparent; border: none; color: #c9d6ea;
     width: 40px; height: 40px; border-radius: 12px; display: inline-flex;
     align-items: center; justify-content: center; cursor: pointer; flex: none;
@@ -304,20 +304,20 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-btn:focus-visible, .pkcal-icon-btn:focus-visible,
 .pkcal-template:focus-visible { outline: none;
     box-shadow: 0 0 0 3px rgba(244,185,66,0.35); }
-.pkcal-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none;
-    box-shadow: none; }
+.pkcal-btn:disabled { background: #d9e1ec; border-color: #c3cedd;
+    color: #3d4c66; opacity: 1; cursor: not-allowed; box-shadow: none; }
 .pkcal-btn--ghost { background: transparent; border-color: rgba(5,41,98,0.22);
     color: #43506a; box-shadow: none; }
 .pkcal-btn--ghost:hover { background: rgba(5,41,98,0.06); color: #052962;
     box-shadow: none; }
 .pkcal-btn--primary { background: #052962;
-    border-color: transparent; color: #fff; } }
-.pkcal-btn--primary:hover { background: #0a3a7d; } }
-.pkcal-app .pkcal-btn--primary { background: #f4b942;
-    color: #231600; } }
+    border-color: transparent; color: #fff; }
+.pkcal-btn--primary:hover { background: #0a3a7d; }
+.pkcal-topbar .pkcal-btn--primary { background: #f4b942;
+    color: #231600; }
 .pkcal-btn--danger { background: #b42318;
-    border-color: transparent; color: #fff; } }
-.pkcal-btn--danger:hover { background: #912018; } }
+    border-color: transparent; color: #fff; }
+.pkcal-btn--danger:hover { background: #912018; }
 .pkcal-close-btn { width: 38px !important; height: 38px !important; flex: none;
     border-radius: 50% !important; display: inline-flex; align-items: center;
     justify-content: center; background: rgba(5,41,98,0.06) !important;
@@ -743,3 +743,58 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-context__item.is-danger:focus-visible { background: #fdf0ee;
     color: #912018; }
 .pkcal-context__sep { height: 1px; margin: 6px 8px; background: #e6edf5; }
+
+/* Layout background presets: light, dark, transparent checker. */
+.pkcal-bg-presets { grid-column: 1 / -1; display: grid;
+    grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pkcal-bg-preset { display: grid; gap: 7px; justify-items: center;
+    padding: 10px 6px; border: 1.5px solid #e2eaf3; border-radius: 12px;
+    background: #fff; font: inherit; font-size: 12.5px; font-weight: 700;
+    color: #202b3c; cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease; }
+.pkcal-bg-preset:hover { border-color: #b9c9de; background: #f8fafc; }
+.pkcal-bg-preset:focus-visible { outline: 2px solid #052962; outline-offset: 1px; }
+.pkcal-bg-preset.is-selected { border-color: #052962; background: #eef3fa; }
+.pkcal-bg-preset__swatch { width: 100%; height: 34px; border-radius: 8px;
+    border: 1px solid #dce2ea; box-sizing: border-box; }
+.pkcal-bg-preset__swatch--light { background: #ffffff; }
+.pkcal-bg-preset__swatch--dark { background: #111827; }
+.pkcal-bg-preset__swatch--transparent {
+    background: repeating-conic-gradient(#d7dee8 0% 25%, #ffffff 0% 50%);
+    background-size: 16px 16px; }
+.pkcal-field:has([data-pkcal-setting="bgPattern"]) { grid-column: 1 / -1; }
+
+/* Light surfaces: popup, panel, context menu, dropzone buttons */
+.pkcal-popup .pkcal-btn, .pkcal-panel .pkcal-btn,
+.pkcal-menu .pkcal-btn, .pkcal-dropzone .pkcal-btn {
+    background: #fff; color: #052962; border: 1px solid rgba(5,41,98,0.28); }
+.pkcal-popup .pkcal-btn:hover, .pkcal-panel .pkcal-btn:hover,
+.pkcal-menu .pkcal-btn:hover, .pkcal-dropzone .pkcal-btn:hover {
+    background: #eef3fa; color: #052962; }
+.pkcal-popup .pkcal-btn--primary, .pkcal-panel .pkcal-btn--primary,
+.pkcal-menu .pkcal-btn--primary, .pkcal-dropzone .pkcal-btn--primary {
+    background: #052962; border-color: #052962; color: #fff; }
+.pkcal-popup .pkcal-btn--primary:hover, .pkcal-panel .pkcal-btn--primary:hover,
+.pkcal-menu .pkcal-btn--primary:hover,
+.pkcal-dropzone .pkcal-btn--primary:hover {
+    background: #0a3a7d; color: #fff; }
+.pkcal-popup .pkcal-btn--ghost, .pkcal-panel .pkcal-btn--ghost {
+    background: #fff; border-color: rgba(5,41,98,0.35); color: #052962; }
+.pkcal-popup .pkcal-btn--danger, .pkcal-panel .pkcal-btn--danger {
+    background: #b42318; border-color: #b42318; color: #fff; }
+.pkcal-popup .pkcal-btn:disabled, .pkcal-panel .pkcal-btn:disabled,
+.pkcal-dropzone .pkcal-btn:disabled {
+    background: #d9e1ec; border-color: #b9c6d8; color: #33445e; opacity: 1; }
+.pkcal-topbar .pkcal-btn:disabled {
+    background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.22);
+    color: #aebfd6; opacity: 1; }
+.pkcal-toolbar .pkcal-btn { background: rgba(255,255,255,0.10);
+    border-color: rgba(255,255,255,0.22); color: #eef3fa; }
+.pkcal-toolbar .pkcal-btn:hover { background: rgba(255,255,255,0.20);
+    color: #fff; }
+.pkcal-toolbar .pkcal-btn--primary { background: #f4b942;
+    border-color: transparent; color: #231600; }
+.pkcal-toolbar .pkcal-btn--danger { background: #b42318;
+    border-color: transparent; color: #fff; }
+.pkcal-toolbar .pkcal-btn:disabled { background: rgba(255,255,255,0.14);
+    border-color: rgba(255,255,255,0.22); color: #aebfd6; }

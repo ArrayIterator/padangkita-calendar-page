@@ -99,6 +99,8 @@ final class Renderer
             'showList' => true,
             'showHeader' => true,
             'showToday' => true,
+            'bgMode' => 'color',
+            'bgPattern' => 'plain',
             'headerStyle' => 'flat',
             'titleAlign' => 'left',
             'accentStyle' => 'bar',
@@ -107,6 +109,7 @@ final class Renderer
             'colors' => [
                 'headerBg' => '#052962',
                 'bg' => '#ffffff',
+                'bgPattern' => '#d7e0ec',
                 'text' => '#202b3c',
                 'accent' => '#c62828',
                 'day' => '#202b3c',
@@ -352,6 +355,15 @@ final class Renderer
             'year' => __('Year', 'padangkita-calendar-page'),
             'country' => __('Country', 'padangkita-calendar-page'),
             'change_color' => __('Change color', 'padangkita-calendar-page'),
+            'bg_light' => __('Light', 'padangkita-calendar-page'),
+            'bg_dark' => __('Dark', 'padangkita-calendar-page'),
+            'bg_transparent' => __('Transparent', 'padangkita-calendar-page'),
+            'bg_pattern' => __('Background pattern', 'padangkita-calendar-page'),
+            'pattern_plain' => __('Plain', 'padangkita-calendar-page'),
+            'pattern_dots' => __('Dots', 'padangkita-calendar-page'),
+            'pattern_grid' => __('Grid', 'padangkita-calendar-page'),
+            'pattern_checker' => __('Checkerboard', 'padangkita-calendar-page'),
+            'transparent_white_note' => __('Transparent background is exported as white in PDF and print.', 'padangkita-calendar-page'),
             'restore' => __('Restore', 'padangkita-calendar-page'),
             'no_history' => __('No snapshots yet.', 'padangkita-calendar-page'),
             'elements' => [
@@ -765,8 +777,33 @@ final class Renderer
             . self::file('headerImage', __('Header image', $t))
             . self::color('headerBg', __('Header background', $t), $d['colors']['headerBg']));
 
+        $bgPresets = '<div class="pkcal-bg-presets" role="group" aria-label="'
+            . esc_attr__('Layout background', $t) . '">';
+        foreach ([
+            'light' => __('Light', $t),
+            'dark' => __('Dark', $t),
+            'transparent' => __('Transparent', $t),
+        ] as $preset => $label) {
+            $bgPresets .= '<button type="button" class="pkcal-bg-preset"'
+                . ' data-pkcal-bg-preset="' . $preset . '" aria-pressed="false">'
+                . '<span class="pkcal-bg-preset__swatch pkcal-bg-preset__swatch--'
+                . $preset . '" aria-hidden="true"></span>'
+                . '<span>' . esc_html($label) . '</span></button>';
+        }
+        $bgPresets .= '</div>'
+            . '<p class="pkcal-field__hint">'
+            . esc_html__('Layout background only. Transparent stays transparent in PNG export and shows as a checkerboard here; PDF and print use white.', $t)
+            . '</p>';
         $html .= self::group(__('Background', $t), false, 'background',
-            self::color('bg', __('Background color', $t), $d['colors']['bg'])
+            $bgPresets
+            . self::color('bg', __('Background color', $t), $d['colors']['bg'])
+            . self::select('bgPattern', __('Background pattern', $t), [
+                'plain' => __('Plain', $t),
+                'dots' => __('Dots', $t),
+                'grid' => __('Grid', $t),
+                'checker' => __('Checkerboard', $t),
+            ], $d['bgPattern'])
+            . self::color('bgPattern', __('Pattern color', $t), $d['colors']['bgPattern'])
             . self::file('bgImage', __('Background image', $t)));
 
         $colorFields = [

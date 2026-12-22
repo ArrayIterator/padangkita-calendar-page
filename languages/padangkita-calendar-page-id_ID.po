@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.5.6\n"
+"Project-Id-Version: padangkita-calendar-page 0.5.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 06:06+0000\n"
+"POT-Creation-Date: 2026-12-22 06:16+0000\n"
 "PO-Revision-Date: 2026-12-22 05:27+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: inc/Admin.php:44 inc/Admin.php:45 inc/Admin.php:208 inc/Renderer.php:295
+#: inc/Admin.php:44 inc/Admin.php:45 inc/Admin.php:208 inc/Renderer.php:390
 msgid "Calendar Builder"
 msgstr "Pembuat Kalender"
 
@@ -77,104 +77,140 @@ msgstr "Halaman Kalender"
 msgid "Public holidays and joint leave, straight from the official decree."
 msgstr "Hari libur nasional dan cuti bersama, langsung dari keputusan resmi."
 
-#: inc/Renderer.php:140
+#: inc/Renderer.php:149
 msgid "Single month"
 msgstr "Satu bulan"
 
-#: inc/Renderer.php:141
+#: inc/Renderer.php:150
 msgid "Single month, side panel"
 msgstr "Satu bulan, panel samping"
 
-#: inc/Renderer.php:142
+#: inc/Renderer.php:151
 msgid "Two months"
 msgstr "Dua bulan"
 
-#: inc/Renderer.php:143
+#: inc/Renderer.php:152
 msgid "Three months (quarter)"
 msgstr "Tiga bulan (triwulan)"
 
-#: inc/Renderer.php:144
+#: inc/Renderer.php:153
 msgid "Six months (half year)"
 msgstr "Enam bulan (semester)"
 
-#: inc/Renderer.php:145
+#: inc/Renderer.php:154
 msgid "Twelve months, one page"
 msgstr "Dua belas bulan, satu halaman"
 
-#: inc/Renderer.php:146
+#: inc/Renderer.php:155
 msgid "Twelve months poster"
 msgstr "Poster dua belas bulan"
 
-#: inc/Renderer.php:147
+#: inc/Renderer.php:156
 msgid "Descending (stacked)"
 msgstr "Menurun (bertumpuk)"
 
-#: inc/Renderer.php:211 inc/Renderer.php:875
+#: inc/Renderer.php:181
+msgid "Wooden Desk"
+msgstr "Meja Kayu"
+
+#: inc/Renderer.php:192
+msgid "Grand Mosque Poster"
+msgstr "Poster Masjid Agung"
+
+#: inc/Renderer.php:203
+msgid "White Gallery"
+msgstr "Galeri Putih"
+
+#: inc/Renderer.php:214
+msgid "Corporate Archive"
+msgstr "Arsip Korporat"
+
+#: inc/Renderer.php:225
+msgid "Dawn Rice Field"
+msgstr "Sawah Subuh"
+
+#: inc/Renderer.php:236
+msgid "Coastal Panel"
+msgstr "Panel Pesisir"
+
+#: inc/Renderer.php:247
+msgid "Elegant Night"
+msgstr "Malam Elegan"
+
+#: inc/Renderer.php:258
+msgid "Nusantara Brick"
+msgstr "Bata Nusantara"
+
+#: inc/Renderer.php:269
+msgid "Mono Studio"
+msgstr "Studio Mono"
+
+#: inc/Renderer.php:287 inc/Renderer.php:1020
 msgid "National holiday"
 msgstr "Libur nasional"
 
-#: inc/Renderer.php:212 inc/Renderer.php:669 inc/Renderer.php:874
+#: inc/Renderer.php:288 inc/Renderer.php:813 inc/Renderer.php:1019
 msgid "Joint leave"
 msgstr "Cuti bersama"
 
-#: inc/Renderer.php:213 inc/Renderer.php:888
+#: inc/Renderer.php:289 inc/Renderer.php:1033
 msgid "Source"
 msgstr "Sumber"
 
-#: inc/Renderer.php:214 inc/Renderer.php:879
+#: inc/Renderer.php:290 inc/Renderer.php:1024
 msgid "No public holidays in this period."
 msgstr "Tidak ada hari libur pada periode ini."
 
-#: inc/Renderer.php:215
+#: inc/Renderer.php:291
 #, php-format
 msgid "Holiday decree for %d has not been issued yet."
 msgstr "Keputusan hari libur tahun %d belum terbit."
 
-#: inc/Renderer.php:216
+#: inc/Renderer.php:292
 msgid "Showing holidays:"
 msgstr "Menampilkan hari libur:"
 
-#: inc/Renderer.php:217
+#: inc/Renderer.php:293
 msgid "Preparing export..."
 msgstr "Menyiapkan ekspor..."
 
-#: inc/Renderer.php:218
+#: inc/Renderer.php:294
 msgid "Export failed. Please try again."
 msgstr "Ekspor gagal. Silakan coba lagi."
 
-#: inc/Renderer.php:219
+#: inc/Renderer.php:295
 msgid "Today"
 msgstr "Hari ini"
 
-#: inc/Renderer.php:220 inc/Renderer.php:318
+#: inc/Renderer.php:296 inc/Renderer.php:413
 msgid "Edit text"
 msgstr "Ubah teks"
 
-#: inc/Renderer.php:221 inc/Renderer.php:626
+#: inc/Renderer.php:297 inc/Renderer.php:745
 msgid "Size"
 msgstr "Ukuran"
 
-#: inc/Renderer.php:222 inc/Renderer.php:485 inc/Renderer.php:630
+#: inc/Renderer.php:298 inc/Renderer.php:580 inc/Renderer.php:749
 msgid "Font"
 msgstr "Font"
 
-#: inc/Renderer.php:223
+#: inc/Renderer.php:299
 msgid "System fonts"
 msgstr "Font sistem"
 
-#: inc/Renderer.php:224
+#: inc/Renderer.php:300
 msgid "Google Fonts"
 msgstr "Google Fonts"
 
-#: inc/Renderer.php:225
+#: inc/Renderer.php:301
 msgid "Your fonts"
 msgstr "Font Anda"
 
-#: inc/Renderer.php:226 inc/Renderer.php:503 inc/Renderer.php:509
+#: inc/Renderer.php:302 inc/Renderer.php:598 inc/Renderer.php:604
 msgid "Upload custom font"
 msgstr "Unggah font kustom"
 
-#: inc/Renderer.php:227 inc/Renderer.php:512
+#: inc/Renderer.php:303 inc/Renderer.php:607
 msgid ""
 "WOFF2, WOFF, TTF, or OTF up to 5 MB. Stored only in your browser, never "
 "uploaded to the server."
@@ -182,271 +218,342 @@ msgstr ""
 "WOFF2, WOFF, TTF, atau OTF maks 5 MB. Hanya disimpan di browser Anda, tidak "
 "pernah diunggah ke server."
 
-#: inc/Renderer.php:228
+#: inc/Renderer.php:304
 msgid "Drag and drop a font file here, or"
 msgstr "Seret dan letakkan berkas font di sini, atau"
 
-#: inc/Renderer.php:229
+#: inc/Renderer.php:305
 msgid "That file is not a supported font (WOFF2, WOFF, TTF, OTF)."
 msgstr "Berkas itu bukan font yang didukung (WOFF2, WOFF, TTF, OTF)."
 
-#: inc/Renderer.php:230
+#: inc/Renderer.php:306
 msgid "Font file is too large (max 5 MB)."
 msgstr "Berkas font terlalu besar (maks 5 MB)."
 
-#: inc/Renderer.php:231
+#: inc/Renderer.php:307
 msgid "Font could not be loaded, using a fallback font."
 msgstr "Font tidak dapat dimuat, memakai font cadangan."
 
-#: inc/Renderer.php:232
+#: inc/Renderer.php:308
 msgid "Delete font"
 msgstr "Hapus font"
 
-#: inc/Renderer.php:233 inc/Renderer.php:495 inc/Renderer.php:496
+#: inc/Renderer.php:309 inc/Renderer.php:590 inc/Renderer.php:591
 msgid "Search fonts, or type any Google Fonts family name"
 msgstr "Cari font, atau ketik nama keluarga Google Fonts apa pun"
 
-#: inc/Renderer.php:234 inc/Renderer.php:498
-#, fuzzy
+#: inc/Renderer.php:310 inc/Renderer.php:593
 msgid "Fetch from Google Fonts"
-msgstr "Google Fonts"
+msgstr "Ambil dari Google Fonts"
 
-#: inc/Renderer.php:235
-#, fuzzy
+#: inc/Renderer.php:311
 msgid "Fetching..."
-msgstr "Menyimpan..."
+msgstr "Mengambil..."
 
-#: inc/Renderer.php:236
+#: inc/Renderer.php:312
 #, php-format
 msgid "Google Fonts family \"%s\" was not found. Check the spelling."
 msgstr "Keluarga Google Fonts \"%s\" tidak ditemukan. Periksa ejaannya."
 
-#: inc/Renderer.php:237
+#: inc/Renderer.php:313
 msgid "No matching font here. Fetch it from Google Fonts instead:"
 msgstr "Tidak ada font yang cocok di sini. Ambil dari Google Fonts:"
 
-#: inc/Renderer.php:238
+#: inc/Renderer.php:314
 msgid "All"
 msgstr "Semua"
 
-#: inc/Renderer.php:239
-#, fuzzy
+#: inc/Renderer.php:315
 msgid "Calendar 2027"
-msgstr "Kalender"
+msgstr "Kalender 2027"
 
-#: inc/Renderer.php:240
-#, fuzzy
+#: inc/Renderer.php:316
 msgid "Choose color"
-msgstr "Pilih berkas"
+msgstr "Pilih warna"
 
-#: inc/Renderer.php:241
+#: inc/Renderer.php:317
 msgid "Hex"
 msgstr "Hex"
 
-#: inc/Renderer.php:242
+#: inc/Renderer.php:318
 msgid "Hue"
 msgstr "Rona"
 
-#: inc/Renderer.php:243
-#, fuzzy
+#: inc/Renderer.php:319
 msgid "Saturation"
-msgstr "Sabtu"
+msgstr "Saturasi"
 
-#: inc/Renderer.php:244
+#: inc/Renderer.php:320
 msgid "Lightness"
 msgstr "Kecerahan"
 
-#: inc/Renderer.php:246 inc/Renderer.php:384 inc/Renderer.php:634
+#: inc/Renderer.php:322 inc/Renderer.php:479 inc/Renderer.php:753
 msgid "Sans"
 msgstr "Sans"
 
-#: inc/Renderer.php:247 inc/Renderer.php:385
+#: inc/Renderer.php:323 inc/Renderer.php:480
 msgid "Serif"
 msgstr "Serif"
 
-#: inc/Renderer.php:248
+#: inc/Renderer.php:324
 msgid "Display"
 msgstr "Display"
 
-#: inc/Renderer.php:249
+#: inc/Renderer.php:325
 msgid "Handwriting"
 msgstr "Tulisan tangan"
 
-#: inc/Renderer.php:250 inc/Renderer.php:387
+#: inc/Renderer.php:326 inc/Renderer.php:482
 msgid "Mono"
 msgstr "Mono"
 
-#: inc/Renderer.php:251 inc/Renderer.php:386
+#: inc/Renderer.php:327 inc/Renderer.php:481
 msgid "Rounded"
 msgstr "Membulat"
 
-#: inc/Renderer.php:253
+#: inc/Renderer.php:329
 msgid "Color"
 msgstr "Warna"
 
-#: inc/Renderer.php:254
+#: inc/Renderer.php:330
 msgid "Bold"
 msgstr "Tebal"
 
-#: inc/Renderer.php:255
+#: inc/Renderer.php:331
 msgid "Align"
 msgstr "Rata"
 
-#: inc/Renderer.php:256
+#: inc/Renderer.php:332
 msgid "Left"
 msgstr "Kiri"
 
-#: inc/Renderer.php:257
+#: inc/Renderer.php:333
 msgid "Center"
 msgstr "Tengah"
 
-#: inc/Renderer.php:258
+#: inc/Renderer.php:334
 msgid "Right"
 msgstr "Kanan"
 
-#: inc/Renderer.php:259
+#: inc/Renderer.php:335
 msgid "Upload / replace image"
 msgstr "Unggah / ganti gambar"
 
-#: inc/Renderer.php:260
+#: inc/Renderer.php:336
 msgid "Remove image"
 msgstr "Hapus gambar"
 
-#: inc/Renderer.php:261
+#: inc/Renderer.php:337
 msgid "Fit"
 msgstr "Pas"
 
-#: inc/Renderer.php:262
+#: inc/Renderer.php:338
 msgid "Cover"
 msgstr "Penuhi"
 
-#: inc/Renderer.php:263
+#: inc/Renderer.php:339
 msgid "Contain"
 msgstr "Muat"
 
-#: inc/Renderer.php:264
+#: inc/Renderer.php:340
 msgid "Delete"
 msgstr "Hapus"
 
-#: inc/Renderer.php:265
+#: inc/Renderer.php:341
 msgid "Hide"
 msgstr "Sembunyikan"
 
-#: inc/Renderer.php:266
+#: inc/Renderer.php:342
 msgid "Layout model"
 msgstr "Model tata letak"
 
-#: inc/Renderer.php:267
+#: inc/Renderer.php:343
 msgid "Day colors and holidays are in the side panel."
 msgstr "Warna hari dan hari libur ada di pengaturan."
 
-#: inc/Renderer.php:268
+#: inc/Renderer.php:344
 msgid "Saved in your browser"
 msgstr "Tersimpan di browser Anda"
 
-#: inc/Renderer.php:269
+#: inc/Renderer.php:345
 msgid "Saving..."
 msgstr "Menyimpan..."
 
-#: inc/Renderer.php:270
+#: inc/Renderer.php:346
 msgid "Browser storage unavailable, design kept for this visit only."
 msgstr "Penyimpanan browser tidak tersedia, desain hanya untuk kunjungan ini."
 
-#: inc/Renderer.php:271
+#: inc/Renderer.php:347
 msgid "Selected:"
 msgstr "Terpilih:"
 
-#: inc/Renderer.php:272
+#: inc/Renderer.php:348
+msgid "Duplicate"
+msgstr "Duplikat"
+
+#: inc/Renderer.php:349
+msgid "Bring forward"
+msgstr "Bawa ke depan"
+
+#: inc/Renderer.php:350
+msgid "Send backward"
+msgstr "Kirim ke belakang"
+
+#: inc/Renderer.php:351 inc/Renderer.php:691
+msgid "Add text"
+msgstr "Tambah teks"
+
+#: inc/Renderer.php:352 inc/Renderer.php:692
+msgid "Add image"
+msgstr "Tambah gambar"
+
+#: inc/Renderer.php:353 inc/Renderer.php:622 inc/Renderer.php:629
+#: inc/Renderer.php:689
+msgid "Templates"
+msgstr "Template"
+
+#: inc/Renderer.php:354
+msgid "Reset view"
+msgstr "Atur ulang tampilan"
+
+#: inc/Renderer.php:355 inc/Renderer.php:741
+msgid "Year"
+msgstr "Tahun"
+
+#: inc/Renderer.php:356 inc/Renderer.php:764
+msgid "Country"
+msgstr "Negara"
+
+#: inc/Renderer.php:357
+msgid "Change color"
+msgstr "Ubah warna"
+
+#: inc/Renderer.php:358 inc/Renderer.php:783
+msgid "Light"
+msgstr "Terang"
+
+#: inc/Renderer.php:359 inc/Renderer.php:784
+msgid "Dark"
+msgstr "Gelap"
+
+#: inc/Renderer.php:360 inc/Renderer.php:785
+msgid "Transparent"
+msgstr "Transparan"
+
+#: inc/Renderer.php:361 inc/Renderer.php:800
+msgid "Background pattern"
+msgstr "Pola latar"
+
+#: inc/Renderer.php:362 inc/Renderer.php:801
+msgid "Plain"
+msgstr "Polos"
+
+#: inc/Renderer.php:363 inc/Renderer.php:802
+msgid "Dots"
+msgstr "Titik-titik"
+
+#: inc/Renderer.php:364 inc/Renderer.php:803
+msgid "Grid"
+msgstr "Kisi"
+
+#: inc/Renderer.php:365 inc/Renderer.php:804
+msgid "Checkerboard"
+msgstr "Kotak-kotak"
+
+#: inc/Renderer.php:366
+msgid "Transparent background is exported as white in PDF and print."
+msgstr "Latar transparan diekspor sebagai putih di PDF dan cetak."
+
+#: inc/Renderer.php:367
 msgid "Restore"
 msgstr "Pulihkan"
 
-#: inc/Renderer.php:273
+#: inc/Renderer.php:368
 msgid "No snapshots yet."
 msgstr "Belum ada snapshot."
 
-#: inc/Renderer.php:275 inc/Renderer.php:661
+#: inc/Renderer.php:370 inc/Renderer.php:797
 msgid "Background"
 msgstr "Latar"
 
-#: inc/Renderer.php:276 inc/Renderer.php:658
+#: inc/Renderer.php:371 inc/Renderer.php:777
 msgid "Header image"
 msgstr "Gambar header"
 
-#: inc/Renderer.php:277 inc/Renderer.php:655
+#: inc/Renderer.php:372 inc/Renderer.php:774
 msgid "Title"
 msgstr "Judul"
 
-#: inc/Renderer.php:278 inc/Renderer.php:656
+#: inc/Renderer.php:373 inc/Renderer.php:775
 msgid "Subtitle"
 msgstr "Subjudul"
 
-#: inc/Renderer.php:279
+#: inc/Renderer.php:374
 msgid "Calendar"
 msgstr "Kalender"
 
-#: inc/Renderer.php:280
+#: inc/Renderer.php:375
 msgid "Holiday list"
 msgstr "Daftar hari libur"
 
-#: inc/Renderer.php:281 inc/Renderer.php:657
+#: inc/Renderer.php:376 inc/Renderer.php:776
 msgid "Footer text"
 msgstr "Teks footer"
 
-#: inc/Renderer.php:282
+#: inc/Renderer.php:377
 msgid "Image"
 msgstr "Gambar"
 
-#: inc/Renderer.php:283 inc/Renderer.php:666
+#: inc/Renderer.php:378 inc/Renderer.php:810
 msgid "Text"
 msgstr "Teks"
 
-#: inc/Renderer.php:302
+#: inc/Renderer.php:397
 msgid "Calendar preview and export"
 msgstr "Pratinjau dan ekspor kalender"
 
-#: inc/Renderer.php:307
+#: inc/Renderer.php:402
 #, php-format
 msgid "Calendar preview: %s"
 msgstr "Pratinjau kalender: %s"
 
-#: inc/Renderer.php:324
+#: inc/Renderer.php:419
 msgid "Show toolbar"
 msgstr "Tampilkan toolbar"
 
-#: inc/Renderer.php:328
+#: inc/Renderer.php:423
 msgid "Exit preview"
 msgstr "Keluar pratinjau"
 
-#: inc/Renderer.php:331
+#: inc/Renderer.php:426
 msgid "Preparing your calendar..."
 msgstr "Menyiapkan kalender Anda..."
 
-#: inc/Renderer.php:388
+#: inc/Renderer.php:483
 msgid "Condensed display"
 msgstr "Display ramping"
 
-#: inc/Renderer.php:425 inc/Renderer.php:528 inc/Renderer.php:614
+#: inc/Renderer.php:520 inc/Renderer.php:625 inc/Renderer.php:733
 msgid "Close"
 msgstr "Tutup"
 
-#: inc/Renderer.php:431 inc/Renderer.php:433
+#: inc/Renderer.php:526 inc/Renderer.php:528
 msgid "Upload image"
 msgstr "Unggah gambar"
 
-#: inc/Renderer.php:436
-#, fuzzy
+#: inc/Renderer.php:531
 msgid "Drag and drop an image here"
-msgstr "Seret dan letakkan gambar di sini, atau"
+msgstr "Seret dan letakkan gambar di sini"
 
-#: inc/Renderer.php:437 inc/Renderer.php:507
+#: inc/Renderer.php:532 inc/Renderer.php:602
 msgid "or"
 msgstr "atau"
 
-#: inc/Renderer.php:439 inc/Renderer.php:784
+#: inc/Renderer.php:534 inc/Renderer.php:929
 msgid "Choose file"
 msgstr "Pilih berkas"
 
-#: inc/Renderer.php:442
+#: inc/Renderer.php:537
 msgid ""
 "Large images are compressed in your browser before use. Nothing is uploaded "
 "to the server."
@@ -454,333 +561,271 @@ msgstr ""
 "Gambar besar dikompresi di browser Anda sebelum digunakan. Tidak ada yang "
 "diunggah ke server."
 
-#: inc/Renderer.php:449 inc/Renderer.php:463
+#: inc/Renderer.php:544 inc/Renderer.php:558
 msgid "Cancel"
 msgstr "Batal"
 
-#: inc/Renderer.php:451
+#: inc/Renderer.php:546
 msgid "Use image"
 msgstr "Gunakan gambar"
 
-#: inc/Renderer.php:458
+#: inc/Renderer.php:553
 msgid "Start a new design?"
 msgstr "Mulai desain baru?"
 
-#: inc/Renderer.php:460
+#: inc/Renderer.php:555
 msgid "Your saved design in this browser will be deleted."
 msgstr "Desain tersimpan Anda di browser ini akan dihapus."
 
-#: inc/Renderer.php:465
+#: inc/Renderer.php:560
 msgid "New design"
 msgstr "Desain baru"
 
-#: inc/Renderer.php:472 inc/Renderer.php:589
+#: inc/Renderer.php:567 inc/Renderer.php:708
 msgid "History"
 msgstr "Riwayat"
 
-#: inc/Renderer.php:474
+#: inc/Renderer.php:569
 msgid "Snapshots are stored only in your browser."
 msgstr "Snapshot hanya disimpan di browser Anda."
 
-#: inc/Renderer.php:478
+#: inc/Renderer.php:573
 msgid "Save snapshot"
 msgstr "Simpan snapshot"
 
-#: inc/Renderer.php:487
+#: inc/Renderer.php:582
 msgid "Pick a font, or type any Google Fonts family name and fetch it live."
 msgstr "Pilih font, atau ketik nama keluarga Google Fonts apa pun dan ambil langsung."
+"Pilih font, atau ketik nama keluarga Google Fonts apa pun dan ambil langsung."
+"Pilih font, atau ketik nama keluarga Google Fonts apa pun dan ambil langsung."
 
-#: inc/Renderer.php:506
-#, fuzzy
+#: inc/Renderer.php:601
 msgid "Drag and drop a font file here"
-msgstr "Seret dan letakkan berkas font di sini, atau"
+msgstr "Seret dan letakkan berkas font di sini"
 
-#: inc/Renderer.php:526 inc/Renderer.php:570
-msgid "Templates"
-msgstr "Template"
-
-#: inc/Renderer.php
+#: inc/Renderer.php:627
 msgid "Pick a template to preview it. Apply it, then keep customizing."
 msgstr "Pilih template untuk pratinjau. Terapkan, lalu lanjutkan menyesuaikan."
 
-#: inc/Renderer.php:571
+#: inc/Renderer.php:658
+msgid "Apply template"
+msgstr "Terapkan template"
+
+#: inc/Renderer.php:690
 msgid "Upload"
 msgstr "Unggah gambar"
 
-#: inc/Renderer.php:572
-msgid "Add text"
-msgstr "Tambah teks"
-
-#: inc/Renderer.php:573
-msgid "Add image"
-msgstr "Tambah gambar"
-
-#: inc/Renderer.php:575
+#: inc/Renderer.php:694
 msgid "Undo"
 msgstr "Urungkan"
 
-#: inc/Renderer.php:578
+#: inc/Renderer.php:697
 msgid "Redo"
 msgstr "Ulangi"
 
-#: inc/Renderer.php:581
+#: inc/Renderer.php:700
 msgid "Zoom out"
 msgstr "Perkecil"
 
-#: inc/Renderer.php:584
+#: inc/Renderer.php:703
 msgid "Fit to screen"
 msgstr "Pas layar"
 
-#: inc/Renderer.php:586
+#: inc/Renderer.php:705
 msgid "Zoom in"
 msgstr "Perbesar"
 
-#: inc/Renderer.php:588
+#: inc/Renderer.php:707
 msgid "Preview"
 msgstr "Pratinjau"
 
-#: inc/Renderer.php:591 inc/Renderer.php:609
+#: inc/Renderer.php:710 inc/Renderer.php:728
 msgid "Settings"
 msgstr "Pengaturan"
 
-#: inc/Renderer.php:592
+#: inc/Renderer.php:711
 msgid "Print"
 msgstr "Cetak"
 
-#: inc/Renderer.php:593
+#: inc/Renderer.php:712
 msgid "Export PNG"
 msgstr "Ekspor PNG"
 
-#: inc/Renderer.php:594
+#: inc/Renderer.php:713
 msgid "Export PDF"
 msgstr "Ekspor PDF"
 
-#: inc/Renderer.php:596
+#: inc/Renderer.php:715
 msgid "Hide toolbar"
 msgstr "Sembunyikan toolbar"
 
-#: inc/Renderer.php:607
+#: inc/Renderer.php:726
 msgid "Calendar customization"
 msgstr "Kustomisasi kalender"
 
-#: inc/Renderer.php:611
+#: inc/Renderer.php:730
 msgid "Changes apply instantly and are saved in your browser."
 msgstr "Perubahan diterapkan langsung dan disimpan di browser Anda."
 
-#: inc/Renderer.php:620 inc/Renderer.php:621
+#: inc/Renderer.php:739 inc/Renderer.php:740
 msgid "Layout"
 msgstr "Tata letak"
 
-#: inc/Renderer.php:622
-msgid "Year"
-msgstr "Tahun"
-
-#: inc/Renderer.php:623
+#: inc/Renderer.php:742
 msgid "Start month"
 msgstr "Bulan mulai"
 
-#: inc/Renderer.php:625
+#: inc/Renderer.php:744
 msgid "Months shown"
 msgstr "Bulan ditampilkan"
 
-#: inc/Renderer.php:627
+#: inc/Renderer.php:746
 msgid "Compact"
 msgstr "Ringkas"
 
-#: inc/Renderer.php:627
+#: inc/Renderer.php:746
 msgid "Standard"
 msgstr "Standar"
 
-#: inc/Renderer.php:628
+#: inc/Renderer.php:747
 msgid "Large"
 msgstr "Besar"
 
-#: inc/Renderer.php:628
+#: inc/Renderer.php:747
 msgid "Full width"
 msgstr "Lebar penuh"
 
-#: inc/Renderer.php:636
+#: inc/Renderer.php:755
 msgid "Week starts"
 msgstr "Awal minggu"
 
-#: inc/Renderer.php:637
+#: inc/Renderer.php:756
 msgid "Monday"
 msgstr "Senin"
 
-#: inc/Renderer.php:637 inc/Renderer.php:668
+#: inc/Renderer.php:756 inc/Renderer.php:812
 msgid "Sunday"
 msgstr "Minggu"
 
-#: inc/Renderer.php:640
+#: inc/Renderer.php:759
 msgid "Automatic (my country)"
 msgstr "Otomatis (negara saya)"
 
-#: inc/Renderer.php:640
+#: inc/Renderer.php:759
 msgid "No holidays"
 msgstr "Tanpa hari libur"
 
-#: inc/Renderer.php:644
+#: inc/Renderer.php:763
 msgid "Holidays"
 msgstr "Hari libur"
 
-#: inc/Renderer.php:645
-msgid "Country"
-msgstr "Negara"
-
-#: inc/Renderer.php:646
+#: inc/Renderer.php:765
 msgid "Language"
 msgstr "Bahasa"
 
-#: inc/Renderer.php:649
+#: inc/Renderer.php:768
 msgid "Show holidays"
 msgstr "Tampilkan hari libur"
 
-#: inc/Renderer.php:650
+#: inc/Renderer.php:769
 msgid "Show holiday list"
 msgstr "Tampilkan daftar hari libur"
 
-#: inc/Renderer.php:651
+#: inc/Renderer.php:770
 msgid "Mark today"
 msgstr "Tandai hari ini"
 
-#: inc/Renderer.php:653
+#: inc/Renderer.php:772
 msgid "Header"
 msgstr "Header"
 
-#: inc/Renderer.php:654
+#: inc/Renderer.php:773
 msgid "Show header"
 msgstr "Tampilkan header"
 
-#: inc/Renderer.php:659
+#: inc/Renderer.php:778
 msgid "Header background"
 msgstr "Latar header"
 
-#: inc/Renderer.php:662
+#: inc/Renderer.php:781
+msgid "Layout background"
+msgstr "Latar layout"
+
+#: inc/Renderer.php:795
+msgid ""
+"Layout background only. Transparent stays transparent in PNG export and "
+"shows as a checkerboard here; PDF and print use white."
+msgstr ""
+
+#: inc/Renderer.php:799
 msgid "Background color"
 msgstr "Warna latar"
 
-#: inc/Renderer.php:663
+#: inc/Renderer.php:806
+msgid "Pattern color"
+msgstr "Warna pola"
+
+#: inc/Renderer.php:807
 msgid "Background image"
 msgstr "Gambar latar"
 
-#: inc/Renderer.php:666
+#: inc/Renderer.php:810
 msgid "Accent"
 msgstr "Aksen"
 
-#: inc/Renderer.php:667
+#: inc/Renderer.php:811
 msgid "Default day"
 msgstr "Hari biasa"
 
-#: inc/Renderer.php:667
+#: inc/Renderer.php:811
 msgid "Friday"
 msgstr "Jumat"
 
-#: inc/Renderer.php:668
+#: inc/Renderer.php:812
 msgid "Saturday"
 msgstr "Sabtu"
 
-#: inc/Renderer.php:669
+#: inc/Renderer.php:813
 msgid "Holiday"
 msgstr "Hari libur"
 
-#: inc/Renderer.php:675
+#: inc/Renderer.php:814
+msgid "Header title"
+msgstr "Judul header"
+
+#: inc/Renderer.php:814
+msgid "Header subtitle"
+msgstr "Subjudul header"
+
+#: inc/Renderer.php:820
 msgid "Colors"
 msgstr "Warna"
 
-#: inc/Renderer.php:678
+#: inc/Renderer.php:823
 msgid "Leave empty to use the language default."
 msgstr "Kosongkan untuk memakai bahasa bawaan."
 
-#: inc/Renderer.php:682
+#: inc/Renderer.php:827
 msgid "Day names"
 msgstr "Nama hari"
 
-#: inc/Renderer.php:686
+#: inc/Renderer.php:831
 msgid "Reset to start"
 msgstr "Atur ulang ke awal"
 
-#: inc/Renderer.php:789
+#: inc/Renderer.php:934
 msgid "Remove"
 msgstr "Hapus"
 
-#: inc/Renderer.php:864
+#: inc/Renderer.php:1009
 msgid "Public holidays this month"
 msgstr "Hari libur bulan ini"
 
-#: templates/calendar-page.php:36
-msgid "About this calendar"
-msgstr "Tentang kalender ini"
+#~ msgid "About this calendar"
+#~ msgstr "Tentang kalender ini"
 
 #~ msgid "Done"
 #~ msgstr "Selesai"
 
 #~ msgid "Reset"
 #~ msgstr "Atur ulang"
-
-#: inc/Renderer.php
-msgid "Wooden Desk"
-msgstr "Meja Kayu"
-
-#: inc/Renderer.php
-msgid "Grand Mosque Poster"
-msgstr "Poster Masjid Agung"
-
-#: inc/Renderer.php
-msgid "White Gallery"
-msgstr "Galeri Putih"
-
-#: inc/Renderer.php
-msgid "Corporate Archive"
-msgstr "Arsip Korporat"
-
-#: inc/Renderer.php
-msgid "Dawn Rice Field"
-msgstr "Sawah Subuh"
-
-#: inc/Renderer.php
-msgid "Coastal Panel"
-msgstr "Panel Pesisir"
-
-#: inc/Renderer.php
-msgid "Elegant Night"
-msgstr "Malam Elegan"
-
-#: inc/Renderer.php
-msgid "Nusantara Brick"
-msgstr "Bata Nusantara"
-
-#: inc/Renderer.php
-msgid "Mono Studio"
-msgstr "Studio Mono"
-
-#: inc/Renderer.php
-msgid "Apply template"
-msgstr "Terapkan template"
-
-#: inc/Renderer.php
-msgid "Header title"
-msgstr "Judul header"
-
-#: inc/Renderer.php
-msgid "Header subtitle"
-msgstr "Subjudul header"
-
-#: inc/Renderer.php
-msgid "Duplicate"
-msgstr "Duplikat"
-
-#: inc/Renderer.php
-msgid "Bring forward"
-msgstr "Bawa ke depan"
-
-#: inc/Renderer.php
-msgid "Send backward"
-msgstr "Kirim ke belakang"
-
-#: inc/Renderer.php
-msgid "Reset view"
-msgstr "Atur ulang tampilan"
-
-#: inc/Renderer.php
-msgid "Change color"
-msgstr "Ubah warna"

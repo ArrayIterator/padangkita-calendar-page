@@ -27,6 +27,98 @@ function pickCountry(detected, supported, fallback) {
     return supported.indexOf(detected) !== -1 ? detected : fallback;
 }
 
+
+/*
+ * Layout background: color, transparent, and an exported pattern.
+ * Transparent shows as a checkerboard in the editor only; PNG
+ * export keeps real transparency, PDF and print fall back to
+ * white because paper and PDF pages have no transparency here.
+ */
+const BG_PATTERNS = ['plain', 'dots', 'grid', 'checker'];
+
+function normalizeBg(state) {
+    const colors = (state && state.colors) || {};
+    return {
+        mode: state && state.bgMode === 'transparent' ? 'transparent' : 'color',
+        pattern: BG_PATTERNS.indexOf(state && state.bgPattern) !== -1
+            ? state.bgPattern : 'plain',
+        color: colors.bg || '#ffffff',
+        patternColor: colors.bgPattern || '#d7e0ec'
+    };
+}
+
+function applyBgPreset(state, preset) {
+    state.colors = state.colors || {};
+    if (preset === 'transparent') {
+        state.bgMode = 'transparent';
+    } else if (preset === 'dark') {
+        state.bgMode = 'color';
+        state.colors.bg = '#111827';
+        state.colors.bgPattern = '#334155';
+        ['text', 'day', 'friday', 'saturday'].forEach((key) => {
+            state.colors[key] = '#f8fafc';
+        });
+    } else if (preset === 'light') {
+        state.bgMode = 'color';
+        state.colors.bg = '#ffffff';
+        state.colors.bgPattern = '#d7e0ec';
+        ['text', 'day', 'friday', 'saturday'].forEach((key) => {
+            state.colors[key] = '#202b3c';
+        });
+    }
+    return state;
+}
+
+function bgPaintPlan(state, target) {
+    const bg = normalizeBg(state);
+    const transparent = bg.mode === 'transparent';
+    const paper = target === 'pdf' || target === 'print';
+    return {
+        fill: transparent ? (paper ? '#ffffff' : null) : bg.color,
+        checkerIndicator: transparent && !paper && target !== 'png',
+        pattern: transparent && bg.pattern === 'checker' ? 'plain' : bg.pattern,
+        patternColor: bg.patternColor,
+        transparent
+    };
+}
+
+function drawBgPattern(ctx, w, h, pattern, color, base) {
+    if (pattern === 'checker') {
+        const size = 28;
+        ctx.fillStyle = color;
+        for (let y = 0; y < h; y += size) {
+            for (let x = 0; x < w; x += size) {
+                if ((x / size + y / size) % 2 === 0) {
+                    ctx.fillRect(x, y, size, size);
+                }
+            }
+        }
+    } else if (pattern === 'dots') {
+        ctx.fillStyle = color;
+        for (let y = 18; y < h; y += 36) {
+            for (let x = 18; x < w; x += 36) {
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    } else if (pattern === 'grid') {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 36; x < w; x += 36) {
+            ctx.moveTo(x + 0.5, 0);
+            ctx.lineTo(x + 0.5, h);
+        }
+        for (let y = 36; y < h; y += 36) {
+            ctx.moveTo(0, y + 0.5);
+            ctx.lineTo(w, y + 0.5);
+        }
+        ctx.stroke();
+    }
+    void base;
+}
+
 function monthSequence(year, startMonth, count) {
     const months = [];
     for (let i = 0; i < count; i++) {
@@ -63,6 +155,8 @@ function applyTemplate(state, preset, monthCounts, years) {
         if (key !== 'colors') state[key] = settings[key];
     });
     state.colors = { ...state.colors, ...(settings.colors || {}) };
+    if (!settings.bgMode) state.bgMode = 'color';
+    if (!settings.bgPattern) state.bgPattern = 'plain';
     state.months = (monthCounts && monthCounts[state.layout]) || state.months || 1;
     return clampToYears(state, years);
 }
@@ -464,7 +558,8 @@ if (typeof module !== 'undefined' && module.exports) {
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
         customFontDisplayName, CUSTOM_FONT_MAX_BYTES,
         normalizeGoogleFamily, googleFontFetchUrl, filterGoogleFonts,
-        normalizeHex, hexToHsl, hslToHex, dropdownNextIndex };
+        normalizeHex, hexToHsl, hslToHex, dropdownNextIndex,
+        normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS };
 }
 
 function ready(fn) {
@@ -576,7 +671,7 @@ function setupTool(root) {
             .map((iso) => ({ date: iso, name: holidays[iso].name, type: holidays[iso].type }));
     }
 
-    function draw(target, scale) {
+    function draw(target, scale, opts) {
         const months = monthSequence(state.year, state.startMonth, state.months);
         const items = visibleHolidays(months);
         const g = geometry(state, items.length);
@@ -595,7 +690,7 @@ function setupTool(root) {
         target.height = g.h * scale;
         const ctx = target.getContext('2d');
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
-        paint(ctx, g, months, items);
+        paint(ctx, g, months, items, (opts && opts.target) || 'editor');
         return g;
     }
 
@@ -606,6 +701,8 @@ function setupTool(root) {
         if (box) {
             box.style.width = design.w + 'px';
             box.style.height = design.h + 'px';
+            box.style.background = normalizeBg(state).mode === 'transparent'
+                ? 'transparent' : '';
         }
         const fitKey = [state.layout, state.months, state.size, design.w, design.h].join('|');
         if (!viewFitted || fitKey !== fittedKey) {
@@ -772,21 +869,41 @@ function setupTool(root) {
         return Promise.all([...values].map(ensureFont));
     }
 
-    function paint(ctx, g, months, items) {
-        const c = state.colors;
-        ctx.fillStyle = c.bg;
-        ctx.fillRect(0, 0, g.w, g.h);
+    function paint(ctx, g, months, items, target) {
+        const plan = bgPaintPlan(state, target);
+        ctx.clearRect(0, 0, g.w, g.h);
+        if (plan.fill) {
+            ctx.fillStyle = plan.fill;
+            ctx.fillRect(0, 0, g.w, g.h);
+        }
+        if (plan.checkerIndicator) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, g.w, g.h);
+            drawBgPattern(ctx, g.w, g.h, 'checker', '#d7dee8');
+        }
+        if (plan.pattern !== 'plain') {
+            drawBgPattern(ctx, g.w, g.h, plan.pattern, plan.patternColor);
+        }
         [...state.elements].filter((el) => !el.hidden)
             .sort((a, b) => a.z - b.z)
-            .forEach((el) => drawElement(ctx, el, g, months, items));
+            .forEach((el) => drawElement(ctx, el, g, months, items, plan));
     }
 
-    function drawElement(ctx, el, g, months, items) {
+    function drawElement(ctx, el, g, months, items, plan) {
         const c = state.colors;
         const img = images[el.id] && images[el.id].img;
         if (el.type === 'background') {
-            ctx.fillStyle = c.bg;
-            ctx.fillRect(el.x, el.y, el.w, el.h);
+            if (plan && plan.fill && !el.dirty) {
+                ctx.fillStyle = plan.fill;
+                ctx.fillRect(el.x, el.y, el.w, el.h);
+                if (plan.pattern !== 'plain') {
+                    drawBgPattern(ctx, g.w, g.h, plan.pattern,
+                        plan.patternColor);
+                }
+            } else if (plan && plan.fill && el.dirty) {
+                ctx.fillStyle = plan.fill;
+                ctx.fillRect(el.x, el.y, el.w, el.h);
+            }
             if (img) drawImageFit(ctx, img, el);
         } else if (el.type === 'headerImage') {
             ctx.fillStyle = headerFill(ctx, el.x, el.y, el.w, el.h);
@@ -1494,6 +1611,16 @@ function setupTool(root) {
             const key = button.getAttribute('data-pkcal-color');
             wireSwatch(button, (hex) => {
                 state.colors[key] = hex;
+                if (key === 'bg') state.bgMode = 'color';
+                syncPanel();
+                render();
+            });
+        });
+        root.querySelectorAll('[data-pkcal-bg-preset]').forEach((button) => {
+            button.addEventListener('click', () => {
+                applyBgPreset(state,
+                    button.getAttribute('data-pkcal-bg-preset'));
+                syncPanel();
                 render();
             });
         });
@@ -1547,6 +1674,16 @@ function setupTool(root) {
         root.querySelectorAll('[data-pkcal-color]').forEach((button) => {
             setSwatchValue(button,
                 state.colors[button.getAttribute('data-pkcal-color')]);
+        });
+        const bg = normalizeBg(state);
+        const activePreset = bg.mode === 'transparent' ? 'transparent'
+            : bg.color === '#111827' ? 'dark'
+            : bg.color === '#ffffff' ? 'light' : '';
+        root.querySelectorAll('[data-pkcal-bg-preset]').forEach((button) => {
+            const active = button.getAttribute('data-pkcal-bg-preset')
+                === activePreset;
+            button.classList.toggle('is-selected', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         const current = root.querySelector('[data-pkcal-font-current]');
         if (current) {
@@ -1852,6 +1989,11 @@ function setupTool(root) {
                 controls += control(L.color,
                     '<span data-tb-swatch="bgColor" data-color-key="' + colorKey + '"></span>');
             }
+            if (el.type === 'background') {
+                controls += control(L.bg_pattern,
+                    '<span data-tb-dropdown="bgPreset"></span>')
+                    + '<span data-tb-dropdown="bgPattern"></span>';
+            }
             controls += '<button type="button" class="pkcal-btn" data-tb="upload">'
                 + L.upload_replace + '</button>'
                 + control(L.fit, '<span data-tb-dropdown="fit"></span>');
@@ -1895,6 +2037,31 @@ function setupTool(root) {
                     el.fit === 'contain' ? 'contain' : 'cover',
                     (value) => { el.fit = value; el.dirty = true; render(); },
                     L.fit);
+            } else if (action === 'bgPreset') {
+                const bg = normalizeBg(state);
+                dropdown = createDropdown(
+                    [['light', L.bg_light], ['dark', L.bg_dark],
+                        ['transparent', L.bg_transparent]],
+                    bg.mode === 'transparent' ? 'transparent'
+                        : bg.color === '#111827' ? 'dark' : 'light',
+                    (value) => {
+                        applyBgPreset(state, value);
+                        syncPanel();
+                        render();
+                    },
+                    L.bg_pattern);
+            } else if (action === 'bgPattern') {
+                dropdown = createDropdown(
+                    [['plain', L.pattern_plain], ['dots', L.pattern_dots],
+                        ['grid', L.pattern_grid],
+                        ['checker', L.pattern_checker]],
+                    normalizeBg(state).pattern,
+                    (value) => {
+                        state.bgPattern = value;
+                        syncPanel();
+                        render();
+                    },
+                    L.bg_pattern);
             } else if (action === 'layout') {
                 dropdown = createDropdown(
                     Object.keys(config.monthCounts).map((layout) =>
@@ -1923,6 +2090,7 @@ function setupTool(root) {
             slot.replaceWith(createSwatch(value, (hex) => {
                 if (action === 'bgColor') {
                     state.colors[colorKey] = hex;
+                    if (colorKey === 'bg') state.bgMode = 'color';
                     syncPanel();
                 } else {
                     el.color = hex;
@@ -3023,9 +3191,9 @@ function setupTool(root) {
         if (status) status.textContent = text || '';
     }
 
-    function exportCanvas() {
+    function exportCanvas(target) {
         const off = document.createElement('canvas');
-        draw(off, 2);
+        draw(off, 2, { target: target || 'png' });
         return off;
     }
 
@@ -3182,14 +3350,42 @@ function setupTool(root) {
                     ...layer
                 ];
             }
-            if (el.type === 'headerImage' || el.type === 'background') {
+            if (el.type === 'background') {
+                const preset = (value, label) => item(label, () => {
+                    applyBgPreset(state, value);
+                    syncPanel();
+                    render();
+                });
+                const pattern = (value, label) => item(
+                    L.bg_pattern + ': ' + label, () => {
+                        state.bgPattern = value;
+                        syncPanel();
+                        render();
+                    });
+                return [
+                    preset('light', L.bg_light),
+                    preset('dark', L.bg_dark),
+                    preset('transparent', L.bg_transparent),
+                    item(L.change_color, toolbarSwatch),
+                    sep(),
+                    pattern('plain', L.pattern_plain),
+                    pattern('dots', L.pattern_dots),
+                    pattern('grid', L.pattern_grid),
+                    pattern('checker', L.pattern_checker),
+                    sep(),
+                    item(L.upload_replace, () => openUpload(el.id)),
+                    sep(),
+                    ...layer
+                ];
+            }
+            if (el.type === 'headerImage') {
                 return [
                     item(L.change_color, toolbarSwatch),
                     item(L.upload_replace, () => openUpload(el.id)),
                     sep(),
                     ...layer,
-                    ...(el.type === 'headerImage'
-                        ? [sep(), item(L.hide, () => remove(el), true)] : [])
+                    sep(),
+                    item(L.hide, () => remove(el), true)
                 ];
             }
             return [
@@ -3257,7 +3453,7 @@ function setupTool(root) {
             setStatus(config.labels.preparing);
             ensureDesignFonts().then(() => {
             try {
-                exportCanvas().toBlob((blob) => {
+                exportCanvas('png').toBlob((blob) => {
                     if (!blob) {
                         setStatus(config.labels.export_failed);
                         return;
@@ -3278,7 +3474,10 @@ function setupTool(root) {
         if (pdf) pdf.addEventListener('click', () => {
             setStatus(config.labels.preparing);
             Promise.all([loadPdf(), ensureDesignFonts()]).then(() => {
-                const off = exportCanvas();
+                if (normalizeBg(state).mode === 'transparent') {
+                    setStatus(config.labels.transparent_white_note);
+                }
+                const off = exportCanvas('pdf');
                 const landscape = off.width > off.height;
                 const doc = new window.jspdf.jsPDF({
                     orientation: landscape ? 'landscape' : 'portrait',
@@ -3306,7 +3505,10 @@ function setupTool(root) {
             }
             area.innerHTML = '';
             const img = document.createElement('img');
-            img.src = exportCanvas().toDataURL('image/png');
+            if (normalizeBg(state).mode === 'transparent') {
+                setStatus(config.labels.transparent_white_note);
+            }
+            img.src = exportCanvas('print').toDataURL('image/png');
             img.alt = '';
             area.appendChild(img);
             window.print();

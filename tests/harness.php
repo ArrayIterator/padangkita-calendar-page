@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.5.6');
+define('PKCAL_VERSION', '0.5.8');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -533,6 +533,24 @@ check('context menu per element', str_contains($canvasJs, 'bindContextMenu')
     && str_contains($css, '.pkcal-context__item'));
 check('zoom shortcuts', str_contains($canvasJs, "event.key === '0') fitStage()")
     && str_contains($canvasJs, "event.key === '1') zoomBy(1 / view.scale)"));
+
+check('layout background presets and patterns',
+    str_contains($html, 'data-pkcal-bg-preset="transparent"')
+    && str_contains($html, 'data-pkcal-setting="bgPattern"')
+    && str_contains($html, 'data-pkcal-color="bgPattern"')
+    && str_contains($canvasJs, 'bgPaintPlan')
+    && str_contains($canvasJs, "exportCanvas('png')")
+    && str_contains($canvasJs, "exportCanvas('pdf')")
+    && str_contains($css, '.pkcal-bg-preset__swatch--transparent'));
+
+check('popup buttons readable contrast', str_contains($css,
+    '.pkcal-popup .pkcal-btn--primary')
+    && str_contains($css, 'background: #052962; border-color: #052962; color: #fff;')
+    && !str_contains($css, '.pkcal-app .pkcal-btn')
+    && str_contains($css, '.pkcal-popup .pkcal-btn:disabled'));
+check('id_ID fully translated no fuzzy',
+    !str_contains(file_get_contents(PKCAL_DIR
+        . 'languages/padangkita-calendar-page-id_ID.po'), '#, fuzzy'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

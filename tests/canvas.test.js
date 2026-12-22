@@ -307,3 +307,33 @@ const roomy = [
 ];
 fixSubtitleGap(roomy);
 assert.strictEqual(roomy[1].y, 220);
+
+// Layout background presets, patterns, transparent export plan.
+const { normalizeBg, applyBgPreset, bgPaintPlan } =
+    require('../assets/js/calendar-canvas.js');
+const bgState = { colors: { bg: '#ffffff', text: '#202b3c' } };
+assert.deepStrictEqual(normalizeBg(bgState),
+    { mode: 'color', pattern: 'plain', color: '#ffffff',
+        patternColor: '#d7e0ec' });
+applyBgPreset(bgState, 'dark');
+assert.strictEqual(bgState.colors.bg, '#111827');
+assert.strictEqual(bgState.colors.text, '#f8fafc');
+applyBgPreset(bgState, 'transparent');
+assert.strictEqual(bgState.bgMode, 'transparent');
+bgState.bgPattern = 'dots';
+assert.deepStrictEqual(bgPaintPlan(bgState, 'editor'),
+    { fill: null, checkerIndicator: true, pattern: 'dots',
+        patternColor: '#334155', transparent: true });
+assert.strictEqual(bgPaintPlan(bgState, 'png').fill, null);
+assert.strictEqual(bgPaintPlan(bgState, 'png').checkerIndicator, false);
+assert.strictEqual(bgPaintPlan(bgState, 'pdf').fill, '#ffffff');
+assert.strictEqual(bgPaintPlan(bgState, 'print').fill, '#ffffff');
+bgState.bgPattern = 'checker';
+assert.strictEqual(bgPaintPlan(bgState, 'png').pattern, 'plain',
+    'editor checker indicator never exports as design pattern');
+applyBgPreset(bgState, 'light');
+assert.strictEqual(bgState.bgMode, 'color');
+assert.strictEqual(bgPaintPlan(bgState, 'png').pattern, 'checker',
+    'checker pattern exports when background is a color');
+assert.strictEqual(normalizeBg({ bgMode: 'x', bgPattern: 'x' }).pattern,
+    'plain');
