@@ -1835,3 +1835,18 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     .pkcal-app.is-editor-open.is-pages-hidden .pkcal-zoombar {
         bottom: 54px; }
 }
+
+/* Custom font upload sits collapsed under the font list until
+ * the visitor opens it. */
+.pkcal-font-upload { margin-top: 14px; }
+.pkcal-font-upload__toggle { display: flex; align-items: center;
+    justify-content: space-between; width: 100%; height: 44px;
+    box-sizing: border-box; padding: 0 14px; border: 1px solid #d7e0ec;
+    border-radius: 6px; background: #f8fafc; color: #052962;
+    font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.pkcal-font-upload__toggle:hover { background: #eef3fa; }
+.pkcal-font-upload__toggle:focus-visible { outline: none;
+    border-color: #052962; }
+.pkcal-font-upload__toggle svg { flex: none; }
+.pkcal-font-upload__toggle.is-open svg { transform: rotate(180deg); }
+.pkcal-font-upload__body .pkcal-font-dropzone { margin-top: 10px; }

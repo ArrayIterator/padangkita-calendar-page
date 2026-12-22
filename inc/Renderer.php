@@ -1240,6 +1240,17 @@ final class Renderer
             . '<p class="pkcal-font-error" data-pkcal-font-error role="alert"></p>'
             . '<div class="pkcal-font-cats" data-pkcal-font-cats role="tablist"></div>'
             . '<div class="pkcal-font-list" data-pkcal-font-list></div>'
+            . '<div class="pkcal-font-upload">'
+            . '<button type="button" class="pkcal-font-upload__toggle"'
+            . ' data-pkcal-font-upload-toggle aria-expanded="false"'
+            . ' aria-controls="pkcal-font-upload-body"><span>'
+            . esc_html__('Upload custom font', $t) . '</span>'
+            . '<svg viewBox="0 0 24 24" width="18" height="18" fill="none"'
+            . ' stroke="currentColor" stroke-width="2.2" stroke-linecap="round"'
+            . ' stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+            . '</button>'
+            . '<div class="pkcal-font-upload__body" id="pkcal-font-upload-body"'
+            . ' data-pkcal-font-upload-body hidden>'
             . '<div class="pkcal-dropzone pkcal-font-dropzone" data-pkcal-font-dropzone tabindex="0"'
             . ' role="button" aria-label="' . esc_attr__('Upload custom font', $t) . '">'
             . self::dropzoneIcon('font')
@@ -1251,7 +1262,7 @@ final class Renderer
             . '<input type="file" accept=".woff2,.woff,.ttf,.otf" data-pkcal-font-input hidden>'
             . '<p class="pkcal-dropzone__hint">'
             . esc_html__('WOFF2, WOFF, TTF, or OTF up to 5 MB. Stored only in your browser, never uploaded to the server.', $t)
-            . '</p></div>'
+            . '</p></div></div></div>'
             . '</div></div>';
         return $html;
     }

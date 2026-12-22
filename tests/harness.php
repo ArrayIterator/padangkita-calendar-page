@@ -1036,6 +1036,12 @@ check('page strip bottom hide show toggle remembered',
     && str_contains($html, 'aria-expanded="true"')
     && str_contains($css, '.pkcal-app.is-editor-open.is-pages-hidden .pkcal-pages')
     && str_contains($canvasJs, "localStorage.setItem('pkcal-pages'"));
+check('custom font upload collapsed in font picker',
+    str_contains($html, 'data-pkcal-font-upload-toggle aria-expanded="false"')
+    && str_contains($html, 'data-pkcal-font-upload-body hidden')
+    && str_contains($canvasJs, 'function setFontUploadOpen(')
+    && str_contains($canvasJs, 'setFontUploadOpen(false);')
+    && str_contains($css, '.pkcal-font-upload__toggle.is-open svg'));
 check('zoom cluster clear above page strip',
     str_contains($css, '.pkcal-app.is-editor-open .pkcal-pages { height: 184px;')
     && str_contains($css, '.pkcal-app.is-editor-open .pkcal-zoombar { bottom: 212px; z-index: 36; }')

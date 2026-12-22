@@ -5316,8 +5316,18 @@ function setupTool(root) {
         button.classList.toggle('is-fetching', fontFetching);
     }
 
+    function setFontUploadOpen(open) {
+        const toggle = root.querySelector('[data-pkcal-font-upload-toggle]');
+        const body = root.querySelector('[data-pkcal-font-upload-body]');
+        if (!toggle || !body) return;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.classList.toggle('is-open', open);
+        body.hidden = !open;
+    }
+
     function openFontPicker(targetId) {
         fontTargetId = targetId;
+        setFontUploadOpen(false);
         fontQuery = '';
         fontCategory = 'all';
         const error = root.querySelector('[data-pkcal-font-error]');
@@ -5400,6 +5410,14 @@ function setupTool(root) {
         if (fetchButton) {
             fetchButton.addEventListener('click', () => {
                 if (search) fetchGoogleFamily(search.value);
+            });
+        }
+        const uploadToggle = popup.querySelector(
+            '[data-pkcal-font-upload-toggle]');
+        if (uploadToggle) {
+            uploadToggle.addEventListener('click', () => {
+                setFontUploadOpen(
+                    uploadToggle.getAttribute('aria-expanded') !== 'true');
             });
         }
         popup.querySelector('[data-pkcal-font-upload]')
