@@ -292,8 +292,8 @@ function defaultElements(state, g) {
     const subtitleY = titleY + titleSize
         + (headerBoxH >= 120 ? 36 : headerBoxH * 0.14);
     const textW = sideW ? headerBoxW - headerInset * 2
-        : headerBoxW * (state.designStyle === 'editorial' ? 0.92
-            : state.designStyle === 'pastel' ? 0.62 : 0.56);
+        : headerBoxW * (state.designStyle === 'blackposter' ? 0.92
+            : state.designStyle === 'numerals' ? 0.62 : 0.56);
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
     const elements = [
         { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
@@ -482,6 +482,87 @@ function fixSubtitleGap(elements) {
         if (subtitle.y < minY) subtitle.y = minY;
     }
     return elements;
+}
+
+let elementSeq = 0;
+function uniqueElementId(prefix) {
+    elementSeq += 1;
+    return prefix + '-' + Date.now() + '-' + elementSeq + '-'
+        + Math.random().toString(36).slice(2, 7);
+}
+
+function removableElementIds(members) {
+    return (members || []).filter((el) => !el.locked
+        && (['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
+            || (el.type === 'calendar' && el.id !== 'calendar')))
+        .map((el) => el.id);
+}
+
+function deleteElements(elements, ids) {
+    const remove = new Set(ids || []);
+    return (elements || []).filter((el) => !remove.has(el.id));
+}
+
+/*
+ * A wide text box must not swallow clicks meant for the calendar
+ * under it: only the rendered text rect counts as a text hit, the
+ * empty part of the box falls through to the element below.
+ */
+function textHitRect(el) {
+    const size = el.fontSize || 24;
+    const lines = String(el.text || '').split('\n');
+    const longest = lines.reduce((max, line) => Math.max(max, line.length), 0);
+    const width = Math.min(el.w,
+        longest * size * 0.62 + Math.abs(el.letterSpacing || 0) * longest + 12);
+    const height = Math.min(el.h,
+        lines.length * size * (el.lineHeight || 118) / 100 + 8);
+    const x = el.align === 'center' ? el.x + (el.w - width) / 2
+        : el.align === 'right' ? el.x + el.w - width : el.x;
+    return { x, y: el.y, w: width, h: height };
+}
+
+function resolveClickElement(elements, x, y) {
+    const sorted = [...(elements || [])].filter((el) => !el.hidden)
+        .sort((a, b) => b.z - a.z);
+    const hits = sorted.filter((el) => hitTest([el], x, y));
+    if (!hits.length) return null;
+    const top = hits[0];
+    if (['title', 'subtitle', 'footer', 'text'].indexOf(top.type) !== -1
+        && hits.length > 1) {
+        const rect = textHitRect(top);
+        if (x < rect.x || x > rect.x + rect.w
+            || y < rect.y || y > rect.y + rect.h) {
+            return hits[1];
+        }
+    }
+    return top;
+}
+
+/*
+ * Contextual toolbar sits above the selection, below it when the
+ * topbar leaves no room, clamped inside the viewport and clear of
+ * the rail. Coordinates are viewport pixels.
+ */
+function toolbarPlacement(bounds, view, viewport, toolbarSize, insets) {
+    const gap = 12;
+    const minX = (insets && insets.left) || 8;
+    const minY = (insets && insets.top) || 8;
+    const elX = view.x + bounds.x * view.scale;
+    const elY = view.y + bounds.y * view.scale;
+    const elW = bounds.w * view.scale;
+    const elH = bounds.h * view.scale;
+    const aboveY = elY - toolbarSize.h - gap;
+    const belowY = elY + elH + gap;
+    const placement = aboveY >= minY ? 'above' : 'below';
+    const maxX = Math.max(minX, viewport.w - toolbarSize.w - 8);
+    const maxY = Math.max(minY, viewport.h - toolbarSize.h - 8);
+    return {
+        placement,
+        x: Math.round(Math.max(minX,
+            Math.min(maxX, elX + elW / 2 - toolbarSize.w / 2))),
+        y: Math.round(Math.max(minY,
+            Math.min(maxY, placement === 'above' ? aboveY : belowY)))
+    };
 }
 
 function hitTest(elements, x, y) {
@@ -1091,8 +1172,8 @@ function geometry(state, holidayCount) {
     const monthsH = rows * blockH + (rows - 1) * gap;
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
-        const styleHeader = { swiss: 216, editorial: 238, midnight: 216,
-            pastel: 204 }[state.designStyle] || 188;
+        const styleHeader = { yeargrid: 150, modular: 190, blackposter: 240,
+            redframe: 210, numerals: 230, hero: 188 }[state.designStyle] || 188;
         const baseHeader = widthScale * (state.layout === 'twelve-poster'
             ? (state.headerImage ? 360 : 220)
             : (state.headerImage ? 260 : styleHeader));
@@ -1178,7 +1259,9 @@ if (typeof module !== 'undefined' && module.exports) {
         normalizeRotation, elementOpacity, elementAabb, selectionBounds,
         elementsInMarquee, groupElements, ungroupElements, moveElements,
         resizeElements, rotateElements, alignElements, distributeElements,
-        snapMoveDelta, clampElementsToSheet,
+        snapMoveDelta, clampElementsToSheet, uniqueElementId,
+        removableElementIds, deleteElements, textHitRect,
+        resolveClickElement, toolbarPlacement,
         compressPlan, formatBytes,
         createDesignStore, fitView, clampView, zoomAt, dragDelta, pointerDragAction, createInlineEdit,
         inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
@@ -1373,6 +1456,7 @@ function setupTool(root) {
         if (slider && document.activeElement !== slider) {
             slider.value = String(Math.round(view.scale * 100));
         }
+        positionToolbar();
         const overlayEl = root.querySelector('[data-pkcal-overlay]');
         if (overlayEl) {
             overlayEl.style.setProperty('--pkcal-ui-scale',
@@ -1381,38 +1465,6 @@ function setupTool(root) {
     }
 
     function fitStage() {
-        root.querySelectorAll('[data-pkcal-add-calendar]').forEach((btn) =>
-            btn.addEventListener('click', () => {
-                const id = 'calendar-' + Date.now();
-                const widgetW = Math.min(560, Math.max(240, design.w - 64));
-                const widgetH = Math.min(520, Math.max(240, design.h - 64));
-                state.elements.push({ id, type: 'calendar',
-                    x: Math.round((design.w - widgetW) / 2),
-                    y: Math.round((design.h - widgetH) / 2),
-                    w: widgetW, h: widgetH, z: nextLayerZ(state.elements),
-                    hidden: false, dirty: true, fit: 'cover',
-                    settings: { layout: 'month', year: state.year,
-                        startMonth: 1, months: 1 } });
-                selectElement(id);
-                render();
-            }));
-        root.querySelectorAll('[data-pkcal-blank-canvas]').forEach((btn) =>
-            btn.addEventListener('click', () => {
-                state.blank = true;
-                state.showHeader = false;
-                state.showList = false;
-                state.footerText = '';
-                state.sizePreset = 'custom';
-                state.designWidth = 1080;
-                state.designHeight = 1080;
-                state.elements = state.elements.filter((el) =>
-                    ['background'].indexOf(el.id) !== -1
-                    || ['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
-                    || (el.type === 'calendar' && el.id !== 'calendar'));
-                selectedIds = []; selectedId = null;
-                syncPanel();
-                render();
-            }));
         const viewport = root.querySelector('[data-pkcal-viewport]');
         if (!viewport || !viewport.clientWidth || !viewport.clientHeight) return;
         const topbar = root.querySelector('.pkcal-topbar');
@@ -1675,94 +1727,68 @@ function setupTool(root) {
      * draws its own header architecture around the title elements. */
     function drawDesignHeader(ctx, el) {
         const c = state.colors;
-        const style = state.designStyle || 'swiss';
+        const style = state.designStyle || 'yeargrid';
         const year = String(state.year);
         ctx.save();
         ctx.beginPath();
         ctx.rect(el.x, el.y, el.w, el.h);
         ctx.clip();
-        if (style === 'swiss') {
-            ctx.fillStyle = c.text;
-            ctx.fillRect(el.x, el.y, el.w, 6);
+        if (style === 'yeargrid') {
             ctx.fillStyle = c.accent;
-            ctx.fillRect(el.x + 36, el.y + 34, 18, 18);
-            ctx.font = font('800', Math.min(el.h * 0.92, el.w * 0.24));
+            ctx.fillRect(el.x, el.y + el.h - 8, el.w, 8);
+            ctx.font = font('800', Math.min(el.h * 0.98, el.w * 0.23));
+            ctx.textAlign = 'right';
+            ctx.fillStyle = c.text;
+            ctx.fillText(year, el.x + el.w - 24, el.y + el.h * 0.84);
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x + 36, el.y + 28, 54, 10);
+        } else if (style === 'modular') {
+            ctx.fillStyle = hexA(c.text, 0.14);
+            for (let gx = el.x + 24; gx < el.x + el.w - 12; gx += 28) {
+                for (let gy = el.y + 20; gy < el.y + el.h - 12; gy += 28) {
+                    ctx.fillRect(gx, gy, 5, 5);
+                }
+            }
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x + el.w * 0.62, el.y, 14, el.h);
+            ctx.font = font('800', Math.min(el.h * 0.8, el.w * 0.2));
             ctx.textAlign = 'right';
             ctx.fillStyle = c.text;
             ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.82);
-            ctx.fillStyle = c.accent;
-            ctx.fillRect(el.x + el.w - 28 - el.w * 0.2, el.y + el.h - 22,
-                el.w * 0.2, 6);
-        } else if (style === 'editorial') {
-            ctx.strokeStyle = c.accent;
-            ctx.lineWidth = 2;
-            [18, 26, el.h - 26, el.h - 18].forEach((dy) => {
-                ctx.beginPath();
-                ctx.moveTo(el.x + 36, el.y + dy);
-                ctx.lineTo(el.x + el.w - 36, el.y + dy);
-                ctx.stroke();
-            });
-            ctx.font = font('400', Math.min(el.h * 1.05, el.w * 0.26));
+            ctx.fillStyle = c.text;
+            ctx.fillRect(el.x, el.y + el.h - 4, el.w, 4);
+        } else if (style === 'blackposter') {
+            ctx.font = font('800', Math.min(el.h * 1.25, el.w * 0.3));
             ctx.textAlign = 'center';
-            ctx.fillStyle = hexA(c.accent, 0.14);
-            ctx.fillText(year, el.x + el.w / 2, el.y + el.h * 0.86);
-            ctx.save();
-            ctx.translate(el.x + el.w / 2, el.y + 44);
-            ctx.rotate(Math.PI / 4);
-            ctx.fillStyle = c.accent;
-            ctx.fillRect(-7, -7, 14, 14);
-            ctx.restore();
-        } else if (style === 'midnight') {
-            ctx.fillStyle = c.accent;
-            ctx.fillRect(el.x, el.y, 10, el.h);
-            ctx.fillStyle = hexA(c.accent, 0.5);
-            for (let i = 0; i < 5; i++) {
-                ctx.fillRect(el.x + 36 + i * 22, el.y + 30, 8, 8);
-            }
-            ctx.font = font('800', Math.min(el.h * 0.95, el.w * 0.25));
-            ctx.textAlign = 'right';
-            ctx.strokeStyle = c.accent;
+            ctx.strokeStyle = hexA(c.accent, 0.65);
             ctx.lineWidth = 2;
-            ctx.strokeText(year, el.x + el.w - 30, el.y + el.h * 0.84);
-        } else if (style === 'pastel') {
-            ctx.fillStyle = hexA(c.accent, 0.18);
-            ctx.beginPath();
-            ctx.arc(el.x + el.w * 0.86, el.y + el.h * 0.42,
-                el.h * 0.62, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.strokeText(year, el.x + el.w / 2, el.y + el.h * 0.9);
             ctx.fillStyle = c.accent;
-            ctx.beginPath();
-            ctx.arc(el.x + el.w * 0.86, el.y + el.h * 0.42,
-                el.h * 0.3, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.font = font('800', Math.min(el.h * 0.34, el.w * 0.09));
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(year, el.x + el.w * 0.86, el.y + el.h * 0.54);
-            ctx.fillStyle = c.accent;
-            ctx.fillRect(el.x + 36, el.y + el.h - 24, 120, 6);
-        } else if (style === 'emerald') {
+            ctx.fillRect(el.x + el.w / 2 - 30, el.y + 26, 60, 6);
+        } else if (style === 'redframe') {
             ctx.strokeStyle = c.accent;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(el.x + 18, el.y + 18, el.w - 36, el.h - 36);
-            ctx.lineWidth = 1;
-            ctx.strokeRect(el.x + 28, el.y + 28, el.w - 56, el.h - 56);
-            ctx.fillStyle = hexA(c.accent, 0.55);
-            for (let row = 0; row < 4; row++) {
-                for (let col = 0; col < 4; col++) {
-                    ctx.save();
-                    ctx.translate(el.x + 58 + col * 34,
-                        el.y + el.h - 150 + row * 34);
-                    ctx.rotate(Math.PI / 4);
-                    ctx.fillRect(-6, -6, 12, 12);
-                    ctx.restore();
-                }
-            }
-            ctx.font = font('800', Math.min(64, el.w * 0.17));
+            ctx.lineWidth = 10;
+            ctx.strokeRect(el.x + 5, el.y + 5, el.w - 10, el.h - 10);
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x + el.w * 0.58, el.y, 10, el.h);
+            ctx.font = font('800', Math.min(el.h * 0.72, el.w * 0.16));
             ctx.textAlign = 'left';
+            ctx.fillStyle = c.text;
+            ctx.fillText(year.slice(0, 2), el.x + el.w * 0.62,
+                el.y + el.h * 0.52);
             ctx.fillStyle = c.accent;
-            ctx.fillText(year, el.x + 44, el.y + el.h - 44);
-        } else if (style === 'photo') {
+            ctx.fillText(year.slice(2), el.x + el.w * 0.62,
+                el.y + el.h * 0.52 + Math.min(el.h * 0.72, el.w * 0.16));
+        } else if (style === 'numerals') {
+            ctx.font = font('800', Math.min(el.h * 1.5, el.w * 0.34));
+            ctx.textAlign = 'right';
+            ctx.fillStyle = hexA(c.accent, 0.2);
+            ctx.fillText(year.slice(2), el.x + el.w - 10, el.y + el.h * 0.98);
+            ctx.font = font('800', Math.min(el.h * 0.42, el.w * 0.1));
+            ctx.fillStyle = c.accent;
+            ctx.fillText(year, el.x + el.w - 36, el.y + el.h * 0.42);
+            ctx.fillRect(el.x + 36, el.y + el.h - 24, 120, 6);
+        } else if (style === 'hero') {
             ctx.fillStyle = '#e9dcc8';
             ctx.fillRect(el.x, el.y, el.w, el.h);
             ctx.fillStyle = c.accent;
@@ -1932,32 +1958,40 @@ function setupTool(root) {
         const weekdayTypo = typoFor(state, 'weekday');
         const dayTypo = typoFor(state, 'day');
         const holidayTypo = typoFor(state, 'holiday');
-        const style = state.designStyle || 'swiss';
+        const style = state.designStyle || 'yeargrid';
         const monthSize = typoSize(
             Math.max(17, (g.baseTitleH || g.titleH) * 0.62), monthTypo);
         let monthX = x;
-        if (style === 'swiss' || style === 'midnight') {
+        if (style === 'yeargrid' || style === 'modular'
+            || style === 'blackposter' || style === 'redframe') {
             ctx.fillStyle = c.accent;
             ctx.font = font('800', monthSize * 0.82);
             const num = String(month).padStart(2, '0');
             ctx.fillText(num, x, y + g.titleH * 0.72);
             monthX = x + ctx.measureText(num).width + 12;
-        } else if (style === 'pastel' || style === 'emerald'
-            || style === 'photo') {
+        } else if (style === 'numerals' || style === 'hero') {
             ctx.fillStyle = c.accent;
             ctx.fillRect(x, y + g.titleH * 0.82, 42, 4);
         }
         ctx.fillStyle = c.text;
         ctx.font = font(monthTypo.bold ? '800' : '400', monthSize);
         ctx.letterSpacing = monthTypo.letterSpacing + 'px';
-        const monthLabel = style === 'swiss' || style === 'midnight'
+        const monthLabel = style !== 'numerals' && style !== 'hero'
             ? names[month - 1].toUpperCase()
             : names[month - 1] + ' ' + year;
         ctx.fillText(truncate(ctx, monthLabel, w - (monthX - x)),
             monthX, y + g.titleH * 0.72);
-        if (style === 'editorial') {
+        if (style === 'modular' || style === 'redframe') {
             ctx.fillStyle = c.accent;
-            ctx.fillRect(x, y + g.titleH * 0.86, w, 1.5);
+            ctx.fillRect(x, y + g.titleH * 0.86, w, style === 'redframe' ? 3 : 1.5);
+        }
+        if (style === 'numerals') {
+            ctx.fillStyle = hexA(c.accent, 0.16);
+            ctx.font = font('800', g.titleH * 1.5);
+            ctx.textAlign = 'right';
+            ctx.fillText(String(month).padStart(2, '0'),
+                x + w, y + g.titleH * 1.05);
+            ctx.textAlign = 'left';
         }
 
         const order = state.weekStart === 'sunday' ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7];
@@ -3153,6 +3187,12 @@ function setupTool(root) {
         if (action === 'none') return;
         event.preventDefault();
         const handle = event.target.dataset ? event.target.dataset.handle : null;
+        if (!handle && !(event.target.dataset && event.target.dataset.rotate)) {
+            const point = stagePoint(event);
+            const resolved = point
+                && resolveClickElement(state.elements, point.x, point.y);
+            if (resolved && resolved.id !== el.id) el = resolved;
+        }
         const rotating = !!(event.target.dataset && event.target.dataset.rotate);
         if (el.type === 'background' && !handle && !rotating) {
             startMarquee(event, event.shiftKey, el.id);
@@ -3212,6 +3252,7 @@ function setupTool(root) {
                     '[data-element-id="' + item.id + '"]');
                 if (current) positionOverlay(current, item, overlayScale());
             });
+            positionToolbar();
             const frame = overlay.querySelector('.pkcal-selection-box');
             const nextBounds = selectionBounds(members);
             if (frame && nextBounds) {
@@ -3303,11 +3344,7 @@ function setupTool(root) {
         const members = selectedElements()
             .filter((el) => !el.locked && el.type !== 'background');
         if (!members.length) return;
-        const removeIds = new Set(members
-            .filter((el) => ['text', 'image', 'shape', 'line']
-                .indexOf(el.type) !== -1
-                || (el.type === 'calendar' && el.id !== 'calendar'))
-            .map((el) => el.id));
+        const removeIds = new Set(removableElementIds(members));
         members.forEach((el) => {
             if (removeIds.has(el.id)) {
                 delete images[el.id];
@@ -3317,11 +3354,11 @@ function setupTool(root) {
                 el.dirty = true;
             }
         });
-        state.elements = state.elements
-            .filter((el) => !removeIds.has(el.id));
+        state.elements = deleteElements(state.elements, [...removeIds]);
         selectedIds = [];
         selectedId = null;
         render();
+        flushSave();
     }
 
     function groupSelection() {
@@ -3352,6 +3389,30 @@ function setupTool(root) {
         return '<button type="button" class="pkcal-toolbar__icon" data-tb="'
             + action + '" title="' + label + '" aria-label="' + label + '"'
             + (extra || '') + '>' + tbIcon(path) + '</button>';
+    }
+
+    function positionToolbar() {
+        if (!toolbar || toolbar.hidden) return;
+        const members = selectedElements()
+            .filter((el) => el.type !== 'background');
+        const bounds = selectionBounds(members);
+        const viewport = root.querySelector('[data-pkcal-viewport]');
+        if (!bounds || !viewport) return;
+        const app = root.querySelector('[data-pkcal-app]');
+        const collapsed = app && app.classList.contains('is-topbar-collapsed');
+        const preview = app && app.classList.contains('is-preview');
+        const topbar = root.querySelector('.pkcal-topbar');
+        const rail = root.querySelector('.pkcal-rail');
+        const placed = toolbarPlacement(bounds, view,
+            { w: viewport.clientWidth, h: viewport.clientHeight },
+            { w: toolbar.offsetWidth, h: toolbar.offsetHeight },
+            { top: topbar && !collapsed && !preview
+                    ? topbar.offsetHeight + 8 : 8,
+                left: rail && !collapsed && !preview
+                    ? rail.offsetWidth + 8 : 8 });
+        toolbar.style.left = placed.x + 'px';
+        toolbar.style.top = placed.y + 'px';
+        toolbar.dataset.placement = placed.placement;
     }
 
     function renderToolbar() {
@@ -3520,6 +3581,7 @@ function setupTool(root) {
         toolbar.hidden = false;
         mountToolbarControls(el);
         bindToolbar(el);
+        positionToolbar();
     }
 
     function mountToolbarControls(el) {
@@ -4261,6 +4323,12 @@ function setupTool(root) {
         saveTimer = setTimeout(saveDesign, 800);
     }
 
+    function flushSave() {
+        if (!restored || !store) return;
+        clearTimeout(saveTimer);
+        saveDesign();
+    }
+
     function saveDesign() {
         if (savedNote) savedNote.textContent = config.labels.saving;
         const blobs = {};
@@ -4483,9 +4551,41 @@ function setupTool(root) {
     }
 
     function bindEditor() {
+        root.querySelectorAll('[data-pkcal-add-calendar]').forEach((btn) =>
+            btn.addEventListener('click', () => {
+                const id = uniqueElementId('calendar');
+                const widgetW = Math.min(560, Math.max(240, design.w - 64));
+                const widgetH = Math.min(520, Math.max(240, design.h - 64));
+                state.elements.push({ id, type: 'calendar',
+                    x: Math.round((design.w - widgetW) / 2),
+                    y: Math.round((design.h - widgetH) / 2),
+                    w: widgetW, h: widgetH, z: nextLayerZ(state.elements),
+                    hidden: false, dirty: true, fit: 'cover',
+                    settings: { layout: 'month', year: state.year,
+                        startMonth: 1, months: 1 } });
+                selectElement(id);
+                render();
+            }));
+        root.querySelectorAll('[data-pkcal-blank-canvas]').forEach((btn) =>
+            btn.addEventListener('click', () => {
+                state.blank = true;
+                state.showHeader = false;
+                state.showList = false;
+                state.footerText = '';
+                state.sizePreset = 'custom';
+                state.designWidth = 1080;
+                state.designHeight = 1080;
+                state.elements = state.elements.filter((el) =>
+                    ['background'].indexOf(el.id) !== -1
+                    || ['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
+                    || (el.type === 'calendar' && el.id !== 'calendar'));
+                selectedIds = []; selectedId = null;
+                syncPanel();
+                render();
+            }));
         root.querySelectorAll('[data-pkcal-add-text]').forEach((addText) =>
             addText.addEventListener('click', () => {
-            const id = 'text-' + Date.now();
+            const id = uniqueElementId('text');
             const el = { id, type: 'text', x: design.w / 2 - 160, y: design.h / 2 - 30,
                 w: 320, h: 60, z: nextLayerZ(state.elements), hidden: false, dirty: true,
                 text: config.labels.elements.text, fontSize: 36, color: state.colors.text,
@@ -4500,7 +4600,7 @@ function setupTool(root) {
         root.querySelectorAll('[data-pkcal-add-shape]').forEach((addShape) =>
             addShape.addEventListener('click', () => {
                 const kind = addShape.getAttribute('data-pkcal-add-shape');
-                const id = kind + '-' + Date.now();
+                const id = uniqueElementId(kind);
                 const el = { id, type: kind === 'line' ? 'line' : 'shape',
                     shape: kind, x: design.w / 2 - 140, y: design.h / 2 - 90,
                     w: 280, h: kind === 'line' ? 120 : 180,
@@ -4742,6 +4842,13 @@ function setupTool(root) {
             fonts: customFonts };
     }
 
+    let lastStateJson = '';
+    let lastSnapshot = null;
+    function historyBaseline() {
+        lastStateJson = JSON.stringify(state);
+        lastSnapshot = snapshot();
+    }
+
     function applySnapshot(snap) {
         applyingHistory = true;
         state = JSON.parse(JSON.stringify(snap.state));
@@ -4752,38 +4859,43 @@ function setupTool(root) {
         customFonts = snap.fonts || customFonts;
         selectedIds = []; selectedId = null;
         syncPanel();
-        if (state.country !== 'none') fetchHolidays(state.country).then(render);
-        else render();
+        render();
+        historyBaseline();
         applyingHistory = false;
+        flushSave();
+        if (state.country !== 'none') {
+            fetchHolidays(state.country).then(() => {
+                applyingHistory = true;
+                render();
+                historyBaseline();
+                applyingHistory = false;
+            });
+        }
     }
 
-    let lastUndoJson = '';
     function pushUndo() {
         if (applyingHistory || !restored) return;
         const json = JSON.stringify(state);
-        if (json === lastUndoJson) return;
-        if (lastUndoJson) {
-            undoStack.push(JSON.parse(lastUndoJson).snapshot);
+        if (json === lastStateJson) return;
+        if (lastSnapshot) {
+            undoStack.push(lastSnapshot);
             if (undoStack.length > 50) undoStack.shift();
             redoStack = [];
         }
-        lastUndoJson = JSON.stringify({ snapshot: snapshot() });
+        lastStateJson = json;
+        lastSnapshot = snapshot();
     }
 
     function undo() {
         if (!undoStack.length) return;
         redoStack.push(snapshot());
-        const snap = undoStack.pop();
-        lastUndoJson = JSON.stringify({ snapshot: snap });
-        applySnapshot(snap);
+        applySnapshot(undoStack.pop());
     }
 
     function redo() {
         if (!redoStack.length) return;
         undoStack.push(snapshot());
-        const snap = redoStack.pop();
-        lastUndoJson = JSON.stringify({ snapshot: snap });
-        applySnapshot(snap);
+        applySnapshot(redoStack.pop());
     }
 
     function saveSnapshot() {
@@ -5530,7 +5642,11 @@ function setupTool(root) {
             event.preventDefault();
             const holder = event.target.closest
                 ? event.target.closest('[data-element-id]') : null;
-            const el = holder ? elementById(holder.dataset.elementId) : null;
+            const point = stagePoint(event);
+            const resolved = point
+                && resolveClickElement(state.elements, point.x, point.y);
+            const el = resolved
+                || (holder ? elementById(holder.dataset.elementId) : null);
             if (el && selectedIds.indexOf(el.id) === -1) {
                 selectElement(el.id);
             }
@@ -5760,6 +5876,77 @@ function setupTool(root) {
         resizeTimer = setTimeout(render, 150);
     });
 
+    function setEditorOpen(open) {
+        const app = root.querySelector('[data-pkcal-app]');
+        const opener = root.querySelector('[data-pkcal-open-editor]');
+        if (!app) return;
+        app.classList.toggle('is-editor-open', open);
+        if (opener) opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+        lockScroll(open);
+        if (!open) {
+            selectedIds = []; selectedId = null;
+            if (opener) opener.focus({ preventScroll: true });
+        }
+        requestAnimationFrame(() => { fitStage(); renderOverlay(); });
+    }
+    root.querySelectorAll('[data-pkcal-open-editor]').forEach((btn) =>
+        btn.addEventListener('click', () => setEditorOpen(true)));
+    root.querySelectorAll('[data-pkcal-close-editor]').forEach((btn) =>
+        btn.addEventListener('click', () => setEditorOpen(false)));
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const app = root.querySelector('[data-pkcal-app]');
+        if (!app || !app.classList.contains('is-editor-open')
+            || app.classList.contains('is-preview')) return;
+        if (root.querySelector('.pkcal-popup:not([hidden])')) return;
+        setEditorOpen(false);
+    });
+
+    function applyPreset(preset) {
+        applyTemplate(state, preset, config.monthCounts, config.years);
+        state.elements = (state.elements || []).filter((el) =>
+            el.type === 'text' || (el.type === 'image' && images[el.id]));
+        const months = monthSequence(state.year, state.startMonth, state.months);
+        const g = geometry(state, visibleHolidays(months).length);
+        state.elements.forEach((el) => fitElementToSheet(el, g));
+        selectedIds = []; selectedId = null;
+        syncPanel();
+        ensureFont(state.font).then(() => {
+            if (state.country !== 'none') fetchHolidays(state.country).then(render);
+            else render();
+        });
+    }
+    function drawGallery() {
+        root.querySelectorAll('[data-pkcal-gallery-preview]').forEach((cv) => {
+            const preset = (config.templates || []).find((item) =>
+                item.id === cv.getAttribute('data-pkcal-gallery-preview'));
+            if (!preset) return;
+            const savedState = state;
+            const savedImages = { ...images };
+            const preview = JSON.parse(JSON.stringify(state));
+            preview.startMonth = 1;
+            preview.elements = [];
+            applyTemplate(preview, preset, config.monthCounts, config.years);
+            preview.headerImage = false;
+            preview.bgImage = false;
+            state = preview;
+            Object.keys(images).forEach((key) => delete images[key]);
+            const months = monthSequence(state.year, state.startMonth, state.months);
+            const g = geometry(state, visibleHolidays(months).length);
+            draw(cv, 480 / g.w);
+            state = savedState;
+            Object.assign(images, savedImages);
+        });
+    }
+    root.querySelectorAll('[data-pkcal-gallery-template]').forEach((card) =>
+        card.addEventListener('click', () => {
+            const preset = (config.templates || []).find((item) =>
+                item.id === card.getAttribute('data-pkcal-gallery-template'));
+            if (!preset) return;
+            applyPreset(preset);
+            setEditorOpen(true);
+        }));
+
     bindPanel();
     bindTemplates();
     bindFontPicker();
@@ -5777,6 +5964,7 @@ function setupTool(root) {
         new Promise((resolve) => setTimeout(resolve, 4000))
     ]).then(() => {
         hidePreloader();
+        drawGallery();
         requestAnimationFrame(fitStage);
     });
 }

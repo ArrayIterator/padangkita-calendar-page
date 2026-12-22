@@ -663,3 +663,48 @@ assert.ok(holidayLayout.labelBaseline
 assert.strictEqual(holidayCellLayout(44, 30, 14, 17, 'dot').maxLines, 0,
     'label omitted when it cannot fit, marker remains');
 console.log('HOLIDAY LABEL TESTS PASSED');
+
+// 0.6.7 delete/undo persistence, toolbar placement, click resolution.
+const { uniqueElementId, removableElementIds, deleteElements,
+    resolveClickElement, toolbarPlacement } =
+    require('../assets/js/calendar-canvas.js');
+assert.notStrictEqual(uniqueElementId('calendar'), uniqueElementId('calendar'));
+const addedEls = [
+    { id: 'background', type: 'background', x: 0, y: 0, w: 900, h: 900, z: 0 },
+    { id: 'calendar', type: 'calendar', x: 50, y: 300, w: 800, h: 500, z: 1 },
+    { id: 'calendar-x', type: 'calendar', x: 200, y: 200, w: 400, h: 400, z: 2 },
+    { id: 'shape-x', type: 'shape', x: 100, y: 100, w: 100, h: 80, z: 3 },
+    { id: 'shape-locked', type: 'shape', x: 0, y: 0, w: 10, h: 10, z: 4,
+        locked: true }
+];
+assert.deepStrictEqual(removableElementIds(addedEls.slice(1)),
+    ['calendar-x', 'shape-x'], 'added widget/shape removable, core kept');
+assert.deepStrictEqual(
+    deleteElements(addedEls, ['calendar-x', 'shape-x']).map((el) => el.id),
+    ['background', 'calendar', 'shape-locked'],
+    'delete removes added widget and shape for good');
+const clickEls = [
+    { id: 'calendar-x', type: 'calendar', x: 100, y: 100, w: 600, h: 500, z: 2 },
+    { id: 'title', type: 'title', x: 100, y: 100, w: 600, h: 70, z: 5,
+        text: 'Kalender', fontSize: 48, align: 'left' }
+];
+assert.strictEqual(resolveClickElement(clickEls, 650, 140).id, 'calendar-x',
+    'empty title box area falls through to calendar widget');
+assert.strictEqual(resolveClickElement(clickEls, 160, 130).id, 'title',
+    'actual title text still selects title');
+assert.strictEqual(resolveClickElement(clickEls, 400, 400).id, 'calendar-x');
+const tbView = { scale: 0.5, x: 100, y: 80 };
+const tbAbove = toolbarPlacement({ x: 200, y: 400, w: 400, h: 200 },
+    tbView, { w: 1200, h: 800 }, { w: 500, h: 48 }, { top: 60, left: 80 });
+assert.strictEqual(tbAbove.placement, 'above');
+assert.strictEqual(tbAbove.y, 80 + 200 - 48 - 12);
+assert.strictEqual(tbAbove.x, 80, 'centered then clamped clear of rail');
+const tbBelow = toolbarPlacement({ x: 200, y: 20, w: 400, h: 200 },
+    tbView, { w: 1200, h: 800 }, { w: 500, h: 48 }, { top: 60, left: 80 });
+assert.strictEqual(tbBelow.placement, 'below',
+    'near topbar toolbar goes below element');
+assert.strictEqual(tbBelow.y, 80 + 10 + 100 + 12);
+const tbClamp = toolbarPlacement({ x: 0, y: 400, w: 100, h: 100 },
+    tbView, { w: 1200, h: 800 }, { w: 500, h: 48 }, { top: 60, left: 80 });
+assert.strictEqual(tbClamp.x, 80, 'toolbar clamped clear of rail');
+console.log('DELETE TOOLBAR CLICK TESTS PASSED');

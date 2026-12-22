@@ -37,8 +37,8 @@ canvas redraw on every change:
 - Layout: single month, month with side panel, two / three / six
   months, twelve months grid, twelve months poster, descending.
 - **Templates** button opens a picker with a template list and a
-  large live preview (Swiss Year, Editorial, Midnight, Pastel,
-  Emerald, Photo Split). Six printed-calendar presets, each with
+  large live preview (Year Grid, Modular Grid, Black Poster, Red Frame,
+  Bold Numerals, Hero Photo). Six printed-calendar presets, each with
   its own composition: giant year numeral, editorial rules, dark
   poster, pastel disc, emerald side panel, photo-split landscape.
   The header runs full width edge to edge by default. Applying one

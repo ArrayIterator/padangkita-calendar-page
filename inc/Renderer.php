@@ -102,7 +102,7 @@ final class Renderer
             'bgMode' => 'color',
             'bgPattern' => 'plain',
             'headerStyle' => 'flat',
-            'designStyle' => 'swiss',
+            'designStyle' => 'yeargrid',
             'titleAlign' => 'left',
             'accentStyle' => 'bar',
             'gridStyle' => 'lines',
@@ -203,8 +203,8 @@ final class Renderer
                 'bgPattern' => '#d7e0ec'];
         };
         return [
-            $preset('swiss-year', __('Swiss Year', $t), [
-                'designStyle' => 'swiss',
+            $preset('year-grid', __('Year Grid', $t), [
+                'designStyle' => 'yeargrid',
                 'layout' => 'twelve-grid', 'font' => 'g:Inter',
                 'size' => 'large', 'headerStyle' => 'flat',
                 'titleAlign' => 'left', 'accentStyle' => 'bar',
@@ -222,27 +222,27 @@ final class Renderer
                     'joint' => '#d92323', 'title' => '#111111',
                     'subtitle' => '#111111', 'bgPattern' => '#e5e5e5']),
             ]),
-            $preset('editorial', __('Editorial', $t), [
-                'designStyle' => 'editorial',
-                'layout' => 'six-months', 'font' => 'g:Playfair Display',
+            $preset('modular-grid', __('Modular Grid', $t), [
+                'designStyle' => 'modular',
+                'layout' => 'twelve-grid', 'font' => 'g:Inter',
                 'size' => 'large', 'headerStyle' => 'flat',
-                'titleAlign' => 'center', 'accentStyle' => 'rule',
-                'gridStyle' => 'none', 'holidayStyle' => 'dot',
+                'titleAlign' => 'left', 'accentStyle' => 'bar',
+                'gridStyle' => 'cells', 'holidayStyle' => 'dot',
                 'weekStart' => 'monday', 'showHeader' => true, 'showList' => true,
                 'typography' => ['title' => ['size' => 120],
                     'subtitle' => ['size' => 105], 'month' => ['size' => 115],
                     'weekday' => ['size' => 105, 'letterSpacing' => 2],
                     'day' => ['size' => 110], 'holiday' => ['size' => 120],
                     'list' => ['size' => 110]],
-                'colors' => $colors(['headerBg' => '#faf6ee', 'bg' => '#faf6ee',
-                    'text' => '#221d16', 'accent' => '#7f1d2d', 'day' => '#221d16',
-                    'saturday' => '#221d16', 'sunday' => '#7f1d2d',
-                    'joint' => '#7f1d2d', 'title' => '#221d16',
-                    'subtitle' => '#221d16', 'bgPattern' => '#e8dfcf']),
+                'colors' => $colors(['headerBg' => '#ffffff', 'bg' => '#ffffff',
+                    'text' => '#111111', 'accent' => '#d92323', 'day' => '#111111',
+                    'saturday' => '#111111', 'sunday' => '#d92323',
+                    'joint' => '#d92323', 'title' => '#111111',
+                    'subtitle' => '#555555', 'bgPattern' => '#e5e5e5']),
             ]),
-            $preset('midnight', __('Midnight', $t), [
-                'designStyle' => 'midnight',
-                'layout' => 'six-months', 'font' => 'g:Plus Jakarta Sans',
+            $preset('black-poster', __('Black Poster', $t), [
+                'designStyle' => 'blackposter',
+                'layout' => 'twelve-poster', 'font' => 'g:Inter',
                 'size' => 'large', 'headerStyle' => 'flat',
                 'titleAlign' => 'left', 'accentStyle' => 'bar',
                 'gridStyle' => 'lines', 'holidayStyle' => 'dot',
@@ -253,34 +253,34 @@ final class Renderer
                     'day' => ['size' => 112, 'bold' => true],
                     'holiday' => ['size' => 125, 'bold' => true],
                     'list' => ['size' => 108]],
-                'colors' => $colors(['headerBg' => '#14161c', 'bg' => '#14161c',
-                    'text' => '#f4f1e8', 'accent' => '#e8a33d', 'day' => '#f4f1e8',
+                'colors' => $colors(['headerBg' => '#0a0a0a', 'bg' => '#0a0a0a',
+                    'text' => '#f4f1e8', 'accent' => '#e0231c', 'day' => '#f4f1e8',
                     'friday' => '#f4f1e8', 'saturday' => '#f4f1e8',
-                    'sunday' => '#e8a33d', 'joint' => '#e8a33d',
+                    'sunday' => '#e0231c', 'joint' => '#e0231c',
                     'title' => '#f4f1e8', 'subtitle' => '#f4f1e8',
                     'bgPattern' => '#262a33']),
             ]),
-            $preset('pastel', __('Pastel', $t), [
-                'designStyle' => 'pastel',
-                'layout' => 'month', 'font' => 'g:Poppins',
+            $preset('red-frame', __('Red Frame', $t), [
+                'designStyle' => 'redframe',
+                'layout' => 'six-months', 'font' => 'g:Inter',
                 'size' => 'large', 'headerStyle' => 'flat',
                 'titleAlign' => 'left', 'accentStyle' => 'none',
-                'gridStyle' => 'none', 'holidayStyle' => 'dot',
-                'weekStart' => 'monday', 'showHeader' => true, 'showList' => true,
+                'gridStyle' => 'lines', 'holidayStyle' => 'dot',
+                'weekStart' => 'monday', 'showHeader' => true, 'showList' => false,
                 'typography' => ['title' => ['size' => 110],
                     'subtitle' => ['size' => 105], 'month' => ['size' => 112],
                     'weekday' => ['size' => 105, 'letterSpacing' => 2],
                     'day' => ['size' => 110], 'holiday' => ['size' => 120],
                     'list' => ['size' => 110]],
-                'colors' => $colors(['headerBg' => '#f7ecec', 'bg' => '#fbf5f2',
-                    'text' => '#43303a', 'accent' => '#c2514f', 'day' => '#43303a',
-                    'saturday' => '#43303a', 'sunday' => '#c2514f',
-                    'joint' => '#c2514f', 'title' => '#43303a',
-                    'subtitle' => '#43303a', 'bgPattern' => '#ecdcdc']),
+                'colors' => $colors(['headerBg' => '#ffffff', 'bg' => '#ffffff',
+                    'text' => '#111111', 'accent' => '#d92323', 'day' => '#111111',
+                    'saturday' => '#111111', 'sunday' => '#d92323',
+                    'joint' => '#d92323', 'title' => '#111111',
+                    'subtitle' => '#555555', 'bgPattern' => '#e5e5e5']),
             ]),
-            $preset('emerald', __('Emerald', $t), [
-                'designStyle' => 'emerald',
-                'layout' => 'month-side', 'font' => 'g:Plus Jakarta Sans',
+            $preset('bold-numerals', __('Bold Numerals', $t), [
+                'designStyle' => 'numerals',
+                'layout' => 'month', 'font' => 'g:Plus Jakarta Sans',
                 'size' => 'large', 'headerStyle' => 'flat',
                 'titleAlign' => 'left', 'accentStyle' => 'rule',
                 'gridStyle' => 'lines', 'holidayStyle' => 'dot',
@@ -291,16 +291,16 @@ final class Renderer
                     'day' => ['size' => 110, 'bold' => true],
                     'holiday' => ['size' => 122, 'bold' => true],
                     'list' => ['size' => 110]],
-                'colors' => $colors(['headerBg' => '#064e3b', 'bg' => '#f7f3e7',
-                    'text' => '#17352a', 'accent' => '#b8862b', 'day' => '#17352a',
-                    'friday' => '#064e3b', 'saturday' => '#17352a',
-                    'sunday' => '#b8862b', 'joint' => '#b8862b',
-                    'title' => '#f7f3e7', 'subtitle' => '#f7f3e7',
-                    'bgPattern' => '#e3dcc4']),
+                'colors' => $colors(['headerBg' => '#f4efe6', 'bg' => '#f4efe6',
+                    'text' => '#16130e', 'accent' => '#e85d04', 'day' => '#16130e',
+                    'friday' => '#16130e', 'saturday' => '#16130e',
+                    'sunday' => '#e85d04', 'joint' => '#e85d04',
+                    'title' => '#16130e', 'subtitle' => '#5c5546',
+                    'bgPattern' => '#e6ddcb']),
             ]),
-            $preset('photo-split', __('Photo Split', $t), [
-                'designStyle' => 'photo',
-                'layout' => 'month-side', 'font' => 'g:Inter',
+            $preset('hero-photo', __('Hero Photo', $t), [
+                'designStyle' => 'hero',
+                'layout' => 'month-side', 'font' => 'g:Playfair Display',
                 'size' => 'large', 'headerStyle' => 'flat',
                 'titleAlign' => 'left', 'accentStyle' => 'bar',
                 'gridStyle' => 'lines', 'holidayStyle' => 'dot',
@@ -504,7 +504,11 @@ final class Renderer
         $html = '<div class="pkcal-tool" data-pkcal-root>';
         $html .= '<div class="pkcal-tool__head"><h1 class="pkcal-tool__title">'
             . esc_html($title) . '</h1>'
-            . '<p class="pkcal-tool__subtitle">' . esc_html($defaults['subtitle']) . '</p></div>';
+            . '<p class="pkcal-tool__subtitle">' . esc_html($defaults['subtitle']) . '</p>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary pkcal-open-editor"'
+            . ' data-pkcal-open-editor aria-expanded="false">'
+            . esc_html__('Edit with Editor', 'padangkita-calendar-page')
+            . '</button></div>';
         $html .= '<section class="pkcal-app" data-pkcal-app aria-label="'
             . esc_attr__('Calendar preview and export', 'padangkita-calendar-page') . '">';
         $html .= self::topbarHtml($title);
@@ -550,6 +554,19 @@ final class Renderer
         $html .= '<div class="pkcal-fallback">'
             . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays)
             . '</div>';
+        $html .= '<section class="pkcal-gallery" aria-label="'
+            . esc_attr__('Templates', 'padangkita-calendar-page') . '"><h2>'
+            . esc_html__('Templates', 'padangkita-calendar-page') . '</h2>'
+            . '<div class="pkcal-gallery__grid">';
+        foreach (self::templates() as $template) {
+            $html .= '<button type="button" class="pkcal-gallery__card"'
+                . ' data-pkcal-gallery-template="' . esc_attr($template['id']) . '">'
+                . '<canvas class="pkcal-gallery__canvas"'
+                . ' data-pkcal-gallery-preview="' . esc_attr($template['id'])
+                . '" width="480" height="360" aria-hidden="true"></canvas>'
+                . '<span>' . esc_html($template['name']) . '</span></button>';
+        }
+        $html .= '</div></section>';
         $html .= self::holidayListHtml($defaults, $holidays);
         $html .= self::templatesPopupHtml();
         $html .= self::editorPopupsHtml();
@@ -807,6 +824,9 @@ final class Renderer
             . esc_html__('Preview', $t) . '</button>'
             . '<button type="button" class="pkcal-btn pkcal-btn--primary"'
             . ' data-pkcal-export-open>' . esc_html__('Export', $t) . '</button>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-close-editor'
+            . ' aria-label="' . esc_attr__('Close editor', $t) . '">'
+            . self::icon('<path d="M6 6l12 12M18 6L6 18"/>') . '</button>'
             . '<button type="button" class="pkcal-icon-btn" data-pkcal-topbar-collapse'
             . ' aria-label="' . esc_attr__('Hide toolbar', $t) . '">'
             . self::icon('<path d="m18 15-6-6-6 6"/>') . '</button>'

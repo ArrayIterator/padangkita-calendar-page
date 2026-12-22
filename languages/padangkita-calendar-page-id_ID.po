@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.6.6\n"
+"Project-Id-Version: padangkita-calendar-page 0.6.7\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 06:44+0000\n"
 "PO-Revision-Date: 2026-12-22 05:27+0000\n"
@@ -78,28 +78,28 @@ msgid "Descending (stacked)"
 msgstr "Menurun (bertumpuk)"
 
 #: inc/Renderer.php:206
-msgid "Swiss Year"
-msgstr "Swiss Tahun"
+msgid "Year Grid"
+msgstr "Grid Tahun"
 
 #: inc/Renderer.php:225
-msgid "Editorial"
-msgstr "Editorial"
+msgid "Modular Grid"
+msgstr "Grid Modular"
 
 #: inc/Renderer.php:243
-msgid "Midnight"
-msgstr "Tengah Malam"
+msgid "Black Poster"
+msgstr "Poster Hitam"
 
 #: inc/Renderer.php:263
-msgid "Pastel"
-msgstr "Pastel"
+msgid "Red Frame"
+msgstr "Bingkai Merah"
 
 #: inc/Renderer.php:281
-msgid "Emerald"
-msgstr "Zamrud"
+msgid "Bold Numerals"
+msgstr "Angka Tebal"
 
 #: inc/Renderer.php:301
-msgid "Photo Split"
-msgstr "Belah Foto"
+msgid "Hero Photo"
+msgstr "Foto Utama"
 
 #: inc/Renderer.php:327 inc/Renderer.php:1402
 msgid "National holiday"
@@ -1075,3 +1075,9 @@ msgstr "Otomatis"
 
 #~ msgid "About this calendar"
 #~ msgstr "Tentang kalender ini"
+
+msgid "Edit with Editor"
+msgstr "Edit dengan Editor"
+
+msgid "Close editor"
+msgstr "Tutup editor"

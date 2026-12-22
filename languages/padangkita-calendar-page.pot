@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.6.6\n"
+"Project-Id-Version: padangkita-calendar-page 0.6.7\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 06:44+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -79,27 +79,27 @@ msgid "Descending (stacked)"
 msgstr ""
 
 #: inc/Renderer.php:206
-msgid "Swiss Year"
+msgid "Year Grid"
 msgstr ""
 
 #: inc/Renderer.php:225
-msgid "Editorial"
+msgid "Modular Grid"
 msgstr ""
 
 #: inc/Renderer.php:243
-msgid "Midnight"
+msgid "Black Poster"
 msgstr ""
 
 #: inc/Renderer.php:263
-msgid "Pastel"
+msgid "Red Frame"
 msgstr ""
 
 #: inc/Renderer.php:281
-msgid "Emerald"
+msgid "Bold Numerals"
 msgstr ""
 
 #: inc/Renderer.php:301
-msgid "Photo Split"
+msgid "Hero Photo"
 msgstr ""
 
 #: inc/Renderer.php:327 inc/Renderer.php:1402
@@ -898,4 +898,10 @@ msgstr ""
 
 #: inc/Renderer.php:1169
 msgid "Auto"
+msgstr ""
+
+msgid "Edit with Editor"
+msgstr ""
+
+msgid "Close editor"
 msgstr ""

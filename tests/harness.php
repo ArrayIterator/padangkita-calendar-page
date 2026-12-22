@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.6');
+define('PKCAL_VERSION', '0.6.7');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -335,13 +335,13 @@ $templates = Renderer::templates();
 check('templates exactly 6 excellent presets', count($templates) === 6);
 check('templates cover layouts', count(array_unique(array_column(
     array_column($templates, 'settings'), 'layout'))) >= 4);
-check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'swiss-year'
+check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'year-grid'
     && isset($payload['templates'][0]['settings']['colors']['headerBg']));
 check('defaults language follows site', $defaults['language'] === 'id');
 check('defaults saturday not red, sunday red',
     $defaults['colors']['saturday'] === '#2563eb' && $defaults['colors']['sunday'] === '#d92323'
     && $defaults['colors']['headerBg'] === '#ffffff'
-    && $defaults['designStyle'] === 'swiss');
+    && $defaults['designStyle'] === 'yeargrid');
 
 // AJAX: supported ok, unsupported and unknown rejected.
 $ok = Ajax::payload('us', 2026);
@@ -396,7 +396,7 @@ foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting
     'data-pkcal-file="bgImage"',
     'data-pkcal-day-name="0"', 'data-pkcal-export-open', 'data-pkcal-export-panel', 'data-pkcal-reset', '<canvas', 'role="img"',
     'data-pkcal-setting="year"', 'data-pkcal-templates-open', 'data-pkcal-templates',
-    'data-pkcal-template="swiss-year"', 'data-pkcal-template-preview',
+    'data-pkcal-template="year-grid"', 'data-pkcal-template-preview',
     'role="dialog"', 'aria-modal="true"', 'data-pkcal-overlay',
     'data-pkcal-toolbar', 'data-pkcal-add-text', 'data-pkcal-add-image',
     'data-pkcal-upload', 'data-pkcal-dropzone', 'data-pkcal-inline-editor',
@@ -614,7 +614,7 @@ check('canva chrome rail drawer zoombar',
     && str_contains($html, 'pkcal-zoombar')
     && str_contains($html, 'data-pkcal-zoom-slider')
     && str_contains($css, '.pkcal-rail {')
-    && str_contains($css, '.pkcal-toolbar { top: 64px; bottom: auto;')
+    && str_contains($css, '.pkcal-toolbar { top: 64px; bottom: auto; left: 8px;')
     && str_contains($canvasJs, 'leftInset')
     && str_contains($canvasJs, 'data-pkcal-zoom-slider'));
 check('dark context menu icons shortcuts copy paste',
@@ -642,8 +642,8 @@ check('export preview contained, size helper synced on render',
     && str_contains($canvasJs, 'syncSizeInputs();'));
 $templateIds = array_column($templates, 'id');
 check('templates six excellent, old set deleted',
-    $templateIds === ['swiss-year', 'editorial', 'midnight',
-        'pastel', 'emerald', 'photo-split']
+    $templateIds === ['year-grid', 'modular-grid', 'black-poster',
+        'red-frame', 'bold-numerals', 'hero-photo']
     && count(array_unique(array_column(
         array_column($templates, 'settings'), 'designStyle'))) === 6);
 $templatesFlatReadable = true;
@@ -747,6 +747,43 @@ check('joint leave label and marker label bands',
     str_contains($canvasJs, 'holidayDisplayName(holiday, config.labels.joint_leave)')
     && str_contains($canvasJs, 'holidayCellLayout(g.cellH, numSize')
     && str_contains($canvasJs, 'ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4)'));
+
+check('delete undo added widget shape persistence',
+    substr_count($canvasJs, "data-pkcal-add-calendar") === 1
+    && substr_count($canvasJs, "data-pkcal-blank-canvas") === 1
+    && str_contains($canvasJs, 'uniqueElementId')
+    && str_contains($canvasJs, 'removableElementIds(members)')
+    && str_contains($canvasJs, 'flushSave();')
+    && str_contains($canvasJs, 'json === lastStateJson')
+    && !str_contains($canvasJs, 'lastUndoJson'));
+check('toolbar above element below near topbar, calendar click',
+    str_contains($canvasJs, 'toolbarPlacement(bounds, view,')
+    && str_contains($canvasJs, 'positionToolbar();')
+    && str_contains($canvasJs, 'resolveClickElement(state.elements, point.x, point.y)')
+    && str_contains($css, 'transform: none; z-index: 32;'));
+check('templates poster principles not copies',
+    str_contains($canvasJs, "style === 'yeargrid'")
+    && str_contains($canvasJs, "style === 'modular'")
+    && str_contains($canvasJs, "style === 'blackposter'")
+    && str_contains($canvasJs, "style === 'redframe'")
+    && str_contains($canvasJs, "style === 'numerals'")
+    && str_contains($canvasJs, "style === 'hero'"));
+
+check('page first preview, editor overlay on demand',
+    str_contains($html, 'data-pkcal-open-editor')
+    && str_contains($html, 'Edit with Editor')
+    && str_contains($html, 'data-pkcal-close-editor')
+    && !str_contains($html, 'is-editor-open')
+    && str_contains($canvasJs, 'setEditorOpen(true)')
+    && str_contains($canvasJs, 'setEditorOpen(false)')
+    && str_contains($css, '.pkcal-app.is-editor-open { position: fixed;')
+    && str_contains($css, 'body.pkcal-body { margin: 0; overflow: auto;'));
+check('landing template gallery opens editor applied',
+    str_contains($html, 'pkcal-gallery__grid')
+    && str_contains($html, 'data-pkcal-gallery-template="year-grid"')
+    && str_contains($html, 'data-pkcal-gallery-preview=')
+    && str_contains($canvasJs, 'drawGallery()')
+    && str_contains($canvasJs, 'applyPreset(preset);'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);
