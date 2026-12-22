@@ -163,7 +163,6 @@
     box-shadow: 0 24px 70px rgba(0,0,0,0.55); background: #fff; }
 .pkcal-canvas { border-radius: 6px; }
 .pkcal-element { border-radius: 4px; transition: outline-color 150ms ease; }
-.pkcal-element:hover { outline: 1.5px solid rgba(244,185,66,0.55); }
 .pkcal-handle { width: 16px; height: 16px; border-color: #f4b942;
     box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
 .pkcal-toolbar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
@@ -277,10 +276,17 @@
     font-weight: 600; min-height: 18px; }
 
 /* 0.5.2: full-viewport stage, premium panel/popups, inline editor */
-html:has(body.pkcal-body), body.pkcal-body { height: 100%; }
-body.pkcal-body { margin: 0; overflow: hidden; background: #0b1220; }
+html:has(body.pkcal-body), body.pkcal-body { height: 100%; overflow: hidden;
+    overscroll-behavior: none; }
+body.pkcal-body { margin: 0; overflow: hidden; background: #0b1220;
+    --pkcal-admin-bar: 0px; }
+body.admin-bar.pkcal-body { --pkcal-admin-bar: 32px; }
+@media (max-width: 782px) {
+    body.admin-bar.pkcal-body { --pkcal-admin-bar: 46px; }
+}
 body.pkcal-scroll-lock { overflow: hidden !important; }
-.pkcal-shell { max-width: none; height: 100dvh; padding: 0; margin: 0; }
+.pkcal-shell { position: fixed; left: 0; right: 0; bottom: 0;
+    top: var(--pkcal-admin-bar, 0px); max-width: none; padding: 0; margin: 0; }
 .pkcal-tool { height: 100%; position: relative; }
 .pkcal-tool__head, .pkcal-seo-list, .pkcal-content, .pkcal-footer {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -448,10 +454,6 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     .pkcal-popup__head { margin: 0 -16px; padding: 16px 16px 10px; }
     .pkcal-popup__actions { margin: 14px -16px -16px; padding: 12px 16px 14px; }
 }
-body.admin-bar .pkcal-shell { height: calc(100dvh - 32px); }
-@media (max-width: 782px) {
-    body.admin-bar .pkcal-shell { height: calc(100dvh - 46px); }
-}
 
 
 /* 0.5.3: premium dropzones, Google Fonts picker, custom dropdown
@@ -460,20 +462,34 @@ body.admin-bar .pkcal-shell { height: calc(100dvh - 32px); }
 /* Selection: solid accent outline, rounded, label chip, handles.
    Chip and handles counter-scale so they stay readable at any zoom. */
 .pkcal-element { border-radius: 10px; outline: 2px solid transparent;
-    outline-offset: 2px; transition: outline-color 150ms ease; }
-.pkcal-element:hover { outline-color: rgba(244,185,66,0.65); }
-.pkcal-element__label { position: absolute; left: 0; top: 0; z-index: 3;
+    outline-offset: 2px; background: transparent;
+    transition: outline-color 150ms ease; }
+.pkcal-element.is-selected { outline-color: #f4b942;
+    box-shadow: 0 0 0 5px rgba(244,185,66,0.16); }
+.pkcal-element__label { position: absolute; left: 0; bottom: 100%; z-index: 3;
     pointer-events: none; white-space: nowrap; padding: 4px 10px;
+    margin-bottom: calc(7px * var(--pkcal-ui-scale, 1));
     border-radius: 999px; background: linear-gradient(135deg, #0a3a7d, #052962);
     color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
     box-shadow: 0 6px 18px rgba(3,29,70,0.35); opacity: 0;
-    transform: translateY(-130%) scale(var(--pkcal-ui-scale, 1));
+    transform: scale(var(--pkcal-ui-scale, 1));
     transform-origin: left bottom; transition: opacity 150ms ease; }
-.pkcal-element:hover .pkcal-element__label,
-.pkcal-handle { width: 15px; height: 15px; background: #fff;
+.pkcal-element__label.is-below { bottom: auto; top: 100%;
+    margin-bottom: 0; margin-top: calc(7px * var(--pkcal-ui-scale, 1));
+    transform-origin: left top; }
+.pkcal-element.is-selected .pkcal-element__label { opacity: 1; }
+.pkcal-handle { position: absolute; width: 15px; height: 15px;
+    aspect-ratio: 1; box-sizing: border-box; flex: none; background: #fff;
     border: 2.5px solid #f4b942; border-radius: 50%; z-index: 4;
-    box-shadow: 0 3px 10px rgba(3,29,70,0.35);
-    transform: scale(var(--pkcal-ui-scale, 1)); }
+    box-shadow: 0 3px 10px rgba(3,29,70,0.35); }
+.pkcal-handle--nw { left: 0; top: 0;
+    transform: translate(-50%, -50%) scale(var(--pkcal-ui-scale, 1)); }
+.pkcal-handle--ne { right: 0; top: 0;
+    transform: translate(50%, -50%) scale(var(--pkcal-ui-scale, 1)); }
+.pkcal-handle--sw { left: 0; bottom: 0;
+    transform: translate(-50%, 50%) scale(var(--pkcal-ui-scale, 1)); }
+.pkcal-handle--se { right: 0; bottom: 0;
+    transform: translate(50%, 50%) scale(var(--pkcal-ui-scale, 1)); }
 .pkcal-handle:hover { background: #f4b942; }
 .pkcal-app.is-preview .pkcal-overlay { display: none !important; }
 
@@ -736,8 +752,7 @@ body.admin-bar .pkcal-shell { height: calc(100dvh - 32px); }
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 
-/* 0.5.3 live fixes: panel below topbar, preview exit, preloader,
-   no hover outline before the pointer moves. */
+/* 0.5.3 live fixes: panel below topbar, preview exit, preloader. */
 .pkcal-panel { top: 92px; right: 14px; bottom: 14px; z-index: 34;
     border-radius: 22px; border: 1px solid rgba(244,185,66,0.35); }
 .pkcal-preview-exit { display: none !important; }
@@ -750,12 +765,6 @@ body.admin-bar .pkcal-shell { height: calc(100dvh - 32px); }
     transition: opacity 300ms ease, visibility 0s linear 300ms; }
 .pkcal-preloader.is-done { opacity: 0; visibility: hidden;
     pointer-events: none; }
-.pkcal-element:hover { outline-color: transparent; }
-.pkcal-app.is-pointer-active .pkcal-element:hover {
-    outline-color: rgba(244,185,66,0.65); }
-.pkcal-element:hover .pkcal-element__label { opacity: 0; }
-.pkcal-app.is-pointer-active .pkcal-element:hover .pkcal-element__label,
-.pkcal-element.is-selected .pkcal-element__label { opacity: 1; }
 @media (max-width: 900px) {
     .pkcal-panel { top: 84px; right: 10px; bottom: 10px; left: auto;
         width: min(100vw - 20px, 400px); border-radius: 20px; }

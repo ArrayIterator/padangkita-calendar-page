@@ -251,3 +251,27 @@ assert.strictEqual(dropdownNextIndex(-1, 'ArrowDown', 3), 0);
 assert.strictEqual(dropdownNextIndex(1, 'Home', 3), 0);
 assert.strictEqual(dropdownNextIndex(1, 'End', 3), 2);
 assert.strictEqual(dropdownNextIndex(1, 'ArrowDown', 0), -1);
+
+// 0.5.4 fit with WP admin bar (32px) + topbar inset: fully visible.
+const { clampView } = require('../assets/js/calendar-canvas.js');
+[32, 46].forEach((adminBar) => {
+    const shellH = 900 - adminBar;
+    const fit = fitView(1440, shellH, 1600, 1200, 84);
+    assert.ok(fit.y >= 84, 'below topbar, admin bar ' + adminBar);
+    assert.ok(fit.y + 1200 * fit.scale <= shellH - 20,
+        'bottom inside shell, admin bar ' + adminBar);
+    assert.ok(Math.abs((fit.y + 1200 * fit.scale / 2)
+        - (84 + (shellH - 84) / 2)) < 0.001, 'centered, admin bar ' + adminBar);
+});
+const fitBottom = fitView(1440, 900, 1600, 1200, 84, 32);
+assert.ok(fitBottom.y + 1200 * fitBottom.scale <= 900 - 32 - 20);
+assert.ok(Math.abs((fitBottom.y + 1200 * fitBottom.scale / 2)
+    - (84 + (900 - 84 - 32) / 2)) < 0.001);
+
+// Pan clamp keeps the design reachable on stage at any zoom.
+assert.deepStrictEqual(clampView({ scale: 0.5, x: 0, y: 99999 },
+    1440, 868, 1600, 1200), { scale: 0.5, x: 0, y: 788 });
+assert.deepStrictEqual(clampView({ scale: 0.5, x: -99999, y: -99999 },
+    1440, 868, 1600, 1200), { scale: 0.5, x: -720, y: -520 });
+assert.deepStrictEqual(clampView({ scale: 2, x: 100, y: 100 },
+    1440, 868, 1600, 1200), { scale: 2, x: 100, y: 100 });

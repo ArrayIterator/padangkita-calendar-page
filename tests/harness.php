@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.5.3');
+define('PKCAL_VERSION', '0.5.4');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -430,6 +430,20 @@ $css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
 check('no dashed lines in css', !str_contains($css, 'dashed'));
 check('selection label chip styled', str_contains($css, '.pkcal-element__label')
     && str_contains($canvasJs, 'pkcal-element__label'));
+check('hover paints no selection box', !str_contains($css, '.pkcal-element:hover')
+    && !str_contains($canvasJs, 'is-pointer-active')
+    && str_contains($css, '.pkcal-element.is-selected { outline-color: #f4b942;')
+    && str_contains($css, '.pkcal-element.is-selected .pkcal-element__label'));
+check('handles are circles centered on corners',
+    str_contains($css, 'aspect-ratio: 1')
+    && str_contains($css, 'translate(-50%, -50%) scale(var(--pkcal-ui-scale')
+    && str_contains($css, 'translate(50%, 50%) scale(var(--pkcal-ui-scale')
+    && !str_contains($css, '.pkcal-element:hover .pkcal-element__label,'));
+check('shell pinned below admin bar, page cannot scroll',
+    str_contains($css, '--pkcal-admin-bar: 32px')
+    && str_contains($css, '--pkcal-admin-bar: 46px')
+    && str_contains($css, 'top: var(--pkcal-admin-bar, 0px)')
+    && str_contains($css, 'body.pkcal-body { margin: 0; overflow: hidden;'));
 check('custom dropdown and color popover in js',
     str_contains($canvasJs, 'function createDropdown')
     && str_contains($canvasJs, 'function wireSwatch')

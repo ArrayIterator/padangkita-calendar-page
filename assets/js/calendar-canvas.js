@@ -207,12 +207,23 @@ function createDesignStore(idb) {
 }
 
 /* Stage view transform: design coordinates to viewport pixels. */
-function fitView(viewportW, viewportH, designW, designH, topInset) {
+function fitView(viewportW, viewportH, designW, designH, topInset, bottomInset) {
     const inset = Math.max(0, topInset || 0);
-    const availH = Math.max(120, viewportH - inset);
+    const bottom = Math.max(0, bottomInset || 0);
+    const availH = Math.max(120, viewportH - inset - bottom);
     const scale = Math.min((viewportW - 48) / designW, (availH - 48) / designH);
     return { scale, x: (viewportW - designW * scale) / 2,
         y: inset + (availH - designH * scale) / 2 };
+}
+
+/* Pan clamp: the design can never be scrolled off the stage. */
+function clampView(view, viewportW, viewportH, designW, designH) {
+    const keep = 80;
+    const w = designW * view.scale;
+    const h = designH * view.scale;
+    return { scale: view.scale,
+        x: Math.min(viewportW - keep, Math.max(keep - w, view.x)),
+        y: Math.min(viewportH - keep, Math.max(keep - h, view.y)) };
 }
 
 /* Pointer movement in design coordinates at any zoom. */
@@ -419,7 +430,7 @@ function geometry(state, holidayCount) {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
         defaultElements, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
-        createDesignStore, fitView, zoomAt, dragDelta, createInlineEdit,
+        createDesignStore, fitView, clampView, zoomAt, dragDelta, createInlineEdit,
         inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
         customFontDisplayName, CUSTOM_FONT_MAX_BYTES,
@@ -462,6 +473,7 @@ function setupTool(root) {
     let design = { w: 900, h: 900 };
     let view = { scale: 1, x: 0, y: 0 };
     let viewFitted = false;
+    let viewTouched = false;
     let fittedKey = '';
     let undoStack = [];
     let redoStack = [];
@@ -569,8 +581,9 @@ function setupTool(root) {
         const fitKey = [state.layout, state.months, state.size, design.w, design.h].join('|');
         if (!viewFitted || fitKey !== fittedKey) {
             fittedKey = fitKey;
-            requestAnimationFrame(fitStage);
+            fitStage();
             viewFitted = true;
+            requestAnimationFrame(() => { if (!viewTouched) fitStage(); });
         }
         applyView();
         updateNote();
@@ -602,8 +615,11 @@ function setupTool(root) {
         const preview = app && app.classList.contains('is-preview');
         const topInset = topbar && !collapsed && !preview
             ? topbar.offsetHeight + 18 : 12;
+        const rect = viewport.getBoundingClientRect();
+        const bottomInset = Math.max(0, rect.bottom - window.innerHeight);
         view = fitView(viewport.clientWidth, viewport.clientHeight,
-            design.w, design.h, topInset);
+            design.w, design.h, topInset, bottomInset);
+        viewTouched = false;
         applyView();
     }
 
@@ -1594,7 +1610,8 @@ function setupTool(root) {
                 div.tabIndex = -1;
                 positionOverlay(div, el, scale);
                 const chip = document.createElement('span');
-                chip.className = 'pkcal-element__label';
+                chip.className = 'pkcal-element__label'
+                    + (el.y < 44 ? ' is-below' : '');
                 chip.textContent = elementLabel(el);
                 div.appendChild(chip);
                 if (el.id === selectedId && el.type !== 'background') {
@@ -2542,9 +2559,13 @@ function setupTool(root) {
         const startY = event.clientY;
         const origin = { ...view };
         function onMove(moveEvent) {
-            view = { ...origin,
+            const viewport = root.querySelector('[data-pkcal-viewport]');
+            viewTouched = true;
+            view = clampView({ ...origin,
                 x: origin.x + moveEvent.clientX - startX,
-                y: origin.y + moveEvent.clientY - startY };
+                y: origin.y + moveEvent.clientY - startY },
+                viewport ? viewport.clientWidth : 0,
+                viewport ? viewport.clientHeight : 0, design.w, design.h);
             applyView();
         }
         function onUp() {
@@ -2753,7 +2774,10 @@ function setupTool(root) {
 
         function zoomBy(factor) {
             if (!viewport) return;
-            view = zoomAt(view, viewport.clientWidth / 2, viewport.clientHeight / 2, factor);
+            viewTouched = true;
+            view = clampView(zoomAt(view, viewport.clientWidth / 2,
+                viewport.clientHeight / 2, factor),
+                viewport.clientWidth, viewport.clientHeight, design.w, design.h);
             applyView();
         }
         const zoomIn = root.querySelector('[data-pkcal-zoom-in]');
@@ -2788,9 +2812,6 @@ function setupTool(root) {
         });
 
         if (viewport) {
-            viewport.addEventListener('pointermove', () => {
-                if (app) app.classList.add('is-pointer-active');
-            }, { once: true });
             viewport.addEventListener('pointerdown', (event) => {
                 if (event.target === viewport
                     || event.target.hasAttribute('data-pkcal-transform')) {
@@ -2800,12 +2821,15 @@ function setupTool(root) {
             viewport.addEventListener('wheel', (event) => {
                 event.preventDefault();
                 const rect = viewport.getBoundingClientRect();
+                viewTouched = true;
                 if (event.ctrlKey || event.metaKey) {
                     view = zoomAt(view, event.clientX - rect.left,
                         event.clientY - rect.top, event.deltaY < 0 ? 1.1 : 1 / 1.1);
                 } else {
                     view = { ...view, x: view.x - event.deltaX, y: view.y - event.deltaY };
                 }
+                view = clampView(view, viewport.clientWidth,
+                    viewport.clientHeight, design.w, design.h);
                 applyView();
             }, { passive: false });
             const pointers = new Map();
@@ -2824,10 +2848,13 @@ function setupTool(root) {
                     const [a, b] = [...pointers.values()];
                     const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
                     const rect = viewport.getBoundingClientRect();
-                    view = zoomAt(view,
+                    viewTouched = true;
+                    view = clampView(zoomAt(view,
                         (a.clientX + b.clientX) / 2 - rect.left,
                         (a.clientY + b.clientY) / 2 - rect.top,
-                        distance / pinchDistance);
+                        distance / pinchDistance),
+                        viewport.clientWidth, viewport.clientHeight,
+                        design.w, design.h);
                     pinchDistance = distance;
                     applyView();
                 }
@@ -2840,7 +2867,7 @@ function setupTool(root) {
             if (!viewFitted) return;
             clearTimeout(fitTimer);
             fitTimer = setTimeout(() => {
-                fitStage();
+                if (!viewTouched) fitStage();
                 renderOverlay();
             }, 120);
         });
