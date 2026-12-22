@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.5.4');
+define('PKCAL_VERSION', '0.5.5');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -428,6 +428,23 @@ check('no native select or color input in render', !str_contains($html, '<select
 $canvasJs = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
 $css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
 check('no dashed lines in css', !str_contains($css, 'dashed'));
+check('flat buttons, no translate or scale theatrics',
+    !str_contains($css, 'translateY(')
+    && !str_contains($css, 'scale(1.')
+    && !str_contains($css, 'pkcal-drop-bob')
+    && !str_contains($css, 'pkcal-shake')
+    && !str_contains($css, 'pkcal-slide-in')
+    && !str_contains($css, 'pkcal-pop-in')
+    && !str_contains($css, 'pkcal-menu-in')
+    && !str_contains($css, 'transition: all')
+    && !str_contains($css, 'transition: transform'));
+check('no heavy or glow shadows',
+    preg_match_all('/box-shadow: ([^;]+);/', $css, $shadowMatches) > 0
+    && array_filter($shadowMatches[1], static function ($shadow) {
+        return $shadow !== 'none'
+            && $shadow !== '0 1px 3px rgba(3, 29, 70, 0.12)'
+            && !preg_match('/^0 0 0 \d+px rgba\(/', $shadow);
+    }) === []);
 check('selection label chip styled', str_contains($css, '.pkcal-element__label')
     && str_contains($canvasJs, 'pkcal-element__label'));
 check('hover paints no selection box', !str_contains($css, '.pkcal-element:hover')
