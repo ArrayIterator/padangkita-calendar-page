@@ -178,6 +178,11 @@ function normalizeOptionDefaults(state) {
     if (state.showJavanese === undefined) {
         state.showJavanese = !!state.showWeton;
     }
+    if (state.colors && state.colors.joint && state.colors.holiday
+        && state.colors.joint.toLowerCase()
+            === state.colors.holiday.toLowerCase()) {
+        state.colors.joint = '#b45309';
+    }
     (state.pages || []).forEach((page) => {
         if (page.state) normalizeOptionDefaults(page.state);
     });

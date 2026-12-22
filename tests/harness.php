@@ -980,6 +980,17 @@ check('all templates popup search filter backdrop esc',
     && str_contains($canvasJs, "search.addEventListener('input', applyFilter)")
     && str_contains($canvasJs, 'function rowMatches(row)')
     && str_contains($canvasJs, "event.key === 'Escape'"));
+$jointDistinct = true;
+foreach (Renderer::templates() as $template) {
+    $colors = $template['settings']['colors'];
+    if (strcasecmp($colors['joint'], $colors['holiday']) === 0) {
+        $jointDistinct = false;
+    }
+}
+check('joint leave marker distinct from national holiday',
+    $jointDistinct && count(Renderer::templates()) === 70
+    && Renderer::defaults('Kalender')['colors']['joint']
+        !== Renderer::defaults('Kalender')['colors']['holiday']);
 check('center hover actions and full page gallery pagination',
     str_contains($html, 'data-pkcal-fullscreen-center')
     && str_contains($html, 'data-pkcal-fullpage')

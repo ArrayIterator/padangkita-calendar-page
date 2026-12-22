@@ -128,7 +128,7 @@ final class Renderer
                 'saturday' => '#2563eb',
                 'sunday' => '#d92323',
                 'holiday' => '#d92323',
-                'joint' => '#d92323',
+                'joint' => '#b45309',
                 'title' => '#111111',
                 'subtitle' => '#555555',
             ],
@@ -210,10 +210,18 @@ final class Renderer
                 'settings' => $settings];
         };
         $colors = static function (array $c): array {
-            return $c + ['friday' => $c['day'], 'saturday' => $c['day'],
+            $colors = $c + ['friday' => $c['day'], 'saturday' => $c['day'],
                 'holiday' => $c['sunday'], 'joint' => '#a16207',
                 'title' => '#ffffff', 'subtitle' => '#e8eef7',
                 'bgPattern' => '#d7e0ec'];
+            /* Joint leave marker and legend must never share the
+             * national holiday color. */
+            if (strcasecmp($colors['joint'], $colors['holiday']) === 0) {
+                $colors['joint'] = in_array(strtolower($colors['bg']),
+                    ['#0a0a0a', '#09090b', '#18181b', '#0b1026'], true)
+                    ? '#f59e0b' : '#b45309';
+            }
+            return $colors;
         };
         $make = static function (string $id, string $name, string $category,
             string $style, string $layout, string $font, array $c,

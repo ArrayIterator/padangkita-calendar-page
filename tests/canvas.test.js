@@ -235,6 +235,16 @@ assert.strictEqual(javaneseYearLength(1960), 354);
 assert.strictEqual(javaneseYearLength(1986), 354);
 const { dropdownPlacement } = require('../assets/js/calendar-canvas.js');
 {
+    const fixed = normalizeOptionDefaults(
+        { colors: { holiday: '#d92323', joint: '#D92323' } });
+    assert.strictEqual(fixed.colors.joint, '#b45309');
+    const entries = legendEntries(
+        { id: { id: 'Hari libur nasional', joint: 'Cuti bersama' } },
+        'id', 'id', fixed.colors, {});
+    assert.strictEqual(entries[0][0], '#d92323');
+    assert.strictEqual(entries[1][0], '#b45309');
+}
+{
     const below = dropdownPlacement({ top: 70, bottom: 118 }, 348, 1280, 800);
     assert.strictEqual(below.up, false);
     assert.strictEqual(below.top, 124);
