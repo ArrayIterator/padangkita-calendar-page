@@ -1408,6 +1408,9 @@ function setupTool(root) {
     let drawingPageThumbs = false;
     let editorReady = null;
     let landingDirty = false;
+    const idle = window.requestIdleCallback
+        ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
+        : (fn) => setTimeout(fn, 200);
 
     function freshState() {
         const s = JSON.parse(JSON.stringify(defaults));
@@ -2317,12 +2320,21 @@ function setupTool(root) {
 
     function setCountry(country) {
         state.country = country;
+        syncActivePage(state);
+        (state.pages || []).forEach((page) => {
+            if (page.state) page.state.country = country;
+        });
+        syncPanel();
         if (country === 'none') {
             holidays = {};
-                render();
-            return;
+            render();
+            idle(() => drawGallery());
+            return Promise.resolve();
         }
-        fetchHolidays(country).then(render);
+        return fetchHolidays(country).then(() => {
+            render();
+            idle(() => drawGallery());
+        });
     }
 
     function detectCountry() {
@@ -2726,13 +2738,31 @@ function setupTool(root) {
             } else if (key === 'startMonth' || key === 'year') {
                 state[key] = Number(value);
             } else if (key === 'country') {
+                landingDirty = true;
                 state.countryChoice = value;
+                syncActivePage(state);
+                (state.pages || []).forEach((page) => {
+                    if (page.state) page.state.countryChoice = value;
+                });
                 if (value === 'auto') {
                     setCountry(defaults.country);
                     detectCountry();
+                    syncPanel();
                     return;
                 }
                 setCountry(value);
+                syncPanel();
+                return;
+            } else if (key === 'language') {
+                landingDirty = true;
+                state.language = value;
+                syncActivePage(state);
+                (state.pages || []).forEach((page) => {
+                    if (page.state) page.state.language = value;
+                });
+                syncPanel();
+                render();
+                idle(() => drawGallery());
                 return;
             } else if (key.indexOf('dayName') === 0) {
                 state.dayNames[Number(key.slice(7))] = String(value).trim();
@@ -6458,8 +6488,5 @@ function setupTool(root) {
         if (!viewTouched) fitStage();
     }, { once: true });
     /* Gallery previews are below the fold: draw them when idle. */
-    const idle = window.requestIdleCallback
-        ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
-        : (fn) => setTimeout(fn, 200);
     idle(() => drawGallery());
 }

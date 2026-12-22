@@ -1332,3 +1332,6 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-year-control__value { font-size: 20px; min-width: 56px; text-align: center; }
 .pkcal-year-control__btn { width: 44px; height: 44px; font-size: 24px; line-height: 1; padding: 0; }
 .pkcal-year-control__btn:disabled { background: #d9e1ec; color: #33445e; border-color: #d9e1ec; cursor: default; }
+
+.pkcal-landing-options { display: grid; gap: 10px; }
+.pkcal-landing-options .pkcal-field > span { color: #052962; font-size: 13px; }

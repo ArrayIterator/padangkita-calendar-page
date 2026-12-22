@@ -852,6 +852,16 @@ check('preloader editor only, lazy editor load, preview pager',
     && str_contains($html, 'data-pkcal-preview-pager')
     && str_contains($canvasJs, 'renderPreviewPager'));
 
+check('landing country and language custom dropdowns',
+    substr_count($html, 'data-pkcal-setting="country"') >= 2
+    && substr_count($html, 'data-pkcal-setting="language"') >= 2
+    && str_contains($html, 'pkcal-landing-options')
+    && str_contains($html, 'Automatic (my country)')
+    && str_contains($html, 'No holidays')
+    && !str_contains($html, '<select')
+    && str_contains($canvasJs, "key === 'language'")
+    && str_contains($canvasJs, 'page.state.countryChoice = value')
+    && str_contains($canvasJs, 'page.state.language = value'));
 check('landing preview read-only, year changeable',
     str_contains($html, 'data-pkcal-year-prev')
     && str_contains($html, 'data-pkcal-year-next')

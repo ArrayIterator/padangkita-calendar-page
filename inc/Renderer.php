@@ -567,8 +567,21 @@ final class Renderer
             . '<button type="button" class="pkcal-btn" data-pkcal-preview-next>'
             . esc_html__('Next', 'padangkita-calendar-page') . '</button></nav>';
         $html .= '</div>';
+        $countryOptions = ['auto' => __('Automatic (my country)', 'padangkita-calendar-page'),
+            'none' => __('No holidays', 'padangkita-calendar-page')];
+        foreach (Admin::supportedCountries() as $code => $name) {
+            $countryOptions[$code] = $name;
+        }
         $html .= '<aside class="pkcal-action-panel" aria-label="'
             . esc_attr__('Download and edit', 'padangkita-calendar-page') . '">'
+            . '<div class="pkcal-landing-options">'
+            . self::select('country', __('Country', 'padangkita-calendar-page'),
+                $countryOptions, 'auto')
+            . self::select('language', __('Language', 'padangkita-calendar-page'),
+                array_intersect_key(Admin::LANGUAGES,
+                    array_flip(Admin::supported()['languages'])),
+                $defaults['language'])
+            . '</div>'
             . '<div class="pkcal-year-control" role="group" aria-label="'
             . esc_attr__('Year', 'padangkita-calendar-page') . '">'
             . '<span class="pkcal-year-control__label">'
