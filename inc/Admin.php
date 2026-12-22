@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Padangkita\CalendarPage;
 
 /*
- * The only admin settings: which countries, calendar languages, and
- * years the front-page tool offers. Everything else is customized by
- * the visitor on the landing page itself and never stored.
+ * Admin settings: which countries, calendar languages, and years the
+ * front-page tool offers, plus optional default title and subtitle for
+ * new designs. Everything else is customized by the visitor on the
+ * landing page itself and never stored.
  */
 final class Admin
 {
@@ -51,7 +52,8 @@ final class Admin
 
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int}
+     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultTitle:string,
+     *     defaultSubtitle:string}
      */
     public static function defaults(): array
     {
@@ -63,13 +65,16 @@ final class Admin
             'yearsAhead' => 1,
             'yearFrom' => $thisYear,
             'yearTo' => $thisYear + 1,
+            'defaultTitle' => '',
+            'defaultSubtitle' => '',
         ];
     }
 
     /**
      * @param mixed $value
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int}
+     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultTitle:string,
+     *     defaultSubtitle:string}
      */
     public static function sanitize($value): array
     {
@@ -92,7 +97,16 @@ final class Admin
             'yearsAhead' => self::clampInt($value['yearsAhead'] ?? $defaults['yearsAhead'], 1, 10),
             'yearFrom' => $from,
             'yearTo' => min($to, $from + 50),
+            'defaultTitle' => self::sanitizeText($value['defaultTitle'] ?? ''),
+            'defaultSubtitle' => self::sanitizeText($value['defaultSubtitle'] ?? ''),
         ];
+    }
+
+    /** @param mixed $value */
+    private static function sanitizeText($value): string
+    {
+        $text = sanitize_text_field(is_scalar($value) ? (string) $value : '');
+        return function_exists('mb_substr') ? mb_substr($text, 0, 160) : substr($text, 0, 160);
     }
 
     /** @param mixed $value */
@@ -120,7 +134,8 @@ final class Admin
 
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int}
+     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultTitle:string,
+     *     defaultSubtitle:string}
      */
     public static function supported(): array
     {
@@ -207,7 +222,7 @@ final class Admin
         $t = 'padangkita-calendar-page';
         echo '<div class="wrap"><h1>' . esc_html__('Calendar Builder', $t) . '</h1>';
         echo '<p>' . esc_html__(
-            'Visitors customize the calendar on the landing page itself. Here you only choose which countries, languages, and years the tool offers.',
+            'Visitors customize the calendar on the landing page itself. Here you choose which countries, languages, and years the tool offers, plus optional default title and subtitle text for new designs.',
             $t
         ) . '</p>';
         echo '<form method="post" action="options.php">';
@@ -252,6 +267,23 @@ final class Admin
             __('Visitors can currently choose: %s', $t),
             implode(', ', self::allowedYears())
         )) . '</p>';
+        echo '<h2>' . esc_html__('Default Text', $t) . '</h2>';
+        echo '<p><label>' . esc_html__('Default Title', $t)
+            . ' <input type="text" class="regular-text" name="' . esc_attr(self::OPTION)
+            . '[defaultTitle]" value="' . esc_attr($supported['defaultTitle']) . '"'
+            . ' placeholder="' . esc_attr((string) get_bloginfo('name')) . '" maxlength="160"></label></p>';
+        echo '<p class="description">' . esc_html__(
+            'Optional override. Leave blank to use the site title.',
+            $t
+        ) . '</p>';
+        echo '<p><label>' . esc_html__('Default Subtitle', $t)
+            . ' <input type="text" class="regular-text" name="' . esc_attr(self::OPTION)
+            . '[defaultSubtitle]" value="' . esc_attr($supported['defaultSubtitle']) . '"'
+            . ' maxlength="160"></label></p>';
+        echo '<p class="description">' . esc_html__(
+            'Used for new designs and when a template is applied to a design with an empty subtitle. Visitors can edit it in the editor.',
+            $t
+        ) . '</p>';
         submit_button();
         echo '</form></div>';
     }

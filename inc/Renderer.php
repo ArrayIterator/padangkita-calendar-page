@@ -81,6 +81,12 @@ final class Renderer
     {
         $today = Frontend::today();
         $country = self::initialCountry();
+        $supported = Admin::supported();
+        $defaultTitle = $supported['defaultTitle'] !== ''
+            ? $supported['defaultTitle'] : trim((string) get_bloginfo('name'));
+        if ($defaultTitle === '') {
+            $defaultTitle = $pageTitle;
+        }
         return [
             'layout' => 'twelve-grid',
             'months' => 12,
@@ -92,8 +98,8 @@ final class Renderer
             'font' => 'g:Inter',
             'size' => 'standard',
             'weekStart' => 'monday',
-            'headerTitle' => $pageTitle,
-            'subtitle' => '',
+            'headerTitle' => $defaultTitle,
+            'subtitle' => $supported['defaultSubtitle'],
             'footerText' => '',
             'showHolidays' => true,
             'showList' => false,

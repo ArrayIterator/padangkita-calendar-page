@@ -735,3 +735,23 @@ assert.ok(tbSheet.x + 500 <= 100 + 1600 * 0.5 - 8,
         assert.ok(sub.h >= sub.fontSize * 1.3, designStyle + ' subtitle wrap height');
     });
 console.log('PRINT HEADER TOOLBAR TESTS PASSED');
+
+
+// 0.6.9 admin default title/subtitle fill only empty text on template apply.
+const filled = applyTemplate(
+    { year: 2026, startMonth: 1, months: 1, layout: 'month',
+        headerTitle: ' ', subtitle: '', colors: {} },
+    { settings: { layout: 'month', colors: {} } },
+    { month: 1 }, [2026, 2027],
+    { headerTitle: 'Padangkita', subtitle: 'Sub admin' });
+assert.strictEqual(filled.headerTitle, 'Padangkita');
+assert.strictEqual(filled.subtitle, 'Sub admin');
+const keptText = applyTemplate(
+    { year: 2026, startMonth: 1, months: 1, layout: 'month',
+        headerTitle: 'Judulku', subtitle: 'Subku', colors: {} },
+    { settings: { layout: 'month', colors: {} } },
+    { month: 1 }, [2026, 2027],
+    { headerTitle: 'Padangkita', subtitle: 'Sub admin' });
+assert.strictEqual(keptText.headerTitle, 'Judulku');
+assert.strictEqual(keptText.subtitle, 'Subku');
+console.log('DEFAULT TEXT TESTS PASSED');

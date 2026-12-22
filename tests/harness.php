@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.8');
+define('PKCAL_VERSION', '0.6.9');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -797,6 +797,28 @@ check('editor below admin bar, drawer closed, preview refit',
     str_contains($css, '.pkcal-app.is-editor-open { top: var(--pkcal-admin-bar, 0px); }')
     && str_contains($canvasJs, "[data-pkcal-drawer], [data-pkcal-panel]")
     && str_contains($canvasJs, 'requestAnimationFrame(() => requestAnimationFrame(fitStage))'));
+
+$GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id']];
+$siteDefaults = Renderer::defaults('Kalender');
+check('default title is site title, subtitle blank',
+    $siteDefaults['headerTitle'] === 'Padangkita'
+    && $siteDefaults['subtitle'] === '');
+$GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
+    'defaultTitle' => '  <b>Judul Admin</b>  ',
+    'defaultSubtitle' => '  <i>Sub Admin</i>  '];
+$adminDefaults = Renderer::defaults('Kalender');
+check('admin default title override and subtitle',
+    $adminDefaults['headerTitle'] === 'Judul Admin'
+    && $adminDefaults['subtitle'] === 'Sub Admin'
+    && Admin::sanitize($GLOBALS['option'])['defaultTitle'] === 'Judul Admin');
+ob_start();
+Admin::renderPage();
+$adminHtml = ob_get_clean();
+check('admin default text fields rendered',
+    str_contains($adminHtml, '[defaultTitle]')
+    && str_contains($adminHtml, '[defaultSubtitle]')
+    && str_contains($adminHtml, 'placeholder="Padangkita"'));
+$GLOBALS['option'] = [];
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

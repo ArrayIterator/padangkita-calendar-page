@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.8');
+define('PKCAL_VERSION', '0.6.9');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', '');
@@ -42,6 +42,10 @@ function esc_attr__($text, $domain = null): string
 function get_option(string $key, $default = false)
 {
     return $default;
+}
+function sanitize_text_field($text): string
+{
+    return trim(strip_tags((string) $text));
 }
 function get_locale(): string
 {

@@ -239,7 +239,7 @@ function clampToYears(state, years) {
  * the visitor year, country, language, and texts are kept. Months
  * follow the preset layout and the result clamps to supported years.
  */
-function applyTemplate(state, preset, monthCounts, years) {
+function applyTemplate(state, preset, monthCounts, years, defaults) {
     const settings = (preset && preset.settings) || {};
     Object.keys(settings).forEach((key) => {
         if (key !== 'colors') state[key] = settings[key];
@@ -255,6 +255,14 @@ function applyTemplate(state, preset, monthCounts, years) {
     state.designWidth = settings.designWidth || 0;
     state.designHeight = settings.designHeight || 0;
     state.months = (monthCounts && monthCounts[state.layout]) || state.months || 1;
+    if (defaults) {
+        if (!String(state.headerTitle || '').trim()) {
+            state.headerTitle = defaults.headerTitle || '';
+        }
+        if (!String(state.subtitle || '').trim()) {
+            state.subtitle = defaults.subtitle || '';
+        }
+    }
     return clampToYears(state, years);
 }
 
@@ -2836,7 +2844,7 @@ function setupTool(root) {
             const preview = JSON.parse(JSON.stringify(state));
             preview.startMonth = 1;
             preview.elements = [];
-            applyTemplate(preview, preset, config.monthCounts, config.years);
+            applyTemplate(preview, preset, config.monthCounts, config.years, defaults);
             preview.headerImage = false;
             preview.bgImage = false;
             state = preview;
@@ -2883,7 +2891,7 @@ function setupTool(root) {
         function apply() {
             const preset = presetAt(selected);
             if (!preset) return;
-            applyTemplate(state, preset, config.monthCounts, config.years);
+            applyTemplate(state, preset, config.monthCounts, config.years, defaults);
             state.elements = (state.elements || []).filter((el) =>
                 el.type === 'text' || (el.type === 'image' && images[el.id]));
             const templateMonths = monthSequence(state.year,
@@ -5936,7 +5944,7 @@ function setupTool(root) {
     });
 
     function applyPreset(preset) {
-        applyTemplate(state, preset, config.monthCounts, config.years);
+        applyTemplate(state, preset, config.monthCounts, config.years, defaults);
         state.elements = (state.elements || []).filter((el) =>
             el.type === 'text' || (el.type === 'image' && images[el.id]));
         const months = monthSequence(state.year, state.startMonth, state.months);
@@ -5959,7 +5967,7 @@ function setupTool(root) {
             const preview = JSON.parse(JSON.stringify(state));
             preview.startMonth = 1;
             preview.elements = [];
-            applyTemplate(preview, preset, config.monthCounts, config.years);
+            applyTemplate(preview, preset, config.monthCounts, config.years, defaults);
             preview.headerImage = false;
             preview.bgImage = false;
             state = preview;
