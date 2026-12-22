@@ -814,7 +814,7 @@ final class Renderer
             . '<button type="button" class="pkcal-fullscreen-btn" data-pkcal-fullscreen'
             . ' aria-pressed="false" aria-label="'
             . esc_attr__('Full page preview', 'padangkita-calendar-page') . '">'
-            . self::icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 18)
+            . self::icon('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 20)
             . '</button>'
             . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
             . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'

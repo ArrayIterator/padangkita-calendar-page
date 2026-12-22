@@ -907,6 +907,9 @@ check('landing preview read-only, year changeable',
 check('full page preview hover button, esc, pager, read-only',
     str_contains($html, 'data-pkcal-fullscreen')
     && str_contains($html, 'Full page preview')
+    && str_contains($html, 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7')
+    && str_contains($css, 'border: none; border-radius: 10px; background: transparent;')
+    && str_contains($css, '.pkcal-fullscreen-btn { opacity: 0.55; pointer-events: auto; }')
     && str_contains($css, '.pkcal-app:hover .pkcal-fullscreen-btn')
     && str_contains($css, '.pkcal-app:focus-within .pkcal-fullscreen-btn')
     && str_contains($css, '.pkcal-main.is-fullscreen-preview .pkcal-preview-pager')

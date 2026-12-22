@@ -1456,28 +1456,32 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     .pkcal-export { left: auto; right: 8px; }
 }
 
-/* Full page preview: hover/focus button on landing and editor,
- * read-only sheet with the pager inside. */
+/* Full page preview: transparent expand icon, hover/focus only,
+ * read-only sheet with the pager inside. The dark drop shadow
+ * keeps the white strokes readable on light and dark headers. */
 .pkcal-fullscreen-btn { position: absolute; top: 12px; right: 12px;
     z-index: 37; display: inline-flex; align-items: center;
     justify-content: center; width: 40px; height: 40px; padding: 0;
-    border: 1px solid rgba(5,41,98,0.16); border-radius: 10px;
-    background: rgba(255,255,255,0.94); color: #052962; cursor: pointer;
-    opacity: 0; pointer-events: none;
-    transition: opacity 150ms ease, background-color 150ms ease; }
-.pkcal-fullscreen-btn:hover { background: #eef3fa; }
+    border: none; border-radius: 10px; background: transparent;
+    color: #ffffff; cursor: pointer; opacity: 0; pointer-events: none;
+    transition: opacity 150ms ease; }
+.pkcal-fullscreen-btn svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55))
+    drop-shadow(0 0 5px rgba(0,0,0,0.35)); }
+.pkcal-fullscreen-btn:hover { background: transparent; }
 .pkcal-app:hover .pkcal-fullscreen-btn,
 .pkcal-app:focus-within .pkcal-fullscreen-btn,
 .pkcal-fullscreen-btn:focus-visible { opacity: 1; pointer-events: auto; }
 .pkcal-app.is-editor-open .pkcal-fullscreen-btn { top: 76px; right: 14px;
-    border-color: #3a3b44; background: rgba(38,39,46,0.94); color: #eceef4; }
-.pkcal-app.is-editor-open .pkcal-fullscreen-btn:hover { background: #3a3b44; }
+    background: transparent; color: #ffffff; }
+.pkcal-app.is-editor-open .pkcal-fullscreen-btn:hover {
+    background: transparent; }
 .pkcal-app.is-preview .pkcal-fullscreen-btn,
 .pkcal-app.is-preview .pkcal-pages,
 .pkcal-app.is-preview .pkcal-export,
 .pkcal-app.is-preview .pkcal-topbar-expand { display: none !important; }
 @media (hover: none) {
-    .pkcal-fullscreen-btn { opacity: 1; pointer-events: auto; }
+    .pkcal-fullscreen-btn { opacity: 0.55; pointer-events: auto; }
+    .pkcal-fullscreen-btn:active { opacity: 1; }
 }
 .pkcal-main.is-fullscreen-preview { position: fixed; inset: 0;
     z-index: 9997; background: #17181c; }
