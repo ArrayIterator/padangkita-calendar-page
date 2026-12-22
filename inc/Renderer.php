@@ -817,6 +817,18 @@ final class Renderer
             . esc_attr__('Full page preview', 'padangkita-calendar-page') . '">'
             . self::icon('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 20)
             . '</button>'
+            . '<div class="pkcal-preview-actions">'
+            . '<button type="button" class="pkcal-preview-actions__btn"'
+            . ' data-pkcal-fullscreen-center>'
+            . self::icon('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 18)
+            . '<span>' . esc_html__('Full Screen', 'padangkita-calendar-page')
+            . '</span></button>'
+            . '<button type="button" class="pkcal-preview-actions__btn"'
+            . ' data-pkcal-fullpage>'
+            . self::icon('<rect x="5" y="3" width="14" height="18"/>'
+                . '<path d="M9 8h6M9 12h6M9 16h4"/>', 18)
+            . '<span>' . esc_html__('Full Page', 'padangkita-calendar-page')
+            . '</span></button></div>'
             . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
             . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'
             . '<div class="pkcal-preloader" data-pkcal-preloader role="status" hidden>'
@@ -827,11 +839,19 @@ final class Renderer
         $html .= '</section>';
         $html .= '<nav class="pkcal-preview-pager" data-pkcal-preview-pager hidden'
             . ' aria-label="' . esc_attr__('Preview pages', 'padangkita-calendar-page') . '">'
-            . '<button type="button" class="pkcal-btn" data-pkcal-preview-prev>'
-            . esc_html__('Previous', 'padangkita-calendar-page') . '</button>'
+            . '<div class="pkcal-preview-thumbs" data-pkcal-preview-thumbs></div>'
+            . '<div class="pkcal-preview-pager__controls">'
+            . '<button type="button" class="pkcal-btn" data-pkcal-preview-prev'
+            . ' aria-label="' . esc_attr__('Previous', 'padangkita-calendar-page') . '">'
+            . self::icon('<path d="m15 5-7 7 7 7"/>', 18)
+            . '<span>' . esc_html__('Previous', 'padangkita-calendar-page')
+            . '</span></button>'
             . '<span data-pkcal-preview-page aria-live="polite"></span>'
-            . '<button type="button" class="pkcal-btn" data-pkcal-preview-next>'
-            . esc_html__('Next', 'padangkita-calendar-page') . '</button></nav>';
+            . '<button type="button" class="pkcal-btn" data-pkcal-preview-next'
+            . ' aria-label="' . esc_attr__('Next', 'padangkita-calendar-page') . '">'
+            . '<span>' . esc_html__('Next', 'padangkita-calendar-page')
+            . '</span>' . self::icon('<path d="m9 5 7 7-7 7"/>', 18)
+            . '</button></div></nav>';
         $html .= '</div>';
         $countryOptions = ['auto' => __('Automatic (my country)', 'padangkita-calendar-page'),
             'none' => __('No holidays', 'padangkita-calendar-page')];
@@ -975,7 +995,6 @@ final class Renderer
         $html .= '<div class="pkcal-fallback">'
             . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays)
             . '</div>';
-        $html .= '</div>';
         $html .= self::templatesPopupHtml();
         $html .= self::editorPopupsHtml();
         $html .= '</div>';

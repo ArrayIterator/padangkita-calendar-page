@@ -542,7 +542,12 @@ check('one export button sidebar', substr_count($html, 'data-pkcal-export-open')
 check('square design no roundRect', !str_contains($canvasJs, 'roundRect')
     && str_contains($css, '.pkcal-canvas-box, .pkcal-canvas'));
 check('dropdown menu portal above panel', str_contains($canvasJs,
-    'root.appendChild(menu)'));
+    'document.body.appendChild(menu)')
+    && str_contains($canvasJs, 'function dropdownPlacement')
+    && str_contains($css, '.pkcal-dropdown__menu--dark { background: #26272e;')
+    && str_contains($css, '.pkcal-rotate-handle { position: absolute;')
+    && str_contains($css, '.pkcal-pages__row { display: flex;')
+    && str_contains($canvasJs, "row.className = 'pkcal-pages__row'"));
 check('template picker list and preview', str_contains($html, 'pkcal-tpl__list')
     && str_contains($html, 'data-pkcal-template-preview')
     && str_contains($html, 'data-pkcal-template-apply')
@@ -975,6 +980,19 @@ check('all templates popup search filter backdrop esc',
     && str_contains($canvasJs, "search.addEventListener('input', applyFilter)")
     && str_contains($canvasJs, 'function rowMatches(row)')
     && str_contains($canvasJs, "event.key === 'Escape'"));
+check('center hover actions and full page gallery pagination',
+    str_contains($html, 'data-pkcal-fullscreen-center')
+    && str_contains($html, 'data-pkcal-fullpage')
+    && str_contains($html, 'Full Screen')
+    && str_contains($html, 'Full Page')
+    && str_contains($html, 'data-pkcal-preview-thumbs')
+    && str_contains($css, '.pkcal-app:hover .pkcal-preview-actions')
+    && str_contains($css, '.pkcal-preview-thumb.is-active')
+    && str_contains($canvasJs, "event.key === 'ArrowLeft'")
+    && str_contains($canvasJs, "event.key === 'ArrowRight'"));
+check('templates popup inside tool root',
+    strpos($html, 'data-pkcal-templates hidden')
+        < strrpos($html, '</div>'));
 check('fullscreen preview zoom pan wheel pinch percent',
     str_contains($html, 'data-pkcal-zoom-in')
     && str_contains($html, 'data-pkcal-zoom-out')

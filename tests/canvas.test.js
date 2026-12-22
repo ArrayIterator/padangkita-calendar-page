@@ -233,6 +233,19 @@ assert.strictEqual(javaneseDate(2026, 12, 22).pasaran, 'Pon');
 assert.strictEqual(javaneseYearLength(1959), 355);
 assert.strictEqual(javaneseYearLength(1960), 354);
 assert.strictEqual(javaneseYearLength(1986), 354);
+const { dropdownPlacement } = require('../assets/js/calendar-canvas.js');
+{
+    const below = dropdownPlacement({ top: 70, bottom: 118 }, 348, 1280, 800);
+    assert.strictEqual(below.up, false);
+    assert.strictEqual(below.top, 124);
+    assert.strictEqual(below.height, 340);
+    const above = dropdownPlacement({ top: 700, bottom: 748 }, 348, 1280, 800);
+    assert.strictEqual(above.up, true);
+    assert.ok(above.top >= 8 && above.top + above.height <= 694);
+    const tiny = dropdownPlacement({ top: 90, bottom: 138 }, 348, 360, 320);
+    assert.ok(tiny.top >= 8 && tiny.top + tiny.height <= 312);
+    assert.ok(tiny.height >= 96);
+}
 const { fitView, zoomAt, dragDelta, createInlineEdit, inlineEditInput,
     inlineEditCommit, inlineEditCancel } = require('../assets/js/calendar-canvas.js');
 const fitted = fitView(1048, 848, 1000, 800);

@@ -1542,3 +1542,11 @@ msgstr ""
 #: inc/Renderer.php
 msgid "Javanese calendar"
 msgstr ""
+
+#: inc/Renderer.php
+msgid "Full Screen"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Full Page"
+msgstr ""

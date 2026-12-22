@@ -1262,6 +1262,25 @@ function hslToHex(h, s, l) {
     return '#' + channel(0) + channel(8) + channel(4);
 }
 
+/*
+ * Dropdown placement inside the visual viewport: below the
+ * trigger when it fits, flipped above when below is too small,
+ * height capped to the chosen side so the list scrolls instead
+ * of clipping off the top or bottom edge.
+ */
+function dropdownPlacement(rect, menuH, viewW, viewH) {
+    const gap = 6;
+    const edge = 8;
+    const below = viewH - rect.bottom - edge - gap;
+    const above = rect.top - edge - gap;
+    const up = below < menuH && above > below;
+    const room = Math.max(96, up ? above : below);
+    const height = Math.min(340, menuH, room);
+    return { up, height,
+        top: up ? Math.max(edge, rect.top - gap - height)
+            : rect.bottom + gap };
+}
+
 /* Keyboard movement inside the custom dropdown list. */
 function dropdownNextIndex(current, key, count) {
     if (!count) return -1;
@@ -1460,6 +1479,7 @@ if (typeof module !== 'undefined' && module.exports) {
         customFontDisplayName, CUSTOM_FONT_MAX_BYTES,
         normalizeGoogleFamily, googleFontFetchUrl, filterGoogleFonts,
         normalizeHex, hexToHsl, hslToHex, dropdownNextIndex,
+        dropdownPlacement,
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
         holidayDisplayName, holidayCellLayout, normalizeOptionDefaults,
@@ -2737,23 +2757,27 @@ function setupTool(root) {
 
     function positionMenu(trigger, menu, minWidth) {
         const rect = trigger.getBoundingClientRect();
-        const width = Math.max(rect.width, minWidth || 0);
+        const vv = window.visualViewport;
+        const viewW = vv ? vv.width : window.innerWidth;
+        const viewH = vv ? vv.height : window.innerHeight;
+        const viewLeft = vv ? vv.offsetLeft : 0;
+        const viewTop = vv ? vv.offsetTop : 0;
+        const width = Math.min(Math.max(rect.width, minWidth || 0),
+            viewW - 16);
         menu.style.width = width + 'px';
-        menu.style.left = Math.max(8,
-            Math.min(rect.left, window.innerWidth - width - 8)) + 'px';
+        menu.style.left = Math.max(viewLeft + 8,
+            Math.min(rect.left, viewLeft + viewW - width - 8)) + 'px';
+        menu.style.maxHeight = '';
+        menu.style.top = viewTop + 'px';
         menu.hidden = false;
-        const menuH = Math.min(menu.scrollHeight, 340);
-        const below = window.innerHeight - rect.bottom - 12;
-        const above = rect.top - 12;
-        if (below < menuH && above > below) {
-            menu.style.top = Math.max(8, rect.top - Math.min(menuH, above) - 6) + 'px';
-            menu.style.maxHeight = Math.min(340, above) + 'px';
-            menu.classList.add('is-up');
-        } else {
-            menu.style.top = (rect.bottom + 6) + 'px';
-            menu.style.maxHeight = Math.min(340, Math.max(120, below)) + 'px';
-            menu.classList.remove('is-up');
-        }
+        const placed = dropdownPlacement(
+            { top: rect.top - viewTop, bottom: rect.bottom - viewTop },
+            menu.scrollHeight, viewW, viewH);
+        menu.style.top = (viewTop + placed.top) + 'px';
+        menu.style.maxHeight = placed.height + 'px';
+        menu.classList.toggle('is-up', placed.up);
+        const selected = menu.querySelector('.is-selected');
+        if (selected) selected.scrollIntoView({ block: 'nearest' });
     }
 
     function setDropdownValue(wrapper, value) {
@@ -2784,10 +2808,14 @@ function setupTool(root) {
         wrapper.pkcalOptions = options;
         function open() {
             closeMenus(wrapper);
-            /* Portal to root: the settings panel backdrop-filter makes
-             * it the containing block for fixed descendants and its
-             * overflow clips the menu, so the list never showed. */
-            root.appendChild(menu);
+            /* Portal to body: panel backdrop-filter, toolbar
+             * overflow, and theme transforms all make fixed
+             * descendants clip or shift, so the list never showed
+             * in the right place. Editor menus are dark like the
+             * right-click menu; landing menus stay white. */
+            document.body.appendChild(menu);
+            menu.classList.toggle('pkcal-dropdown__menu--dark',
+                editorIsOpen());
             positionMenu(trigger, menu, 190);
             wrapper.classList.add('is-open');
             trigger.setAttribute('aria-expanded', 'true');
@@ -2963,7 +2991,9 @@ function setupTool(root) {
                     button.focus();
                 }
             });
-            root.appendChild(pop);
+            document.body.appendChild(pop);
+            pop.classList.toggle('pkcal-dropdown__menu--dark',
+                editorIsOpen());
             positionMenu(button, pop, 248);
             button.setAttribute('aria-expanded', 'true');
             button.classList.add('is-open');
@@ -3556,9 +3586,16 @@ function setupTool(root) {
                         div.appendChild(grip);
                     });
                     const rotate = document.createElement('span');
-                    rotate.className = 'pkcal-rotate-handle';
+                    rotate.className = 'pkcal-rotate-handle'
+                        + (el.y < 70 ? ' is-below' : '');
                     rotate.dataset.rotate = '1';
                     rotate.title = config.labels.rotation;
+                    rotate.innerHTML = '<svg viewBox="0 0 24 24" width="15"'
+                        + ' height="15" fill="none" stroke="currentColor"'
+                        + ' stroke-width="2.2" stroke-linecap="round"'
+                        + ' stroke-linejoin="round" aria-hidden="true">'
+                        + '<path d="M20 12a8 8 0 1 1-2.3-5.6"/>'
+                        + '<path d="M20 3v4h-4"/></svg>';
                     div.appendChild(rotate);
                 }
                 div.addEventListener('pointerdown', (event) => startDrag(event, el, div));
@@ -3596,9 +3633,16 @@ function setupTool(root) {
                         frame.appendChild(grip);
                     });
                     const rotate = document.createElement('span');
-                    rotate.className = 'pkcal-rotate-handle';
+                    rotate.className = 'pkcal-rotate-handle'
+                        + (box.y < 70 ? ' is-below' : '');
                     rotate.dataset.rotate = '1';
                     rotate.title = config.labels.rotation;
+                    rotate.innerHTML = '<svg viewBox="0 0 24 24" width="15"'
+                        + ' height="15" fill="none" stroke="currentColor"'
+                        + ' stroke-width="2.2" stroke-linecap="round"'
+                        + ' stroke-linejoin="round" aria-hidden="true">'
+                        + '<path d="M20 12a8 8 0 1 1-2.3-5.6"/>'
+                        + '<path d="M20 3v4h-4"/></svg>';
                     frame.appendChild(rotate);
                 }
                 frame.addEventListener('pointerdown', (event) => {
@@ -5739,6 +5783,23 @@ function setupTool(root) {
             if (event.key === 'Escape' && app && app.classList.contains('is-preview')) {
                 setPreview(false);
             }
+            if (app && app.classList.contains('is-preview')
+                && ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+                    .indexOf(event.key) !== -1
+                && !/INPUT|TEXTAREA|SELECT/.test(
+                    document.activeElement.tagName)) {
+                event.preventDefault();
+                const total = (state.pages || []).length;
+                if (event.key === 'ArrowLeft') {
+                    switchPage(Math.max(0, state.activePage - 1));
+                } else if (event.key === 'ArrowRight') {
+                    switchPage(Math.min(total - 1, state.activePage + 1));
+                } else if (event.key === 'Home') {
+                    switchPage(0);
+                } else {
+                    switchPage(total - 1);
+                }
+            }
         });
 
         function zoomBy(factor) {
@@ -5765,7 +5826,7 @@ function setupTool(root) {
 
         let previewReturnFocus = null;
         let previewNative = false;
-        function setPreview(on) {
+        function setPreview(on, native) {
             if (!app) return;
             const was = app.classList.contains('is-preview');
             if (on === was) return;
@@ -5784,7 +5845,7 @@ function setupTool(root) {
             lockScroll(on);
             if (on) {
                 previewReturnFocus = document.activeElement;
-                if (main && main.requestFullscreen
+                if (native !== false && main && main.requestFullscreen
                     && !document.fullscreenElement) {
                     const request = main.requestFullscreen();
                     if (request && request.catch) request.catch(() => {});
@@ -5811,6 +5872,17 @@ function setupTool(root) {
         const fullscreenBtn = root.querySelector('[data-pkcal-fullscreen]');
         if (fullscreenBtn) {
             fullscreenBtn.addEventListener('click', () => setPreview(true));
+        }
+        const fullscreenCenter = root.querySelector(
+            '[data-pkcal-fullscreen-center]');
+        if (fullscreenCenter) {
+            fullscreenCenter.addEventListener('click',
+                () => setPreview(true, true));
+        }
+        const fullPageBtn = root.querySelector('[data-pkcal-fullpage]');
+        if (fullPageBtn) {
+            fullPageBtn.addEventListener('click',
+                () => setPreview(true, false));
         }
         document.addEventListener('fullscreenchange', () => {
             const main = root.querySelector('.pkcal-main');
@@ -5985,7 +6057,7 @@ function setupTool(root) {
         menu.className = 'pkcal-context';
         menu.setAttribute('role', 'menu');
         menu.hidden = true;
-        root.appendChild(menu);
+        document.body.appendChild(menu);
 
         function close() {
             menu.hidden = true;
@@ -6202,7 +6274,7 @@ function setupTool(root) {
                     item(L.delete, () => remove(el), true)
                 ];
             }
-            if (!multi && (el.type === 'shape' || el.type === 'line')) {
+            if (el.type === 'shape' || el.type === 'line') {
                 return [
                     item(L.color, toolbarSwatch),
                     sep(),
@@ -6346,6 +6418,22 @@ function setupTool(root) {
         document.addEventListener('pointerdown', (event) => {
             if (!menu.hidden && !menu.contains(event.target)) close();
         }, true);
+        menu.addEventListener('keydown', (event) => {
+            const items = [...menu.querySelectorAll('.pkcal-context__item')];
+            const index = items.indexOf(document.activeElement);
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                close();
+                viewport.focus({ preventScroll: true });
+            } else if (event.key === 'Tab') {
+                close();
+            } else if (['ArrowDown', 'ArrowUp', 'Home', 'End']
+                .indexOf(event.key) !== -1 && items.length) {
+                event.preventDefault();
+                const next = dropdownNextIndex(index, event.key, items.length);
+                items[next].focus({ preventScroll: true });
+            }
+        });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && !menu.hidden) close();
         });
@@ -6459,6 +6547,10 @@ function setupTool(root) {
                 drawingPageThumbs = false;
             }
         });
+        const row = document.createElement('div');
+        row.className = 'pkcal-pages__row';
+        while (strip.firstChild) row.appendChild(strip.firstChild);
+        strip.appendChild(row);
         const add = document.createElement('button');
         add.type = 'button';
         add.className = 'pkcal-page__add';
@@ -6469,7 +6561,7 @@ function setupTool(root) {
         add.dataset.tooltip = config.labels.add_page;
         add.setAttribute('aria-label', config.labels.add_page);
         add.addEventListener('click', addPage);
-        strip.appendChild(add);
+        row.appendChild(add);
         const globalLabel = document.createElement('label');
         globalLabel.className = 'pkcal-pages__global';
         const globalBox = document.createElement('input');
@@ -6499,6 +6591,49 @@ function setupTool(root) {
         const next = pager.querySelector('[data-pkcal-preview-next]');
         if (prev) prev.disabled = state.activePage <= 0;
         if (next) next.disabled = state.activePage >= total - 1;
+        const thumbs = pager.querySelector('[data-pkcal-preview-thumbs]');
+        const app = root.querySelector('[data-pkcal-app]');
+        if (!thumbs || !app || !app.classList.contains('is-preview')) return;
+        const key = total + ':' + state.activePage;
+        if (thumbs.dataset.key === key && thumbs.children.length) return;
+        thumbs.dataset.key = key;
+        thumbs.innerHTML = '';
+        ensurePages(state);
+        state.pages.forEach((page, index) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pkcal-preview-thumb'
+                + (index === state.activePage ? ' is-active' : '');
+            btn.setAttribute('aria-label',
+                config.labels.page + ' ' + (index + 1));
+            btn.setAttribute('aria-current',
+                index === state.activePage ? 'true' : 'false');
+            const cv = document.createElement('canvas');
+            cv.width = 144; cv.height = 108;
+            btn.appendChild(cv);
+            const num = document.createElement('span');
+            num.textContent = String(index + 1);
+            btn.appendChild(num);
+            btn.addEventListener('click', () => switchPage(index));
+            thumbs.appendChild(btn);
+            if (page.state || index === state.activePage) {
+                const saved = state;
+                const savedDesign = design;
+                drawingPageThumbs = true;
+                state = page.state
+                    ? { ...JSON.parse(JSON.stringify(page.state)),
+                        pages: saved.pages, activePage: index }
+                    : saved;
+                try { draw(cv, 144 / Math.max(1, geometry(state, 0).w)); }
+                catch (e) { /* thumbnail is best effort */ }
+                state = saved;
+                design = savedDesign;
+                drawingPageThumbs = false;
+            }
+        });
+        const active = thumbs.querySelector('.is-active');
+        if (active) active.scrollIntoView({ block: 'nearest',
+            inline: 'center' });
     }
     function switchPage(index) {
         if (index === state.activePage) return;

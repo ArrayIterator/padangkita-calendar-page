@@ -1555,3 +1555,11 @@ msgstr "Template tidak ditemukan."
 #: inc/Renderer.php
 msgid "Javanese calendar"
 msgstr "Kalender Jawa"
+
+#: inc/Renderer.php
+msgid "Full Screen"
+msgstr "Layar Penuh"
+
+#: inc/Renderer.php
+msgid "Full Page"
+msgstr "Halaman Penuh"
