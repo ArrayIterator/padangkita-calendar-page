@@ -511,10 +511,29 @@ final class Renderer
         $html .= '<div class="pkcal-tool__head"><h1 class="pkcal-tool__title">'
             . esc_html($title) . '</h1>'
             . '<p class="pkcal-tool__subtitle">' . esc_html($defaults['subtitle']) . '</p>'
+            . '<div class="pkcal-tool__actions">'
             . '<button type="button" class="pkcal-btn pkcal-btn--primary pkcal-open-editor"'
             . ' data-pkcal-open-editor aria-expanded="false">'
             . esc_html__('Edit with Editor', 'padangkita-calendar-page')
-            . '</button></div>';
+            . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-download-default"'
+            . ' data-pkcal-download-default>'
+            . esc_html__('Download', 'padangkita-calendar-page')
+            . '</button></div></div>';
+        $html .= '<div class="pkcal-landing"><aside class="pkcal-sidebar" aria-label="'
+            . esc_attr__('Templates', 'padangkita-calendar-page') . '">'
+            . '<section class="pkcal-gallery"><h2>'
+            . esc_html__('Templates', 'padangkita-calendar-page') . '</h2>'
+            . '<div class="pkcal-gallery__grid">';
+        foreach (self::templates() as $template) {
+            $html .= '<button type="button" class="pkcal-gallery__card"'
+                . ' data-pkcal-gallery-template="' . esc_attr($template['id']) . '">'
+                . '<canvas class="pkcal-gallery__canvas"'
+                . ' data-pkcal-gallery-preview="' . esc_attr($template['id'])
+                . '" width="480" height="360" aria-hidden="true"></canvas>'
+                . '<span>' . esc_html($template['name']) . '</span></button>';
+        }
+        $html .= '</div></section></aside><div class="pkcal-main">';
         $html .= '<section class="pkcal-app" data-pkcal-app aria-label="'
             . esc_attr__('Calendar preview and export', 'padangkita-calendar-page') . '">';
         $html .= self::topbarHtml($title);
@@ -560,19 +579,7 @@ final class Renderer
         $html .= '<div class="pkcal-fallback">'
             . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays)
             . '</div>';
-        $html .= '<section class="pkcal-gallery" aria-label="'
-            . esc_attr__('Templates', 'padangkita-calendar-page') . '"><h2>'
-            . esc_html__('Templates', 'padangkita-calendar-page') . '</h2>'
-            . '<div class="pkcal-gallery__grid">';
-        foreach (self::templates() as $template) {
-            $html .= '<button type="button" class="pkcal-gallery__card"'
-                . ' data-pkcal-gallery-template="' . esc_attr($template['id']) . '">'
-                . '<canvas class="pkcal-gallery__canvas"'
-                . ' data-pkcal-gallery-preview="' . esc_attr($template['id'])
-                . '" width="480" height="360" aria-hidden="true"></canvas>'
-                . '<span>' . esc_html($template['name']) . '</span></button>';
-        }
-        $html .= '</div></section>';
+        $html .= '</div></div>';
         $html .= self::templatesPopupHtml();
         $html .= self::editorPopupsHtml();
         $html .= '</div>';

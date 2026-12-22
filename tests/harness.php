@@ -782,12 +782,19 @@ check('landing preview clean, editor stage only when open',
     str_contains($css, '.pkcal-app:not(.is-editor-open) { background: transparent;')
     && str_contains($css, '.pkcal-app:not(.is-editor-open) .pkcal-viewport::before { content: none; }')
     && str_contains($canvasJs, 'app.style.height'));
-check('landing template gallery opens editor applied',
+check('landing sidebar templates preview main download default',
     str_contains($html, 'pkcal-gallery__grid')
     && str_contains($html, 'data-pkcal-gallery-template="year-grid"')
     && str_contains($html, 'data-pkcal-gallery-preview=')
+    && str_contains($html, 'pkcal-landing')
+    && str_contains($html, 'pkcal-sidebar')
+    && str_contains($html, 'pkcal-main')
+    && str_contains($html, 'data-pkcal-download-default')
+    && str_contains($css, 'grid-template-columns: 280px minmax(0, 1fr)')
     && str_contains($canvasJs, 'drawGallery()')
-    && str_contains($canvasJs, 'applyPreset(preset);'));
+    && str_contains($canvasJs, 'applyPreset(preset);')
+    && str_contains($canvasJs, "exportCanvas('png', 2)")
+    && str_contains($canvasJs, 'viewport.clientWidth - 2'));
 
 check('print wraps full, no decree or ellipsis in design',
     !str_contains($canvasJs, 'truncate(')

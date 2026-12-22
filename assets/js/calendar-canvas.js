@@ -1518,10 +1518,11 @@ function setupTool(root) {
         }
         if (!editorOpen && app) {
             /* Landing preview: whole design, no stage frame. */
-            const scale = Math.min(viewport.clientWidth / design.w,
-                760 / design.h);
+            const availW = Math.max(1, viewport.clientWidth - 2);
+            const scale = Math.min(availW / design.w, 760 / design.h);
             view = { scale,
-                x: (viewport.clientWidth - design.w * scale) / 2, y: 0 };
+                x: Math.max(0, (viewport.clientWidth - design.w * scale) / 2),
+                y: 0 };
             app.style.height = Math.ceil(design.h * scale) + 'px';
         } else {
             if (app) app.style.height = '';
@@ -5995,9 +5996,38 @@ function setupTool(root) {
                 item.id === card.getAttribute('data-pkcal-gallery-template'));
             if (!preset) return;
             applyPreset(preset);
-            setEditorOpen(true);
+            root.querySelectorAll('[data-pkcal-gallery-template]')
+                .forEach((item) => item.classList.toggle('is-active',
+                    item === card));
+            requestAnimationFrame(fitStage);
         }));
 
+    root.querySelectorAll('[data-pkcal-download-default]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
+            btn.innerHTML = '<span class="pkcal-btn__spinner"'
+                + ' aria-hidden="true"></span> ' + config.labels.preparing;
+            ensureDesignFonts().then(() => new Promise((resolve, reject) => {
+                exportCanvas('png', 2).toBlob((blob) => {
+                    if (!blob) { reject(new Error('png')); return; }
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = fileName('png');
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                    resolve();
+                }, 'image/png');
+            })).catch(() => setStatus(config.labels.export_failed))
+                .then(() => {
+                    btn.disabled = false;
+                    btn.removeAttribute('aria-busy');
+                    btn.innerHTML = original;
+                });
+        });
+    });
     bindPanel();
     bindTemplates();
     bindFontPicker();
