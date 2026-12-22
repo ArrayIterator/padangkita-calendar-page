@@ -302,7 +302,9 @@ function defaultElements(state, g) {
     const subtitleY = titleY + titleSize
         + (headerBoxH >= 120 ? 36 : headerBoxH * 0.14);
     const textZone = { yeargrid: 0.56, modular: 0.5, blackposter: 0.52,
-        redframe: 0.48, numerals: 0.56, hero: 0.56 }[state.designStyle] || 0.56;
+        redframe: 0.48, numerals: 0.56, hero: 0.56, editorial: 0.72,
+        bauhaus: 0.52, neon: 0.56, pastel: 0.68, botanical: 0.54,
+        ocean: 0.56 }[state.designStyle] || 0.56;
     const textW = sideW ? headerBoxW - headerInset * 2
         : headerBoxW * textZone;
     const subtitleLines = Math.max(1, Math.min(3, Math.ceil(
@@ -1196,7 +1198,9 @@ function geometry(state, holidayCount) {
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
         const styleHeader = { yeargrid: 190, modular: 220, blackposter: 250,
-            redframe: 240, numerals: 250, hero: 220 }[state.designStyle] || 188;
+            redframe: 240, numerals: 250, hero: 220, editorial: 230,
+            bauhaus: 240, neon: 250, pastel: 230, botanical: 240,
+            ocean: 240 }[state.designStyle] || 188;
         const baseHeader = widthScale * (state.layout === 'twelve-poster'
             ? (state.headerImage ? 360 : 220)
             : (state.headerImage ? 260 : styleHeader));
@@ -1931,6 +1935,108 @@ function setupTool(root) {
             ctx.textAlign = 'left';
             ctx.fillStyle = '#ffffff';
             ctx.fillText(year, el.x + 40, el.y + el.h - 40);
+        } else if (style === 'editorial') {
+            ctx.strokeStyle = c.accent;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(el.x + el.w * 0.18, el.y + el.h - 34);
+            ctx.lineTo(el.x + el.w * 0.82, el.y + el.h - 34);
+            ctx.stroke();
+            ctx.font = font('400', Math.min(34, el.w * 0.05));
+            ctx.textAlign = 'center';
+            ctx.fillStyle = c.accent;
+            ctx.fillText(year.split('').join(' '), el.x + el.w / 2,
+                el.y + el.h - 48);
+        } else if (style === 'bauhaus') {
+            const shapes = [[0.68, 0.34, 0.11, '#d92d20'],
+                [0.82, 0.58, 0.085, '#175cd3'], [0.92, 0.3, 0.06, '#f79009']];
+            shapes.forEach(([fx, fy, fr, color]) => {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(el.x + el.w * fx, el.y + el.h * fy,
+                    Math.min(el.w * fr, el.h * 0.34), 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.fillStyle = c.text;
+            ctx.beginPath();
+            ctx.moveTo(el.x + el.w * 0.58, el.y + el.h);
+            ctx.lineTo(el.x + el.w * 0.72, el.y + el.h * 0.52);
+            ctx.lineTo(el.x + el.w * 0.86, el.y + el.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.font = font('800', Math.min(el.h * 0.42, el.w * 0.1));
+            ctx.textAlign = 'right';
+            ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.9);
+        } else if (style === 'neon') {
+            const glow = ctx.createRadialGradient(
+                el.x + el.w * 0.82, el.y + el.h * 0.35, 10,
+                el.x + el.w * 0.82, el.y + el.h * 0.35, el.w * 0.34);
+            glow.addColorStop(0, hexA(c.accent, 0.55));
+            glow.addColorStop(1, hexA(c.accent, 0));
+            ctx.fillStyle = glow;
+            ctx.fillRect(el.x, el.y, el.w, el.h);
+            ctx.font = font('800', Math.min(el.h * 0.66, el.w * 0.18));
+            ctx.textAlign = 'right';
+            ctx.strokeStyle = c.accent;
+            ctx.lineWidth = 2;
+            ctx.strokeText(year, el.x + el.w - 28, el.y + el.h * 0.82);
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x + 36, el.y + el.h - 26, 92, 5);
+        } else if (style === 'pastel') {
+            [['#f9a8d4', 0.72, 0.18, 0.16], ['#93c5fd', 0.88, 0.5, 0.13],
+             ['#fde68a', 0.64, 0.72, 0.11]].forEach(([color, fx, fy, fr]) => {
+                ctx.fillStyle = hexA(color, 0.62);
+                ctx.beginPath();
+                ctx.arc(el.x + el.w * fx, el.y + el.h * fy,
+                    Math.min(el.w * fr, el.h * 0.52), 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.font = font('800', Math.min(el.h * 0.5, el.w * 0.13));
+            ctx.textAlign = 'right';
+            ctx.fillStyle = c.text;
+            ctx.fillText(year, el.x + el.w - 32, el.y + el.h * 0.84);
+        } else if (style === 'botanical') {
+            ctx.strokeStyle = c.accent;
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 5; i++) {
+                const bx = el.x + el.w * (0.66 + i * 0.07);
+                ctx.beginPath();
+                ctx.moveTo(bx, el.y + el.h);
+                ctx.quadraticCurveTo(bx + 34, el.y + el.h * 0.55,
+                    bx + 8, el.y + el.h * (0.22 + (i % 2) * 0.12));
+                ctx.stroke();
+                ctx.fillStyle = hexA(c.accent, 0.72);
+                ctx.beginPath();
+                ctx.ellipse(bx + 22, el.y + el.h * 0.42, 26, 11,
+                    -0.7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.font = font('800', Math.min(el.h * 0.46, el.w * 0.12));
+            ctx.textAlign = 'right';
+            ctx.fillStyle = c.text;
+            ctx.fillText(year, el.x + el.w - 30, el.y + el.h * 0.88);
+        } else if (style === 'ocean') {
+            ctx.fillStyle = hexA(c.accent, 0.9);
+            ctx.beginPath();
+            ctx.arc(el.x + el.w * 0.8, el.y + el.h * 0.3,
+                Math.min(el.w * 0.08, el.h * 0.3), 0, Math.PI * 2);
+            ctx.fill();
+            [0.62, 0.76, 0.9].forEach((fy, i) => {
+                ctx.strokeStyle = hexA('#ffffff', 0.75 - i * 0.16);
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                for (let x = 0; x <= el.w; x += 18) {
+                    const y = el.y + el.h * fy
+                        + Math.sin((x / el.w) * Math.PI * 4 + i) * 10;
+                    if (x === 0) ctx.moveTo(el.x + x, y);
+                    else ctx.lineTo(el.x + x, y);
+                }
+                ctx.stroke();
+            });
+            ctx.font = font('800', Math.min(58, el.w * 0.14));
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(year, el.x + 40, el.y + el.h - 38);
         }
         ctx.restore();
         ctx.textAlign = 'left';
@@ -2092,20 +2198,24 @@ function setupTool(root) {
             Math.max(17, (g.baseTitleH || g.titleH) * 0.62), monthTypo);
         let monthX = x;
         if (style === 'yeargrid' || style === 'modular'
-            || style === 'blackposter' || style === 'redframe') {
+            || style === 'blackposter' || style === 'redframe'
+            || style === 'bauhaus' || style === 'neon') {
             ctx.fillStyle = c.accent;
             ctx.font = font('800', monthSize * 0.82);
             const num = String(month).padStart(2, '0');
             ctx.fillText(num, x, y + g.titleH * 0.72);
             monthX = x + ctx.measureText(num).width + 12;
-        } else if (style === 'numerals' || style === 'hero') {
+        } else if (style === 'numerals' || style === 'hero'
+            || style === 'editorial' || style === 'pastel'
+            || style === 'botanical' || style === 'ocean') {
             ctx.fillStyle = c.accent;
             ctx.fillRect(x, y + g.titleH * 0.82, 42, 4);
         }
         ctx.fillStyle = c.text;
         ctx.font = font(monthTypo.bold ? '800' : '400', monthSize);
         ctx.letterSpacing = monthTypo.letterSpacing + 'px';
-        const monthLabel = style !== 'numerals' && style !== 'hero'
+        const monthLabel = !['numerals', 'hero', 'editorial', 'pastel',
+                'botanical', 'ocean'].includes(style)
             ? names[month - 1].toUpperCase()
             : names[month - 1] + ' ' + year;
         let labelSize = monthSize;
@@ -5915,19 +6025,39 @@ function setupTool(root) {
             btn.appendChild(label);
             btn.addEventListener('click', () => switchPage(index));
             item.appendChild(btn);
-            [['duplicate_page', 'D', () => duplicatePage(index)],
-             ['move_page_left', '<', () => movePage(index, -1)],
-             ['move_page_right', '>', () => movePage(index, 1)],
-             ['delete_page', 'x', () => deletePage(index)]].forEach(([key, glyph, fn]) => {
+            const tools = document.createElement('div');
+            tools.className = 'pkcal-page__tools';
+            const icons = {
+                duplicate_page: '<rect x="9" y="9" width="11" height="11" rx="2"/>'
+                    + '<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+                move_page_left: '<path d="M15 5l-7 7 7 7"/>',
+                move_page_right: '<path d="M9 5l7 7-7 7"/>',
+                delete_page: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'
+            };
+            [['duplicate_page', () => duplicatePage(index), false],
+             ['move_page_left', () => movePage(index, -1), index === 0],
+             ['move_page_right', () => movePage(index, 1),
+                 index === state.pages.length - 1],
+             ['delete_page', () => deletePage(index),
+                 state.pages.length < 2]].forEach(([key, fn, disabled]) => {
                 const b = document.createElement('button');
                 b.type = 'button';
-                b.className = 'pkcal-page__tool';
-                b.textContent = glyph;
-                b.title = config.labels[key];
+                b.className = 'pkcal-page__tool'
+                    + (key === 'delete_page' ? ' is-danger' : '');
+                b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" '
+                    + 'fill="none" stroke="currentColor" stroke-width="1.8" '
+                    + 'stroke-linecap="round" stroke-linejoin="round">'
+                    + icons[key] + '</svg>';
+                b.disabled = disabled;
+                b.dataset.tooltip = config.labels[key];
                 b.setAttribute('aria-label', config.labels[key]);
-                b.addEventListener('click', fn);
-                item.appendChild(b);
+                b.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    fn();
+                });
+                tools.appendChild(b);
             });
+            item.appendChild(tools);
             strip.appendChild(item);
             if (page.state) {
                 const saved = state;
@@ -5945,7 +6075,12 @@ function setupTool(root) {
         const add = document.createElement('button');
         add.type = 'button';
         add.className = 'pkcal-page__add';
-        add.textContent = '+ ' + config.labels.add_page;
+        add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" '
+            + 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'
+            + '<path d="M12 5v14M5 12h14"/></svg><span></span>';
+        add.querySelector('span').textContent = config.labels.add_page;
+        add.dataset.tooltip = config.labels.add_page;
+        add.setAttribute('aria-label', config.labels.add_page);
         add.addEventListener('click', addPage);
         strip.appendChild(add);
         const globalLabel = document.createElement('label');
@@ -6384,6 +6519,24 @@ function setupTool(root) {
             Object.assign(images, savedImages);
         });
     }
+    root.querySelectorAll('[data-pkcal-template-filter]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+            const category = btn.getAttribute('data-pkcal-template-filter');
+            const scope = btn.getAttribute('data-pkcal-template-scope');
+            root.querySelectorAll('[data-pkcal-template-filter]')
+                .forEach((item) => {
+                    if (item.getAttribute('data-pkcal-template-scope') !== scope) return;
+                    const active = item === btn;
+                    item.classList.toggle('is-active', active);
+                    item.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            const selector = scope === 'popup'
+                ? '[data-pkcal-template]' : '[data-pkcal-gallery-template]';
+            root.querySelectorAll(selector).forEach((item) => {
+                item.hidden = category !== 'all'
+                    && item.getAttribute('data-pkcal-template-category') !== category;
+            });
+        }));
     root.querySelectorAll('[data-pkcal-gallery-template]').forEach((card) =>
         card.addEventListener('click', () => {
             const preset = (config.templates || []).find((item) =>

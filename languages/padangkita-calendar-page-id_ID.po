@@ -1211,3 +1211,81 @@ msgstr "Tahun sebelumnya"
 #: inc/Renderer.php
 msgid "Next year"
 msgstr "Tahun berikutnya"
+
+msgid "All templates"
+msgstr "Semua template"
+
+msgid "Year grid"
+msgstr "Grid tahun"
+
+msgid "Month poster"
+msgstr "Poster bulan"
+
+msgid "Minimal"
+msgstr "Minimal"
+
+msgid "Photo"
+msgstr "Foto"
+
+msgid "Colorful"
+msgstr "Warna-warni"
+
+msgid "Swiss Annual"
+msgstr "Tahunan Swiss"
+
+msgid "Editorial Year"
+msgstr "Tahun Editorial"
+
+msgid "Bauhaus Year"
+msgstr "Tahun Bauhaus"
+
+msgid "Corporate Navy"
+msgstr "Navy Korporat"
+
+msgid "Mono Annual"
+msgstr "Tahunan Mono"
+
+msgid "Botanical Year"
+msgstr "Tahun Botani"
+
+msgid "Sunset Month"
+msgstr "Bulan Senja"
+
+msgid "Ocean Month"
+msgstr "Bulan Samudra"
+
+msgid "Pastel Month"
+msgstr "Bulan Pastel"
+
+msgid "Neon Month"
+msgstr "Bulan Neon"
+
+msgid "Serif Month"
+msgstr "Bulan Serif"
+
+msgid "Photo Landscape"
+msgstr "Foto Lanskap"
+
+msgid "Clean White"
+msgstr "Putih Bersih"
+
+msgid "Nordic Quarter"
+msgstr "Kuartal Nordik"
+
+msgid "Zen Pair"
+msgstr "Pasangan Zen"
+
+msgid "Type Only"
+msgstr "Tipografi Saja"
+
+msgid "Midnight Grid"
+msgstr "Grid Tengah Malam"
+
+msgid "Charcoal Poster"
+msgstr "Poster Arang"
+
+msgid "Watercolor Month"
+msgstr "Bulan Cat Air"
+
+msgid "Gradient Grain"
+msgstr "Gradien Butiran"

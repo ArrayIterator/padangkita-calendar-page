@@ -192,15 +192,16 @@ final class Renderer
      * settings into the visitor state; year, country, language, and
      * header text stay theirs to keep customizing.
      *
-     * @return array<int, array{id:string, name:string, settings:array<string, mixed>}>
+     * @return array<int, array{id:string, name:string, category:string, settings:array<string, mixed>}>
      */
     public static function templates(): array
     {
         $t = 'padangkita-calendar-page';
-        $preset = static function (string $id, string $name, array $settings): array {
+        $preset = static function (string $id, string $name, string $category, array $settings): array {
             $settings['typography'] = array_replace_recursive(
                 self::typographyDefaults(), $settings['typography'] ?? []);
-            return ['id' => $id, 'name' => $name, 'settings' => $settings];
+            return ['id' => $id, 'name' => $name, 'category' => $category,
+                'settings' => $settings];
         };
         $colors = static function (array $c): array {
             return $c + ['friday' => $c['day'], 'saturday' => $c['day'],
@@ -208,8 +209,28 @@ final class Renderer
                 'title' => '#ffffff', 'subtitle' => '#e8eef7',
                 'bgPattern' => '#d7e0ec'];
         };
+        $make = static function (string $id, string $name, string $category,
+            string $style, string $layout, string $font, array $c,
+            array $extra = []) use ($preset, $colors): array {
+            return $preset($id, $name, $category, array_merge([
+                'designStyle' => $style, 'layout' => $layout, 'font' => $font,
+                'size' => 'large', 'headerStyle' => 'flat',
+                'titleAlign' => 'left', 'accentStyle' => 'bar',
+                'gridStyle' => 'none', 'holidayStyle' => 'dot',
+                'weekStart' => 'monday', 'showHeader' => true,
+                'showList' => true,
+                'typography' => ['title' => ['size' => 112],
+                    'subtitle' => ['size' => 106],
+                    'month' => ['size' => 112, 'letterSpacing' => 1],
+                    'weekday' => ['size' => 104, 'letterSpacing' => 2],
+                    'day' => ['size' => 112, 'bold' => true],
+                    'holiday' => ['size' => 122, 'bold' => true],
+                    'list' => ['size' => 108]],
+                'colors' => $colors($c),
+            ], $extra));
+        };
         return [
-            $preset('year-grid', __('Year Grid', $t), [
+            $preset('year-grid', __('Year Grid', $t), 'year', [
                 'designStyle' => 'yeargrid',
                 'layout' => 'twelve-grid', 'font' => 'g:Inter',
                 'size' => 'large', 'headerStyle' => 'flat',
@@ -228,7 +249,7 @@ final class Renderer
                     'joint' => '#d92323', 'title' => '#111111',
                     'subtitle' => '#111111', 'bgPattern' => '#e5e5e5']),
             ]),
-            $preset('modular-grid', __('Modular Grid', $t), [
+            $preset('modular-grid', __('Modular Grid', $t), 'year', [
                 'designStyle' => 'modular',
                 'layout' => 'twelve-grid', 'font' => 'g:Inter',
                 'size' => 'large', 'headerStyle' => 'flat',
@@ -246,7 +267,7 @@ final class Renderer
                     'joint' => '#d92323', 'title' => '#111111',
                     'subtitle' => '#555555', 'bgPattern' => '#e5e5e5']),
             ]),
-            $preset('black-poster', __('Black Poster', $t), [
+            $preset('black-poster', __('Black Poster', $t), 'dark', [
                 'designStyle' => 'blackposter',
                 'layout' => 'twelve-poster', 'font' => 'g:Inter',
                 'size' => 'large', 'headerStyle' => 'flat',
@@ -266,7 +287,7 @@ final class Renderer
                     'title' => '#f4f1e8', 'subtitle' => '#f4f1e8',
                     'bgPattern' => '#262a33']),
             ]),
-            $preset('red-frame', __('Red Split', $t), [
+            $preset('red-frame', __('Red Split', $t), 'minimal', [
                 'designStyle' => 'redframe',
                 'layout' => 'six-months', 'font' => 'g:Inter',
                 'size' => 'large', 'headerStyle' => 'flat',
@@ -284,7 +305,7 @@ final class Renderer
                     'joint' => '#d92323', 'title' => '#111111',
                     'subtitle' => '#555555', 'bgPattern' => '#e5e5e5']),
             ]),
-            $preset('bold-numerals', __('Bold Numerals', $t), [
+            $preset('bold-numerals', __('Bold Numerals', $t), 'month', [
                 'designStyle' => 'numerals',
                 'layout' => 'month', 'font' => 'g:Plus Jakarta Sans',
                 'size' => 'large', 'headerStyle' => 'flat',
@@ -304,7 +325,7 @@ final class Renderer
                     'title' => '#16130e', 'subtitle' => '#5c5546',
                     'bgPattern' => '#e6ddcb']),
             ]),
-            $preset('hero-photo', __('Hero Photo', $t), [
+            $preset('hero-photo', __('Hero Photo', $t), 'photo', [
                 'designStyle' => 'hero',
                 'layout' => 'month-side', 'font' => 'g:Playfair Display',
                 'size' => 'large', 'headerStyle' => 'flat',
@@ -323,6 +344,134 @@ final class Renderer
                     'joint' => '#b5502a', 'title' => '#222222',
                     'subtitle' => '#222222', 'bgPattern' => '#e8e2d9']),
             ]),
+
+            $make('swiss-annual', __('Swiss Annual', $t), 'year', 'yeargrid',
+                'twelve-grid', 'g:Archivo', ['headerBg' => '#ffffff', 'bg' => '#ffffff',
+                'text' => '#101828', 'accent' => '#0057ff', 'day' => '#101828',
+                'sunday' => '#0057ff', 'joint' => '#0057ff', 'title' => '#101828',
+                'subtitle' => '#475467', 'bgPattern' => '#e4e7ec']),
+            $make('editorial-year', __('Editorial Year', $t), 'year', 'editorial',
+                'twelve-poster', 'g:Fraunces', ['headerBg' => '#f7f2e9', 'bg' => '#f7f2e9',
+                'text' => '#241c15', 'accent' => '#9a3412', 'day' => '#241c15',
+                'sunday' => '#9a3412', 'joint' => '#b45309', 'title' => '#241c15',
+                'subtitle' => '#6b5d4f', 'bgPattern' => '#e7dccb'],
+                ['titleAlign' => 'center']),
+            $make('bauhaus-year', __('Bauhaus Year', $t), 'colorful', 'bauhaus',
+                'twelve-grid', 'g:Space Grotesk', ['headerBg' => '#f4f1ea', 'bg' => '#fbfaf7',
+                'text' => '#171717', 'accent' => '#d92d20', 'day' => '#171717',
+                'sunday' => '#d92d20', 'joint' => '#175cd3', 'title' => '#171717',
+                'subtitle' => '#475467', 'bgPattern' => '#eae6dc']),
+            $make('corporate-navy', __('Corporate Navy', $t), 'year', 'modular',
+                'twelve-grid', 'g:Manrope', ['headerBg' => '#052962', 'bg' => '#ffffff',
+                'text' => '#102a43', 'accent' => '#f4b942', 'day' => '#102a43',
+                'sunday' => '#b42318', 'joint' => '#b54708', 'title' => '#ffffff',
+                'subtitle' => '#d7e0ec', 'bgPattern' => '#d7e0ec']),
+            $make('mono-annual', __('Mono Annual', $t), 'minimal', 'yeargrid',
+                'twelve-grid', 'g:IBM Plex Mono', ['headerBg' => '#ffffff', 'bg' => '#ffffff',
+                'text' => '#111111', 'accent' => '#111111', 'day' => '#111111',
+                'sunday' => '#d92d20', 'joint' => '#d92d20', 'title' => '#111111',
+                'subtitle' => '#555555', 'bgPattern' => '#e5e5e5'],
+                ['holidayStyle' => 'ring']),
+            $make('botanical-year', __('Botanical Year', $t), 'year', 'botanical',
+                'twelve-grid', 'g:Lora', ['headerBg' => '#eef3e6', 'bg' => '#fbfcf7',
+                'text' => '#24351f', 'accent' => '#4d7c0f', 'day' => '#24351f',
+                'sunday' => '#b45309', 'joint' => '#65a30d', 'title' => '#24351f',
+                'subtitle' => '#5b6b52', 'bgPattern' => '#dfe8d2']),
+            $make('sunset-month', __('Sunset Month', $t), 'colorful', 'numerals',
+                'month', 'g:Poppins', ['headerBg' => '#7c2d12', 'bg' => '#fff7ed',
+                'text' => '#431407', 'accent' => '#ea580c', 'day' => '#431407',
+                'sunday' => '#dc2626', 'joint' => '#ea580c', 'title' => '#ffffff',
+                'subtitle' => '#ffedd5', 'bgPattern' => '#fed7aa'],
+                ['headerStyle' => 'gradient']),
+            $make('ocean-month', __('Ocean Month', $t), 'photo', 'ocean',
+                'month-side', 'g:DM Sans', ['headerBg' => '#0c4a6e', 'bg' => '#f0f9ff',
+                'text' => '#082f49', 'accent' => '#0284c7', 'day' => '#082f49',
+                'sunday' => '#e11d48', 'joint' => '#0891b2', 'title' => '#ffffff',
+                'subtitle' => '#e0f2fe', 'bgPattern' => '#bae6fd']),
+            $make('pastel-month', __('Pastel Month', $t), 'colorful', 'pastel',
+                'month', 'g:Poppins', ['headerBg' => '#fce7f3', 'bg' => '#fffafc',
+                'text' => '#500f35', 'accent' => '#db2777', 'day' => '#500f35',
+                'sunday' => '#db2777', 'joint' => '#9333ea', 'title' => '#500f35',
+                'subtitle' => '#9d4e73', 'bgPattern' => '#fbcfe8'],
+                ['titleAlign' => 'center']),
+            $make('neon-month', __('Neon Month', $t), 'dark', 'neon',
+                'month', 'g:Space Grotesk', ['headerBg' => '#09090b', 'bg' => '#09090b',
+                'text' => '#fafafa', 'accent' => '#22d3ee', 'day' => '#fafafa',
+                'friday' => '#fafafa', 'saturday' => '#fafafa',
+                'sunday' => '#f472b6', 'joint' => '#a3e635', 'title' => '#fafafa',
+                'subtitle' => '#a1a1aa', 'bgPattern' => '#27272a']),
+            $make('serif-month', __('Serif Month', $t), 'month', 'editorial',
+                'month', 'g:Source Serif 4', ['headerBg' => '#faf7f0', 'bg' => '#ffffff',
+                'text' => '#292524', 'accent' => '#78716c', 'day' => '#292524',
+                'sunday' => '#b91c1c', 'joint' => '#b45309', 'title' => '#292524',
+                'subtitle' => '#78716c', 'bgPattern' => '#e7e5e4'],
+                ['titleAlign' => 'center', 'holidayStyle' => 'ring']),
+            $make('photo-landscape', __('Photo Landscape', $t), 'photo', 'hero',
+                'month', 'g:Playfair Display', ['headerBg' => '#d8cfc4', 'bg' => '#ffffff',
+                'text' => '#1c1917', 'accent' => '#166534', 'day' => '#1c1917',
+                'sunday' => '#b91c1c', 'joint' => '#b45309', 'title' => '#1c1917',
+                'subtitle' => '#57534e', 'bgPattern' => '#e7e5e4']),
+            $make('clean-white', __('Clean White', $t), 'minimal', 'yeargrid',
+                'six-months', 'g:Inter', ['headerBg' => '#ffffff', 'bg' => '#ffffff',
+                'text' => '#18181b', 'accent' => '#a1a1aa', 'day' => '#18181b',
+                'sunday' => '#dc2626', 'joint' => '#d97706', 'title' => '#18181b',
+                'subtitle' => '#71717a', 'bgPattern' => '#e4e4e7'],
+                ['showList' => false]),
+            $make('nordic-quarter', __('Nordic Quarter', $t), 'minimal', 'modular',
+                'three-months', 'g:Manrope', ['headerBg' => '#eef2f3', 'bg' => '#fbfcfc',
+                'text' => '#22333b', 'accent' => '#5e8b7e', 'day' => '#22333b',
+                'sunday' => '#c05621', 'joint' => '#5e8b7e', 'title' => '#22333b',
+                'subtitle' => '#61727b', 'bgPattern' => '#d9e2e6']),
+            $make('zen-pair', __('Zen Pair', $t), 'minimal', 'editorial',
+                'two-months', 'g:Lora', ['headerBg' => '#f5f0e8', 'bg' => '#fdfbf7',
+                'text' => '#33302a', 'accent' => '#8a7967', 'day' => '#33302a',
+                'sunday' => '#a33b2e', 'joint' => '#8a7967', 'title' => '#33302a',
+                'subtitle' => '#7a7264', 'bgPattern' => '#e8e0d2'],
+                ['titleAlign' => 'center']),
+            $make('type-only', __('Type Only', $t), 'month', 'numerals',
+                'six-months', 'g:Archivo', ['headerBg' => '#ffffff', 'bg' => '#ffffff',
+                'text' => '#000000', 'accent' => '#000000', 'day' => '#000000',
+                'sunday' => '#d92d20', 'joint' => '#d92d20', 'title' => '#000000',
+                'subtitle' => '#525252', 'bgPattern' => '#e5e5e5'],
+                ['showList' => false]),
+            $make('midnight-grid', __('Midnight Grid', $t), 'dark', 'blackposter',
+                'twelve-grid', 'g:Space Grotesk', ['headerBg' => '#0b1026', 'bg' => '#0b1026',
+                'text' => '#e0e7ff', 'accent' => '#818cf8', 'day' => '#e0e7ff',
+                'friday' => '#e0e7ff', 'saturday' => '#e0e7ff',
+                'sunday' => '#fb7185', 'joint' => '#fbbf24', 'title' => '#ffffff',
+                'subtitle' => '#a5b4fc', 'bgPattern' => '#1e2447']),
+            $make('charcoal-poster', __('Charcoal Poster', $t), 'month', 'blackposter',
+                'month', 'g:Archivo', ['headerBg' => '#18181b', 'bg' => '#18181b',
+                'text' => '#fafafa', 'accent' => '#facc15', 'day' => '#fafafa',
+                'friday' => '#fafafa', 'saturday' => '#fafafa',
+                'sunday' => '#f87171', 'joint' => '#facc15', 'title' => '#fafafa',
+                'subtitle' => '#d4d4d8', 'bgPattern' => '#27272a']),
+            $make('watercolor-month', __('Watercolor Month', $t), 'month', 'pastel',
+                'month-side', 'g:Fraunces', ['headerBg' => '#e0f2fe', 'bg' => '#fffdf5',
+                'text' => '#334155', 'accent' => '#7c3aed', 'day' => '#334155',
+                'sunday' => '#e11d48', 'joint' => '#0891b2', 'title' => '#334155',
+                'subtitle' => '#64748b', 'bgPattern' => '#ddd6fe']),
+            $make('gradient-grain', __('Gradient Grain', $t), 'colorful', 'neon',
+                'month', 'g:Plus Jakarta Sans', ['headerBg' => '#4c1d95', 'bg' => '#faf5ff',
+                'text' => '#2e1065', 'accent' => '#db2777', 'day' => '#2e1065',
+                'sunday' => '#db2777', 'joint' => '#7c3aed', 'title' => '#ffffff',
+                'subtitle' => '#ede9fe', 'bgPattern' => '#ddd6fe'],
+                ['headerStyle' => 'gradient']),
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function templateCategories(): array
+    {
+        $t = 'padangkita-calendar-page';
+        return [
+            'all' => __('All templates', $t),
+            'year' => __('Year grid', $t),
+            'month' => __('Month poster', $t),
+            'minimal' => __('Minimal', $t),
+            'dark' => __('Dark', $t),
+            'photo' => __('Photo', $t),
+            'colorful' => __('Colorful', $t),
         ];
     }
 
@@ -613,14 +762,19 @@ final class Renderer
             . '</span></button>'
             . '<section class="pkcal-gallery"><h2>'
             . esc_html__('Templates', 'padangkita-calendar-page') . '</h2>'
+            . self::templateFilterHtml('gallery')
             . '<div class="pkcal-gallery__grid">';
         foreach (self::templates() as $template) {
             $html .= '<button type="button" class="pkcal-gallery__card"'
+                . ' data-pkcal-template-category="'
+                . esc_attr($template['category']) . '"'
                 . ' data-pkcal-gallery-template="' . esc_attr($template['id']) . '">'
                 . '<canvas class="pkcal-gallery__canvas"'
                 . ' data-pkcal-gallery-preview="' . esc_attr($template['id'])
                 . '" width="480" height="360" aria-hidden="true"></canvas>'
-                . '<span>' . esc_html($template['name']) . '</span></button>';
+                . '<span>' . esc_html($template['name']) . '</span>'
+                . '<small>' . esc_html(self::templateCategories()[$template['category']])
+                . '</small></button>';
         }
         $html .= '</div></section></aside></div>';
         $html .= '<script type="application/json" data-pkcal-config>'
@@ -806,6 +960,21 @@ final class Renderer
         return $html;
     }
 
+    private static function templateFilterHtml(string $scope): string
+    {
+        $html = '<div class="pkcal-template-filter" role="group" aria-label="'
+            . esc_attr__('Templates', 'padangkita-calendar-page') . '">';
+        foreach (self::templateCategories() as $key => $label) {
+            $html .= '<button type="button" class="pkcal-template-filter__btn'
+                . ($key === 'all' ? ' is-active' : '')
+                . '" data-pkcal-template-filter="' . esc_attr($key)
+                . '" data-pkcal-template-scope="' . esc_attr($scope)
+                . '" aria-pressed="' . ($key === 'all' ? 'true' : 'false')
+                . '">' . esc_html($label) . '</button>';
+        }
+        return $html . '</div>';
+    }
+
     private static function templatesPopupHtml(): string
     {
         $t = 'padangkita-calendar-page';
@@ -821,16 +990,19 @@ final class Renderer
             . esc_attr__('Close', $t) . '">&times;</button></div>'
             . '<p class="pkcal-popup__hint">'
             . esc_html__('Pick a template to preview it. Apply it, then keep customizing.', $t)
-            . '</p><div class="pkcal-tpl"><div class="pkcal-tpl__list"'
+            . '</p>' . self::templateFilterHtml('popup')
+            . '<div class="pkcal-tpl"><div class="pkcal-tpl__list"'
             . ' role="listbox" aria-label="' . esc_attr__('Templates', $t) . '">';
         foreach (self::templates() as $template) {
             $settings = $template['settings'];
             $font = str_starts_with($settings['font'], 'g:')
                 ? substr($settings['font'], 2) : $settings['font'];
-            $meta = ($layouts[$settings['layout']] ?? $settings['layout'])
+            $meta = self::templateCategories()[$template['category']]
+                . ' - ' . ($layouts[$settings['layout']] ?? $settings['layout'])
                 . ' - ' . $font;
             $html .= '<button type="button" class="pkcal-tpl__row" role="option"'
-                . ' aria-selected="false" data-pkcal-template="'
+                . ' aria-selected="false" data-pkcal-template-category="'
+                . esc_attr($template['category']) . '" data-pkcal-template="'
                 . esc_attr($template['id']) . '">'
                 . '<span class="pkcal-tpl__swatch" style="background:'
                 . esc_attr($settings['colors']['headerBg']) . '">'

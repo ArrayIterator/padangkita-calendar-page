@@ -1198,3 +1198,81 @@ msgstr ""
 #: inc/Renderer.php
 msgid "Next year"
 msgstr ""
+
+msgid "All templates"
+msgstr ""
+
+msgid "Year grid"
+msgstr ""
+
+msgid "Month poster"
+msgstr ""
+
+msgid "Minimal"
+msgstr ""
+
+msgid "Photo"
+msgstr ""
+
+msgid "Colorful"
+msgstr ""
+
+msgid "Swiss Annual"
+msgstr ""
+
+msgid "Editorial Year"
+msgstr ""
+
+msgid "Bauhaus Year"
+msgstr ""
+
+msgid "Corporate Navy"
+msgstr ""
+
+msgid "Mono Annual"
+msgstr ""
+
+msgid "Botanical Year"
+msgstr ""
+
+msgid "Sunset Month"
+msgstr ""
+
+msgid "Ocean Month"
+msgstr ""
+
+msgid "Pastel Month"
+msgstr ""
+
+msgid "Neon Month"
+msgstr ""
+
+msgid "Serif Month"
+msgstr ""
+
+msgid "Photo Landscape"
+msgstr ""
+
+msgid "Clean White"
+msgstr ""
+
+msgid "Nordic Quarter"
+msgstr ""
+
+msgid "Zen Pair"
+msgstr ""
+
+msgid "Type Only"
+msgstr ""
+
+msgid "Midnight Grid"
+msgstr ""
+
+msgid "Charcoal Poster"
+msgstr ""
+
+msgid "Watercolor Month"
+msgstr ""
+
+msgid "Gradient Grain"
+msgstr ""

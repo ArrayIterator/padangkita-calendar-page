@@ -1273,29 +1273,62 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 }
 /* Page strip inside the editor only. */
 .pkcal-pages { display: none; }
-.pkcal-app.is-editor-open .pkcal-pages { display: flex; gap: 10px;
+.pkcal-app.is-editor-open .pkcal-pages { display: flex; gap: 14px;
     position: absolute; left: 84px; right: 16px; bottom: 14px; z-index: 34;
-    overflow-x: auto; padding: 10px; background: rgba(23,24,28,0.94);
-    border: 1px solid rgba(255,255,255,0.14); border-radius: 14px;
-    scrollbar-width: none; align-items: center; }
+    overflow-x: auto; overflow-y: hidden; padding: 12px 14px;
+    background: rgba(23,24,28,0.96); border-radius: 16px;
+    scrollbar-width: none; align-items: stretch; }
 .pkcal-pages::-webkit-scrollbar { display: none; }
-.pkcal-page { display: flex; align-items: center; gap: 2px; flex: none;
-    padding: 4px; border: 2px solid transparent; border-radius: 10px; }
-.pkcal-page.is-active { border-color: #f4b942; }
-.pkcal-page__thumb { display: grid; gap: 4px; background: none; border: none;
+.pkcal-page { position: relative; flex: none; padding: 6px;
+    border-radius: 12px; background: transparent; }
+.pkcal-page:hover, .pkcal-page:focus-within { background: rgba(255,255,255,0.07); }
+.pkcal-page.is-active { background: rgba(244,185,66,0.12);
+    outline: 2px solid #f4b942; outline-offset: -2px; }
+.pkcal-page__thumb { display: grid; gap: 6px; background: none; border: none;
     color: #e8eef7; font: inherit; font-size: 11px; font-weight: 700;
-    cursor: pointer; padding: 0; }
-.pkcal-page__thumb canvas { width: 96px; height: 72px; object-fit: contain;
-    background: #fff; border-radius: 6px; display: block; }
-.pkcal-page__tool { background: none; border: none; color: #c9d6ea;
-    cursor: pointer; font: inherit; font-size: 12px; padding: 4px 2px; }
-.pkcal-page__tool:hover { color: #f4b942; }
-.pkcal-page__add { flex: none; min-height: 44px; padding: 8px 14px;
-    border-radius: 10px; border: 1px solid rgba(255,255,255,0.35);
-    background: none; color: #e8eef7; font: inherit; font-weight: 700;
-    cursor: pointer; }
-.pkcal-pages__global { flex: none; color: #e8eef7; font-size: 12px;
-    font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    cursor: pointer; padding: 0; text-align: left; }
+.pkcal-page__thumb canvas { width: 104px; height: 74px; object-fit: contain;
+    background: #fff; border-radius: 7px; display: block; }
+.pkcal-page__thumb span { padding-left: 2px; }
+.pkcal-page__tools { position: absolute; top: 10px; right: 10px;
+    display: flex; gap: 3px; padding: 3px; border-radius: 999px;
+    background: rgba(18,19,23,0.88); opacity: 0; pointer-events: none; }
+.pkcal-page:hover .pkcal-page__tools,
+.pkcal-page:focus-within .pkcal-page__tools { opacity: 1; pointer-events: auto; }
+.pkcal-page__tool { position: relative; display: grid; place-items: center;
+    width: 28px; height: 28px; padding: 0; border: none; border-radius: 999px;
+    background: transparent; color: #e8eef7; cursor: pointer; }
+.pkcal-page__tool svg { width: 16px; height: 16px; display: block; }
+.pkcal-page__tool:hover:not(:disabled),
+.pkcal-page__tool:focus-visible { background: rgba(255,255,255,0.16); color: #fff; }
+.pkcal-page__tool.is-danger:hover:not(:disabled) { background: #b42318; }
+.pkcal-page__tool:disabled { opacity: 0.28; cursor: default; }
+.pkcal-page__tool::after, .pkcal-page__add::after {
+    content: attr(data-tooltip); position: absolute; top: calc(100% + 8px);
+    left: 50%; transform: translateX(-50%); z-index: 5; width: max-content;
+    max-width: 160px; padding: 5px 8px; border-radius: 6px;
+    background: #111318; color: #fff; font-size: 11px; font-weight: 600;
+    line-height: 1.25; white-space: nowrap; opacity: 0; pointer-events: none; }
+.pkcal-page__tool:hover::after, .pkcal-page__tool:focus-visible::after,
+.pkcal-page__add:hover::after, .pkcal-page__add:focus-visible::after { opacity: 1; }
+.pkcal-page__tool:last-child::after { left: auto; right: 0; transform: none; }
+.pkcal-page__add { position: relative; flex: none; display: grid;
+    place-items: center; align-content: center; gap: 6px; width: 104px;
+    min-height: 104px; padding: 10px; border-radius: 12px; border: none;
+    background: rgba(255,255,255,0.07); color: #e8eef7; font: inherit;
+    font-size: 12px; font-weight: 700; cursor: pointer; }
+.pkcal-page__add svg { width: 24px; height: 24px; }
+.pkcal-page__add:hover, .pkcal-page__add:focus-visible {
+    background: rgba(255,255,255,0.14); color: #fff; }
+.pkcal-pages__global { flex: none; align-self: center; color: #e8eef7;
+    font-size: 12px; font-weight: 700; display: flex; align-items: center;
+    gap: 8px; padding: 8px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.07); cursor: pointer; white-space: nowrap; }
+.pkcal-pages__global input { width: 16px; height: 16px; margin: 0;
+    accent-color: #f4b942; cursor: pointer; }
+@media (hover: none) {
+    .pkcal-page__tools { opacity: 1; pointer-events: auto; }
+}
 /* Editor: pages stacked vertically, scrollable, fit width. */
 .pkcal-app.is-editor-open .pkcal-viewport { overflow-y: auto;
     overflow-x: hidden; scrollbar-width: thin; }
@@ -1335,3 +1368,15 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 
 .pkcal-landing-options { display: grid; gap: 10px; }
 .pkcal-landing-options .pkcal-field > span { color: #052962; font-size: 13px; }
+
+.pkcal-template-filter { display: flex; flex-wrap: wrap; gap: 6px;
+    margin: 0 0 12px; }
+.pkcal-template-filter__btn { border: none; border-radius: 999px;
+    padding: 7px 11px; background: #eef3fa; color: #33445e;
+    font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.pkcal-template-filter__btn:hover { background: #dfe9f5; color: #052962; }
+.pkcal-template-filter__btn.is-active { background: #052962; color: #fff; }
+.pkcal-gallery__card[hidden], .pkcal-tpl__row[hidden] { display: none; }
+.pkcal-gallery__card small { color: #687386; font-size: 11px;
+    font-weight: 600; text-align: left; }
+.pkcal-popup .pkcal-template-filter { margin-top: 4px; }

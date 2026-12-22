@@ -332,7 +332,9 @@ check('payload supported languages only', array_keys($payload['languages']) === 
 check('payload site locale', $payload['siteLocale'] === 'id_ID');
 check('payload allowed years', $payload['years'] === [2026, 2027]);
 $templates = Renderer::templates();
-check('templates exactly 6 excellent presets', count($templates) === 6);
+check('templates 24 plus presets', count($templates) >= 24);
+check('template categories covered', count(array_unique(array_column($templates, 'category'))) === 6);
+check('template ids unique', count(array_unique(array_column($templates, 'id'))) === count($templates));
 check('templates cover layouts', count(array_unique(array_column(
     array_column($templates, 'settings'), 'layout'))) >= 4);
 check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'year-grid'
@@ -513,7 +515,7 @@ check('template has no monthly holiday section', !str_contains($template, 'pkcal
 check('previous template sets deleted', !str_contains(json_encode($templates),
     'bauhaus-grid') && !str_contains(json_encode($templates), 'koran-pagi')
     && !str_contains(json_encode($templates), 'meja-kayu')
-    && count($templates) === 6);
+    && count($templates) >= 24);
 check('templates carry typography defaults', isset(
     $templates[0]['settings']['typography']['holiday']['size']));
 check('defaults modern dot marker no grid boxes',
@@ -641,16 +643,23 @@ check('export preview contained, size helper synced on render',
     && str_contains($css, 'max-height: 280px;')
     && str_contains($canvasJs, 'syncSizeInputs();'));
 $templateIds = array_column($templates, 'id');
-check('templates six excellent, old set deleted',
-    $templateIds === ['year-grid', 'modular-grid', 'black-poster',
-        'red-frame', 'bold-numerals', 'hero-photo']
+check('templates distinct design styles',
+    array_slice($templateIds, 0, 6) === ['year-grid', 'modular-grid',
+        'black-poster', 'red-frame', 'bold-numerals', 'hero-photo']
     && count(array_unique(array_column(
-        array_column($templates, 'settings'), 'designStyle'))) === 6);
+        array_column($templates, 'settings'), 'designStyle'))) >= 12);
+check('template category filters', str_contains($html, 'data-pkcal-template-filter')
+    && str_contains($html, 'data-pkcal-template-category')
+    && str_contains($canvasJs, 'data-pkcal-template-scope'));
+check('page strip svg icons tooltips', str_contains($canvasJs, 'pkcal-page__tools')
+    && str_contains($canvasJs, 'dataset.tooltip')
+    && !str_contains($canvasJs, "['duplicate_page', 'D'")
+    && str_contains($css, '.pkcal-page__tool::after'));
 $templatesFlatReadable = true;
 foreach ($templates as $template) {
     $settings = $template['settings'];
     $typo = $settings['typography'];
-    if (($settings['headerStyle'] ?? '') !== 'flat'
+    if (!in_array($settings['headerStyle'] ?? '', ['flat', 'gradient'], true)
         || ($typo['day']['size'] ?? 0) < 110
         || ($typo['holiday']['size'] ?? 0) < 120
         || ($typo['month']['size'] ?? 0) < 112) {
