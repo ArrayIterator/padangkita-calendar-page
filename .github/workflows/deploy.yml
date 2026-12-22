@@ -1,0 +1,40 @@
+name: Deploy plugin to live site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ACTIONS
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SERVER_PORT }}
+          script: |
+            set -e
+            cd "${{ secrets.DIRECTORY }}"
+            if [ ! -d .git ]; then
+              # First deploy into a zip-installed plugin folder: turn it
+              # into a checkout of this repository, then pull as usual.
+              test -f padangkita-calendar-page.php
+              git init -b main
+              git remote add origin https://github.com/ArrayIterator/padangkita-calendar-page.git
+              git fetch origin main
+              git reset --hard origin/main
+              git branch --set-upstream-to=origin/main main
+            else
+              git pull origin main
+            fi
+            test -f padangkita-calendar-page.php
+            grep -E '^ \* Version:' padangkita-calendar-page.php
