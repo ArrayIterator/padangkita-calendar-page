@@ -64,15 +64,6 @@
 .pkcal-popup__head h2 { margin: 0; font-size: 20px; color: #052962; }
 .pkcal-popup__head .pkcal-icon-btn { font-size: 24px; line-height: 1; padding: 2px 8px; }
 .pkcal-popup__hint { margin: 6px 0 16px; color: #687386; font-size: 14px; }
-.pkcal-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 16px; }
-.pkcal-template { background: none; border: 2px solid transparent; border-radius: 12px;
-    padding: 6px; cursor: pointer; text-align: left; font: inherit; }
-.pkcal-template:hover, .pkcal-template:focus-visible { border-color: #052962; outline: none; }
-.pkcal-template__thumb { display: block; width: 100%; height: auto; border-radius: 8px;
-    border: 1px solid #dce2ea; box-sizing: border-box; background: #fff; }
-.pkcal-template__name { display: block; margin-top: 8px; font-weight: 700;
-    font-size: 14px; color: #202b3c; }
 @media (max-width: 900px) {
     .pkcal-tool__body { grid-template-columns: minmax(0, 1fr); }
     .pkcal-panel { position: static; max-height: none; order: 2; }
@@ -668,3 +659,87 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     .pkcal-panel { top: 84px; right: 10px; bottom: 10px; left: auto;
         width: min(100vw - 20px, 400px); border-radius: 20px; }
 }
+
+/* Empty added image: editor hint only, never drawn on canvas. */
+.pkcal-element__empty { position: absolute; inset: 0; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; pointer-events: none; border: 1.5px solid rgba(5,41,98,0.28);
+    border-radius: 12px; background: rgba(255,255,255,0.55);
+    color: #052962; font-size: 15px; font-weight: 700; }
+.pkcal-app.is-preview .pkcal-element__empty { display: none; }
+
+/* Template picker: list left, large live preview right. */
+.pkcal-popup__card--templates { width: min(1080px, 100%); }
+.pkcal-tpl { display: grid; grid-template-columns: 300px minmax(0, 1fr);
+    gap: 18px; align-items: start; }
+.pkcal-tpl__list { display: grid; gap: 6px; max-height: 66vh;
+    overflow-y: auto; overscroll-behavior: contain; padding-right: 4px;
+    scrollbar-width: thin; scrollbar-color: rgba(5,41,98,0.35) transparent; }
+.pkcal-tpl__row { display: flex; align-items: center; gap: 12px;
+    width: 100%; box-sizing: border-box; padding: 10px 12px;
+    border: 1.5px solid #e2eaf3; border-radius: 12px; background: #fff;
+    font: inherit; text-align: left; cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease; }
+.pkcal-tpl__row:hover { border-color: #b9c9de; background: #f8fafc; }
+.pkcal-tpl__row:focus-visible { outline: 2px solid #052962; outline-offset: 1px; }
+.pkcal-tpl__row.is-selected { border-color: #052962; background: #eef3fa; }
+.pkcal-tpl__swatch { flex: none; width: 34px; height: 34px; border-radius: 9px;
+    display: flex; align-items: flex-end; padding: 5px; box-sizing: border-box;
+    border: 1px solid rgba(3,29,70,0.14); }
+.pkcal-tpl__swatch > span { display: block; width: 14px; height: 4px;
+    border-radius: 2px; }
+.pkcal-tpl__row-text { display: grid; gap: 1px; min-width: 0; }
+.pkcal-tpl__row-name { font-weight: 800; font-size: 14px; color: #202b3c;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pkcal-tpl__row-meta { font-size: 12px; color: #687386;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pkcal-tpl__preview { display: grid; gap: 12px; min-width: 0; }
+.pkcal-tpl__stage { display: flex; align-items: center; justify-content: center;
+    background: #eef1f5; border: 1px solid #e2eaf3; border-radius: 14px;
+    padding: 16px; box-sizing: border-box; }
+.pkcal-tpl__canvas { display: block; max-width: 100%; max-height: 62vh;
+    width: auto; height: auto; background: #fff; border-radius: 6px;
+    border: 1px solid #dce2ea; box-sizing: border-box; }
+.pkcal-tpl__bar { display: flex; align-items: center; gap: 14px; }
+.pkcal-tpl__current { display: grid; gap: 1px; margin-right: auto; min-width: 0; }
+.pkcal-tpl__current-name { font-weight: 800; font-size: 16px; color: #202b3c; }
+.pkcal-tpl__current-meta { font-size: 12.5px; color: #687386; }
+@media (max-width: 760px) {
+    .pkcal-tpl { grid-template-columns: minmax(0, 1fr); }
+    .pkcal-tpl__list { max-height: 196px; }
+    .pkcal-tpl__canvas { max-height: 44vh; }
+}
+
+/* Settings panel: one scrolling body, groups never clip content. */
+.pkcal-panel__body { display: block; }
+.pkcal-group { overflow: visible; margin-bottom: 12px; }
+.pkcal-group:last-child { margin-bottom: 0; }
+.pkcal-group__fields { grid-template-columns: 1fr 1fr; }
+.pkcal-field:has([data-pkcal-setting="layout"]),
+.pkcal-field:has([data-pkcal-setting="country"]),
+.pkcal-field:has([data-pkcal-setting="language"]),
+.pkcal-field:has([data-pkcal-setting="size"]),
+.pkcal-field--check { grid-column: 1 / -1; }
+.pkcal-field--check > span { flex: 1; min-width: 0; }
+.pkcal-field--color > span { min-width: 0; overflow-wrap: anywhere; }
+.pkcal-panel__foot .pkcal-btn { background: #fff; color: #052962;
+    border: 1.5px solid #052962; font-weight: 800; padding: 11px 16px; }
+.pkcal-panel__foot .pkcal-btn:hover { background: #eef3fa; }
+
+/* Right-click menu: flat, color-only hover, no motion. */
+.pkcal-context { position: fixed; z-index: 10003; min-width: 216px;
+    padding: 6px; box-sizing: border-box; background: #fff;
+    border: 1px solid #dce2ea; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(3, 29, 70, 0.12); }
+.pkcal-context[hidden] { display: none; }
+.pkcal-context__item { display: block; width: 100%; box-sizing: border-box;
+    padding: 9px 12px; border: none; border-radius: 8px; background: none;
+    font: inherit; font-size: 14px; font-weight: 600; color: #202b3c;
+    text-align: left; cursor: pointer; }
+.pkcal-context__item:hover, .pkcal-context__item:focus-visible {
+    outline: none; background: #eef3fa; color: #052962; }
+.pkcal-context__item.is-danger { color: #b42318; }
+.pkcal-context__item.is-danger:hover,
+.pkcal-context__item.is-danger:focus-visible { background: #fdf0ee;
+    color: #912018; }
+.pkcal-context__sep { height: 1px; margin: 6px 8px; background: #e6edf5; }

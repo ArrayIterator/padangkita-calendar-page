@@ -31,11 +31,14 @@ change:
 
 - Layout: single month, month with side panel, two / three / six
   months, twelve months grid, twelve months poster, descending.
-- **Templates** button opens a popup gallery of printed-calendar
-  presets (Corporate Navy, Eco Green Wall, Mosque Green Poster, Desk
-  Orange, Blue Side Panel, Minimal White, Gold Elegant, Red Accent
-  Year, Quarter Teal) with live mini-canvas previews. Applying one
-  sets layout, font, size, and colors; keep customizing after.
+- **Templates** button opens a picker with a template list and a
+  large live preview (Wooden Desk, Grand Mosque Poster, White
+  Gallery, Corporate Archive, Dawn Rice Field, Coastal Panel,
+  Elegant Night, Nusantara Brick, Mono Studio). Applying one sets
+  layout, font, colors, and design style; keep customizing after.
+- Right-click any element for its context menu (edit, duplicate,
+  layer order, delete). Ctrl/Cmd+0 fits the view, Ctrl/Cmd+plus and
+  Ctrl/Cmd+minus zoom, Ctrl/Cmd+1 is 100%.
 - Year (limited to the admin Supported Years; shown months clamp so
   they never pass the last supported year), start month, months
   shown, size, week start.

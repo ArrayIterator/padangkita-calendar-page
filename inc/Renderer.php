@@ -100,6 +100,10 @@ final class Renderer
             'showHeader' => true,
             'showToday' => true,
             'headerStyle' => 'flat',
+            'titleAlign' => 'left',
+            'accentStyle' => 'bar',
+            'gridStyle' => 'none',
+            'holidayStyle' => 'fill',
             'colors' => [
                 'headerBg' => '#052962',
                 'bg' => '#ffffff',
@@ -111,6 +115,8 @@ final class Renderer
                 'sunday' => '#c62828',
                 'holiday' => '#c62828',
                 'joint' => '#b7791f',
+                'title' => '#ffffff',
+                'subtitle' => '#e8eef7',
             ],
             'dayNames' => ['', '', '', '', '', '', ''],
             'monthNames' => array_fill(0, 12, ''),
@@ -160,47 +166,114 @@ final class Renderer
     public static function templates(): array
     {
         $t = 'padangkita-calendar-page';
-        $preset = static function (string $id, string $name, string $layout, string $font,
-            string $size, string $headerBg, string $accent, string $bg, string $text,
-            string $sunday, bool $showHeader = true, bool $showList = true): array {
-            return [
-                'id' => $id,
-                'name' => $name,
-                'settings' => [
-                    'layout' => $layout,
-                    'font' => $font,
-                    'size' => $size,
-                    'headerStyle' => 'gradient',
-                    'showHeader' => $showHeader,
-                    'showList' => $showList,
-                    'colors' => [
-                        'headerBg' => $headerBg, 'bg' => $bg, 'text' => $text,
-                        'accent' => $accent, 'day' => $text, 'friday' => $text,
-                        'saturday' => $text, 'sunday' => $sunday,
-                        'holiday' => $sunday, 'joint' => '#b7791f',
-                    ],
-                ],
-            ];
+        $preset = static function (string $id, string $name, array $settings): array {
+            return ['id' => $id, 'name' => $name, 'settings' => $settings];
+        };
+        $colors = static function (array $c): array {
+            return $c + ['friday' => $c['day'], 'saturday' => $c['day'],
+                'holiday' => $c['sunday'], 'joint' => '#a16207',
+                'title' => '#ffffff', 'subtitle' => '#e8eef7'];
         };
         return [
-            $preset('corporate-navy', __('Corporate Navy', $t), 'two-months', 'g:Inter',
-                'standard', '#052962', '#f4b942', '#ffffff', '#202b3c', '#c62828'),
-            $preset('eco-green', __('Eco Green Wall', $t), 'six-months', 'g:Poppins',
-                'large', '#14532d', '#84cc16', '#f7fee7', '#1a2e05', '#15803d'),
-            $preset('mosque-green', __('Mosque Green Poster', $t), 'twelve-poster', 'g:Playfair Display',
-                'standard', '#065f46', '#d4af37', '#f0fdf4', '#052e22', '#047857'),
-            $preset('desk-orange', __('Desk Orange', $t), 'descending', 'g:Oswald',
-                'standard', '#ea580c', '#f97316', '#fff7ed', '#431407', '#dc2626'),
-            $preset('blue-side', __('Blue Side Panel', $t), 'month-side', 'g:Montserrat',
-                'large', '#1d4ed8', '#38bdf8', '#eff6ff', '#172554', '#dc2626'),
-            $preset('minimal-white', __('Minimal White', $t), 'month', 'sans',
-                'standard', '#111827', '#111827', '#ffffff', '#111827', '#dc2626', false),
-            $preset('gold-elegant', __('Gold Elegant', $t), 'month', 'g:Playfair Display',
-                'standard', '#292524', '#d4af37', '#fffbeb', '#44403c', '#b91c1c'),
-            $preset('red-twelve', __('Red Accent Year', $t), 'twelve-grid', 'g:Bebas Neue',
-                'large', '#991b1b', '#ef4444', '#ffffff', '#450a0a', '#dc2626'),
-            $preset('quarter-teal', __('Quarter Teal', $t), 'three-months', 'g:Nunito',
-                'large', '#0f766e', '#2dd4bf', '#f0fdfa', '#042f2e', '#e11d48'),
+            $preset('meja-kayu', __('Wooden Desk', $t), [
+                'layout' => 'descending', 'font' => 'g:Lora', 'size' => 'standard',
+                'headerStyle' => 'flat', 'titleAlign' => 'left',
+                'accentStyle' => 'rule', 'gridStyle' => 'lines',
+                'holidayStyle' => 'dot', 'weekStart' => 'monday',
+                'showHeader' => true, 'showList' => true,
+                'colors' => $colors(['headerBg' => '#f3ead9', 'bg' => '#faf5ea',
+                    'text' => '#3d2c1e', 'accent' => '#9a3412', 'day' => '#3d2c1e',
+                    'sunday' => '#b91c1c', 'title' => '#3d2c1e',
+                    'subtitle' => '#7c5c3e', 'joint' => '#a16207']),
+            ]),
+            $preset('masjid-agung', __('Grand Mosque Poster', $t), [
+                'layout' => 'twelve-poster', 'font' => 'g:Playfair Display',
+                'size' => 'standard', 'headerStyle' => 'flat',
+                'titleAlign' => 'center', 'accentStyle' => 'bar',
+                'gridStyle' => 'none', 'holidayStyle' => 'ring',
+                'weekStart' => 'monday', 'showHeader' => true, 'showList' => false,
+                'colors' => $colors(['headerBg' => '#064e3b', 'bg' => '#f7f5ec',
+                    'text' => '#12312a', 'accent' => '#c19a3d', 'day' => '#12312a',
+                    'friday' => '#047857', 'sunday' => '#b91c1c',
+                    'subtitle' => '#cfe3d8']),
+            ]),
+            $preset('galeri-putih', __('White Gallery', $t), [
+                'layout' => 'month', 'font' => 'g:Inter', 'size' => 'standard',
+                'headerStyle' => 'flat', 'titleAlign' => 'left',
+                'accentStyle' => 'none', 'gridStyle' => 'lines',
+                'holidayStyle' => 'dot', 'weekStart' => 'monday',
+                'showHeader' => false, 'showList' => true,
+                'colors' => $colors(['headerBg' => '#ffffff', 'bg' => '#ffffff',
+                    'text' => '#171717', 'accent' => '#171717', 'day' => '#262626',
+                    'saturday' => '#737373', 'sunday' => '#dc2626',
+                    'title' => '#171717', 'subtitle' => '#737373']),
+            ]),
+            $preset('arsip-korporat', __('Corporate Archive', $t), [
+                'layout' => 'twelve-grid', 'font' => 'g:Inter', 'size' => 'large',
+                'headerStyle' => 'flat', 'titleAlign' => 'left',
+                'accentStyle' => 'bar', 'gridStyle' => 'lines',
+                'holidayStyle' => 'fill', 'weekStart' => 'monday',
+                'showHeader' => true, 'showList' => false,
+                'colors' => $colors(['headerBg' => '#1e3a5f', 'bg' => '#f8fafc',
+                    'text' => '#1e293b', 'accent' => '#d97706', 'day' => '#1e293b',
+                    'saturday' => '#64748b', 'sunday' => '#b91c1c',
+                    'subtitle' => '#bfdbfe']),
+            ]),
+            $preset('sawah-subuh', __('Dawn Rice Field', $t), [
+                'layout' => 'three-months', 'font' => 'g:Plus Jakarta Sans',
+                'size' => 'large', 'headerStyle' => 'flat',
+                'titleAlign' => 'left', 'accentStyle' => 'bar',
+                'gridStyle' => 'none', 'holidayStyle' => 'fill',
+                'weekStart' => 'monday', 'showHeader' => true, 'showList' => true,
+                'colors' => $colors(['headerBg' => '#365314', 'bg' => '#fbfaf3',
+                    'text' => '#2a3316', 'accent' => '#ca8a04', 'day' => '#2a3316',
+                    'friday' => '#4d7c0f', 'sunday' => '#c2410c',
+                    'subtitle' => '#e7ecc8']),
+            ]),
+            $preset('panel-pesisir', __('Coastal Panel', $t), [
+                'layout' => 'month-side', 'font' => 'g:Montserrat',
+                'size' => 'large', 'headerStyle' => 'flat',
+                'titleAlign' => 'left', 'accentStyle' => 'bar',
+                'gridStyle' => 'none', 'holidayStyle' => 'fill',
+                'weekStart' => 'sunday', 'showHeader' => true, 'showList' => true,
+                'colors' => $colors(['headerBg' => '#0f4c5c', 'bg' => '#fdf8ee',
+                    'text' => '#173a42', 'accent' => '#e76f51', 'day' => '#173a42',
+                    'saturday' => '#5f7a80', 'sunday' => '#c2410c',
+                    'subtitle' => '#cde3e0']),
+            ]),
+            $preset('malam-elegan', __('Elegant Night', $t), [
+                'layout' => 'two-months', 'font' => 'g:Playfair Display',
+                'size' => 'standard', 'headerStyle' => 'flat',
+                'titleAlign' => 'center', 'accentStyle' => 'rule',
+                'gridStyle' => 'lines', 'holidayStyle' => 'ring',
+                'weekStart' => 'monday', 'showHeader' => true, 'showList' => true,
+                'colors' => $colors(['headerBg' => '#1c1917', 'bg' => '#faf8f2',
+                    'text' => '#292524', 'accent' => '#b08d3e', 'day' => '#292524',
+                    'saturday' => '#78716c', 'sunday' => '#991b1b',
+                    'subtitle' => '#d6cdb8']),
+            ]),
+            $preset('bata-nusantara', __('Nusantara Brick', $t), [
+                'layout' => 'six-months', 'font' => 'g:Oswald', 'size' => 'large',
+                'headerStyle' => 'flat', 'titleAlign' => 'left',
+                'accentStyle' => 'bar', 'gridStyle' => 'cells',
+                'holidayStyle' => 'fill', 'weekStart' => 'monday',
+                'showHeader' => true, 'showList' => false,
+                'colors' => $colors(['headerBg' => '#7c2d12', 'bg' => '#fffaf0',
+                    'text' => '#431407', 'accent' => '#d97706', 'day' => '#431407',
+                    'saturday' => '#9a6a4a', 'sunday' => '#b91c1c',
+                    'subtitle' => '#fed7aa']),
+            ]),
+            $preset('studio-mono', __('Mono Studio', $t), [
+                'layout' => 'month', 'font' => 'g:JetBrains Mono',
+                'size' => 'standard', 'headerStyle' => 'flat',
+                'titleAlign' => 'left', 'accentStyle' => 'rule',
+                'gridStyle' => 'cells', 'holidayStyle' => 'dot',
+                'weekStart' => 'monday', 'showHeader' => true, 'showList' => true,
+                'colors' => $colors(['headerBg' => '#fafafa', 'bg' => '#ffffff',
+                    'text' => '#111111', 'accent' => '#111111', 'day' => '#111111',
+                    'saturday' => '#737373', 'sunday' => '#dc2626',
+                    'title' => '#111111', 'subtitle' => '#525252']),
+            ]),
         ];
     }
 
@@ -269,6 +342,16 @@ final class Renderer
             'saving' => __('Saving...', 'padangkita-calendar-page'),
             'storage_unavailable' => __('Browser storage unavailable, design kept for this visit only.', 'padangkita-calendar-page'),
             'selected' => __('Selected:', 'padangkita-calendar-page'),
+            'duplicate' => __('Duplicate', 'padangkita-calendar-page'),
+            'bring_forward' => __('Bring forward', 'padangkita-calendar-page'),
+            'send_backward' => __('Send backward', 'padangkita-calendar-page'),
+            'add_text' => __('Add text', 'padangkita-calendar-page'),
+            'add_image' => __('Add image', 'padangkita-calendar-page'),
+            'templates' => __('Templates', 'padangkita-calendar-page'),
+            'reset_view' => __('Reset view', 'padangkita-calendar-page'),
+            'year' => __('Year', 'padangkita-calendar-page'),
+            'country' => __('Country', 'padangkita-calendar-page'),
+            'change_color' => __('Change color', 'padangkita-calendar-page'),
             'restore' => __('Restore', 'padangkita-calendar-page'),
             'no_history' => __('No snapshots yet.', 'padangkita-calendar-page'),
             'elements' => [
@@ -518,28 +601,52 @@ final class Renderer
     private static function templatesPopupHtml(): string
     {
         $t = 'padangkita-calendar-page';
+        $layouts = self::layouts();
         $html = '<div class="pkcal-popup" data-pkcal-templates hidden>'
             . '<div class="pkcal-popup__backdrop" data-pkcal-templates-close></div>'
-            . '<div class="pkcal-popup__card" role="dialog" aria-modal="true"'
-            . ' aria-labelledby="pkcal-templates-title">'
+            . '<div class="pkcal-popup__card pkcal-popup__card--templates" role="dialog"'
+            . ' aria-modal="true" aria-labelledby="pkcal-templates-title">'
             . '<div class="pkcal-popup__head"><h2 id="pkcal-templates-title">'
             . esc_html__('Templates', $t) . '</h2>'
-            . '<button type="button" class="pkcal-icon-btn pkcal-close-btn" data-pkcal-templates-close'
-            . ' aria-label="' . esc_attr__('Close', $t) . '">&times;</button></div>'
+            . '<button type="button" class="pkcal-icon-btn pkcal-close-btn"'
+            . ' data-pkcal-templates-close aria-label="'
+            . esc_attr__('Close', $t) . '">&times;</button></div>'
             . '<p class="pkcal-popup__hint">'
-            . esc_html__('Pick a template to start from. You can keep customizing after applying it.', $t)
-            . '</p><div class="pkcal-templates">';
+            . esc_html__('Pick a template to preview it. Apply it, then keep customizing.', $t)
+            . '</p><div class="pkcal-tpl"><div class="pkcal-tpl__list"'
+            . ' role="listbox" aria-label="' . esc_attr__('Templates', $t) . '">';
         foreach (self::templates() as $template) {
-            $html .= '<button type="button" class="pkcal-template"'
-                . ' data-pkcal-template="' . esc_attr($template['id']) . '">'
-                . '<canvas class="pkcal-template__thumb" data-pkcal-thumb="'
-                . esc_attr($template['id']) . '" width="480" height="360" aria-hidden="true"></canvas>'
-                . '<span class="pkcal-template__name">' . esc_html($template['name']) . '</span>'
-                . '</button>';
+            $settings = $template['settings'];
+            $font = str_starts_with($settings['font'], 'g:')
+                ? substr($settings['font'], 2) : $settings['font'];
+            $meta = ($layouts[$settings['layout']] ?? $settings['layout'])
+                . ' - ' . $font;
+            $html .= '<button type="button" class="pkcal-tpl__row" role="option"'
+                . ' aria-selected="false" data-pkcal-template="'
+                . esc_attr($template['id']) . '">'
+                . '<span class="pkcal-tpl__swatch" style="background:'
+                . esc_attr($settings['colors']['headerBg']) . '">'
+                . '<span style="background:'
+                . esc_attr($settings['colors']['accent']) . '"></span></span>'
+                . '<span class="pkcal-tpl__row-text">'
+                . '<span class="pkcal-tpl__row-name">'
+                . esc_html($template['name']) . '</span>'
+                . '<span class="pkcal-tpl__row-meta">' . esc_html($meta)
+                . '</span></span></button>';
         }
-        return $html . '</div></div></div>';
+        $html .= '</div><div class="pkcal-tpl__preview">'
+            . '<div class="pkcal-tpl__stage">'
+            . '<canvas class="pkcal-tpl__canvas" data-pkcal-template-preview'
+            . ' width="960" height="720" aria-hidden="true"></canvas></div>'
+            . '<div class="pkcal-tpl__bar"><span class="pkcal-tpl__current">'
+            . '<span class="pkcal-tpl__current-name" data-pkcal-template-name></span>'
+            . '<span class="pkcal-tpl__current-meta" data-pkcal-template-meta></span>'
+            . '</span><button type="button"'
+            . ' class="pkcal-btn pkcal-btn--primary" data-pkcal-template-apply>'
+            . esc_html__('Apply template', $t) . '</button></div>'
+            . '</div></div></div></div>';
+        return $html;
     }
-
 
     private static function topbarHtml(string $title): string
     {
@@ -667,6 +774,7 @@ final class Renderer
             'day' => __('Default day', $t), 'friday' => __('Friday', $t),
             'saturday' => __('Saturday', $t), 'sunday' => __('Sunday', $t),
             'holiday' => __('Holiday', $t), 'joint' => __('Joint leave', $t),
+            'title' => __('Header title', $t), 'subtitle' => __('Header subtitle', $t),
         ];
         $colors = '';
         foreach ($colorFields as $key => $label) {

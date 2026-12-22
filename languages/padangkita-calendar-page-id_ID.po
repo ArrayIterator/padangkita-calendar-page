@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.5.5\n"
+"Project-Id-Version: padangkita-calendar-page 0.5.6\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 06:06+0000\n"
 "PO-Revision-Date: 2026-12-22 05:27+0000\n"
@@ -108,42 +108,6 @@ msgstr "Poster dua belas bulan"
 #: inc/Renderer.php:147
 msgid "Descending (stacked)"
 msgstr "Menurun (bertumpuk)"
-
-#: inc/Renderer.php:186
-msgid "Corporate Navy"
-msgstr "Navy Korporat"
-
-#: inc/Renderer.php:188
-msgid "Eco Green Wall"
-msgstr "Dinding Hijau Eco"
-
-#: inc/Renderer.php:190
-msgid "Mosque Green Poster"
-msgstr "Poster Hijau Masjid"
-
-#: inc/Renderer.php:192
-msgid "Desk Orange"
-msgstr "Meja Oranye"
-
-#: inc/Renderer.php:194
-msgid "Blue Side Panel"
-msgstr "Panel Samping Biru"
-
-#: inc/Renderer.php:196
-msgid "Minimal White"
-msgstr "Putih Minimal"
-
-#: inc/Renderer.php:198
-msgid "Gold Elegant"
-msgstr "Emas Elegan"
-
-#: inc/Renderer.php:200
-msgid "Red Accent Year"
-msgstr "Tahun Aksen Merah"
-
-#: inc/Renderer.php:202
-msgid "Quarter Teal"
-msgstr "Kuartal Teal"
 
 #: inc/Renderer.php:211 inc/Renderer.php:875
 msgid "National holiday"
@@ -535,12 +499,9 @@ msgstr "Seret dan letakkan berkas font di sini, atau"
 msgid "Templates"
 msgstr "Template"
 
-#: inc/Renderer.php:530
-msgid ""
-"Pick a template to start from. You can keep customizing after applying it."
-msgstr ""
-"Pilih template untuk memulai. Anda tetap dapat menyesuaikan setelah "
-"menerapkannya."
+#: inc/Renderer.php
+msgid "Pick a template to preview it. Apply it, then keep customizing."
+msgstr "Pilih template untuk pratinjau. Terapkan, lalu lanjutkan menyesuaikan."
 
 #: inc/Renderer.php:571
 msgid "Upload"
@@ -755,3 +716,71 @@ msgstr "Tentang kalender ini"
 
 #~ msgid "Reset"
 #~ msgstr "Atur ulang"
+
+#: inc/Renderer.php
+msgid "Wooden Desk"
+msgstr "Meja Kayu"
+
+#: inc/Renderer.php
+msgid "Grand Mosque Poster"
+msgstr "Poster Masjid Agung"
+
+#: inc/Renderer.php
+msgid "White Gallery"
+msgstr "Galeri Putih"
+
+#: inc/Renderer.php
+msgid "Corporate Archive"
+msgstr "Arsip Korporat"
+
+#: inc/Renderer.php
+msgid "Dawn Rice Field"
+msgstr "Sawah Subuh"
+
+#: inc/Renderer.php
+msgid "Coastal Panel"
+msgstr "Panel Pesisir"
+
+#: inc/Renderer.php
+msgid "Elegant Night"
+msgstr "Malam Elegan"
+
+#: inc/Renderer.php
+msgid "Nusantara Brick"
+msgstr "Bata Nusantara"
+
+#: inc/Renderer.php
+msgid "Mono Studio"
+msgstr "Studio Mono"
+
+#: inc/Renderer.php
+msgid "Apply template"
+msgstr "Terapkan template"
+
+#: inc/Renderer.php
+msgid "Header title"
+msgstr "Judul header"
+
+#: inc/Renderer.php
+msgid "Header subtitle"
+msgstr "Subjudul header"
+
+#: inc/Renderer.php
+msgid "Duplicate"
+msgstr "Duplikat"
+
+#: inc/Renderer.php
+msgid "Bring forward"
+msgstr "Bawa ke depan"
+
+#: inc/Renderer.php
+msgid "Send backward"
+msgstr "Kirim ke belakang"
+
+#: inc/Renderer.php
+msgid "Reset view"
+msgstr "Atur ulang tampilan"
+
+#: inc/Renderer.php
+msgid "Change color"
+msgstr "Ubah warna"

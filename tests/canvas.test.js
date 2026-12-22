@@ -275,3 +275,35 @@ assert.deepStrictEqual(clampView({ scale: 0.5, x: -99999, y: -99999 },
     1440, 868, 1600, 1200), { scale: 0.5, x: -720, y: -520 });
 assert.deepStrictEqual(clampView({ scale: 2, x: 100, y: 100 },
     1440, 868, 1600, 1200), { scale: 2, x: 100, y: 100 });
+
+// Empty image elements never persist; stale subtitle migrates clear.
+const { pruneEmptyImages, fixSubtitleGap } =
+    require('../assets/js/calendar-canvas.js');
+const mixed = [
+    { id: 'background', type: 'background' },
+    { id: 'image-1', type: 'image' },
+    { id: 'image-2', type: 'image' },
+    { id: 'text-1', type: 'text' }
+];
+assert.deepStrictEqual(
+    pruneEmptyImages(mixed, { 'image-2': { blob: 1 } }).map((el) => el.id),
+    ['background', 'image-2', 'text-1']);
+assert.deepStrictEqual(
+    pruneEmptyImages(mixed, []).map((el) => el.id),
+    ['background', 'text-1']);
+const stale = [
+    { id: 'title', type: 'title', y: 106, fontSize: 64 },
+    { id: 'subtitle', type: 'subtitle', y: 172, fontSize: 20 }
+];
+fixSubtitleGap(stale);
+assert.strictEqual(stale[1].y, 106 + 64 + 44);
+const subtitleCapTop = stale[1].y + stale[1].fontSize * 0.3;
+const titleDescender = stale[0].y + stale[0].fontSize * 1.26;
+assert.ok(subtitleCapTop - titleDescender >= 24,
+    'visible gap below title descenders');
+const roomy = [
+    { id: 'title', type: 'title', y: 56, fontSize: 64 },
+    { id: 'subtitle', type: 'subtitle', y: 220, fontSize: 20 }
+];
+fixSubtitleGap(roomy);
+assert.strictEqual(roomy[1].y, 220);

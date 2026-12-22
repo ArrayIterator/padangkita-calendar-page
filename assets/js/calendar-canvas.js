@@ -88,10 +88,10 @@ function defaultElements(state, g) {
     const footerY = listY + (g.listH ? g.listH + gap : 0);
     const titleSize = Math.min(64, Math.max(34, (g.w - pad * 2) * 0.055));
     const headerBoxH = sideW ? blockH : Math.max(g.headerH, 236);
-    const headerTextH = titleSize + 104;
+    const headerTextH = titleSize + 112;
     const titleY = headerY + (sideW ? 44
         : Math.max(56, headerBoxH - headerTextH - 24));
-    const subtitleY = titleY + titleSize + 38;
+    const subtitleY = titleY + titleSize + 44;
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
     const elements = [
         { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
@@ -108,19 +108,48 @@ function defaultElements(state, g) {
             x: (sideW ? g.w - pad - sideW : pad) + 36,
             y: titleY,
             w: (sideW || g.w - pad * 2) - 72, h: titleSize + 8,
-            text: state.headerTitle || '', fontSize: Math.round(titleSize), color: '#ffffff',
+            text: state.headerTitle || '', fontSize: Math.round(titleSize),
+            color: (state.colors && state.colors.title) || '#ffffff',
+            align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'subtitle', type: 'subtitle', z: 5,
             x: (sideW ? g.w - pad - sideW : pad) + 36,
             y: subtitleY,
             w: (sideW || g.w - pad * 2) - 72, h: 30,
-            text: state.subtitle || '', fontSize: 20, color: '#ffffff',
+            text: state.subtitle || '', fontSize: 20,
+            color: (state.colors && state.colors.subtitle) || '#e8eef7',
+            align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'footer', type: 'footer', z: 6, align: 'center',
             x: pad, y: footerY, w: g.w - pad * 2, h: 34,
             text: state.footerText || '', fontSize: 17, color: state.colors.text,
             hidden: !state.footerText }
     ];
+    return elements;
+}
+
+/*
+ * An added image element without image data is editor state only:
+ * it must never reach the canvas, an export, or stored designs.
+ */
+function pruneEmptyImages(elements, imageIds) {
+    const have = imageIds instanceof Set ? imageIds
+        : new Set(Array.isArray(imageIds) ? imageIds : Object.keys(imageIds || {}));
+    return (elements || []).filter((el) => el.type !== 'image' || have.has(el.id));
+}
+
+/*
+ * Saved designs can carry subtitle positions from older geometry
+ * where it sat on the title baseline. Push it clear of the title
+ * descenders, keeping a visible gap at the actual title size.
+ */
+function fixSubtitleGap(elements) {
+    const title = (elements || []).find((el) => el.id === 'title');
+    const subtitle = (elements || []).find((el) => el.id === 'subtitle');
+    if (title && subtitle) {
+        const minY = title.y + (title.fontSize || 64) + 44;
+        if (subtitle.y < minY) subtitle.y = minY;
+    }
     return elements;
 }
 
@@ -429,7 +458,7 @@ function geometry(state, holidayCount) {
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
-        defaultElements, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
+        defaultElements, pruneEmptyImages, fixSubtitleGap, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
         createDesignStore, fitView, clampView, zoomAt, dragDelta, createInlineEdit,
         inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
@@ -772,13 +801,21 @@ function setupTool(root) {
                 ctx.fillRect(el.x, el.y, el.w, el.h);
                 ctx.restore();
             }
-            if (state.layout !== 'month-side') {
+            if (state.accentStyle !== 'none') {
                 const titleEl = elementById('title');
                 const barY = titleEl && !titleEl.hidden
                     ? Math.max(el.y + 18, titleEl.y - 20) : el.y + 28;
                 ctx.fillStyle = c.accent;
-                roundRect(ctx, el.x + 36, barY, 72, 5, 3);
-                ctx.fill();
+                if (state.accentStyle === 'rule') {
+                    ctx.fillRect(el.x + 36, barY + 2, el.w - 72, 2);
+                } else if (state.titleAlign === 'center'
+                    && state.layout !== 'month-side') {
+                    roundRect(ctx, el.x + el.w / 2 - 36, barY, 72, 5, 3);
+                    ctx.fill();
+                } else {
+                    roundRect(ctx, el.x + 36, barY, 72, 5, 3);
+                    ctx.fill();
+                }
             }
         } else if (el.type === 'calendar') {
             drawCalendarBox(ctx, el, g, months);
@@ -791,14 +828,6 @@ function setupTool(root) {
                 ctx.clip();
                 drawImageFit(ctx, img, el);
                 ctx.restore();
-            } else {
-                ctx.fillStyle = hexA(c.accent, 0.10);
-                roundRect(ctx, el.x, el.y, el.w, el.h, 12);
-                ctx.fill();
-                ctx.strokeStyle = hexA(c.accent, 0.45);
-                ctx.lineWidth = 2;
-                roundRect(ctx, el.x + 1, el.y + 1, el.w - 2, el.h - 2, 11);
-                ctx.stroke();
             }
         } else {
             drawTextElement(ctx, el);
@@ -912,6 +941,26 @@ function setupTool(root) {
                 y + g.titleH + g.weekdayH * 0.7);
         });
         ctx.textAlign = 'left';
+        if (state.gridStyle === 'lines' || state.gridStyle === 'cells') {
+            ctx.strokeStyle = hexA(c.text, 0.16);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x, y + g.titleH + g.weekdayH);
+            ctx.lineTo(x + w, y + g.titleH + g.weekdayH);
+            for (let row = 1; row <= 6; row++) {
+                const ly = y + g.titleH + g.weekdayH + row * g.cellH;
+                ctx.moveTo(x, ly);
+                ctx.lineTo(x + w, ly);
+            }
+            if (state.gridStyle === 'cells') {
+                for (let col = 0; col <= 7; col++) {
+                    ctx.moveTo(x + col * cellW, y + g.titleH + g.weekdayH);
+                    ctx.lineTo(x + col * cellW,
+                        y + g.titleH + g.weekdayH + 6 * g.cellH);
+                }
+            }
+            ctx.stroke();
+        }
 
         const first = new Date(Date.UTC(year, month - 1, 1));
         const lead = state.weekStart === 'sunday'
@@ -927,7 +976,8 @@ function setupTool(root) {
             const iso = isoDate(year, month, day);
             const holiday = state.showHolidays && state.country !== 'none'
                 ? holidays[iso] : null;
-            if (holiday) {
+            if (holiday && state.holidayStyle !== 'dot'
+                && state.holidayStyle !== 'ring') {
                 ctx.fillStyle = hexA(dayColor(isoWeekday, holiday), 0.12);
                 roundRect(ctx, cx + 2, cy + 2, cellW - 4, g.cellH - 4, 8);
                 ctx.fill();
@@ -938,6 +988,20 @@ function setupTool(root) {
             ctx.textAlign = 'center';
             ctx.fillText(String(day), cx + cellW / 2, cy + numSize * 1.15);
             ctx.textAlign = 'left';
+            if (holiday && state.holidayStyle === 'dot') {
+                ctx.fillStyle = dayColor(isoWeekday, holiday);
+                ctx.beginPath();
+                ctx.arc(cx + cellW / 2, cy + numSize * 1.15 + 9, 3, 0,
+                    Math.PI * 2);
+                ctx.fill();
+            } else if (holiday && state.holidayStyle === 'ring') {
+                ctx.strokeStyle = dayColor(isoWeekday, holiday);
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(cx + cellW / 2, cy + numSize * 0.82,
+                    numSize * 0.72, 0, Math.PI * 2);
+                ctx.stroke();
+            }
             if (holiday && g.cellH >= 54) {
                 ctx.font = font('500', Math.max(10, g.cellH * 0.16));
                 wrapText(ctx, holiday.name, cx + 5, cy + numSize + 18,
@@ -1157,11 +1221,11 @@ function setupTool(root) {
             openMenu = { wrapper, trigger, menu };
             const selected = options.find((option) =>
                 option.classList.contains('is-selected')) || options[0];
-            if (selected) selected.focus();
+            if (selected) selected.focus({ preventScroll: true });
         }
         function close(refocus) {
             closeMenus(null);
-            if (refocus) trigger.focus();
+            if (refocus) trigger.focus({ preventScroll: true });
         }
         trigger.addEventListener('click', () => {
             if (menu.hidden) open();
@@ -1192,11 +1256,11 @@ function setupTool(root) {
             } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(event.key) !== -1) {
                 event.preventDefault();
                 const next = dropdownNextIndex(index, event.key, options.length);
-                if (options[next]) options[next].focus();
+                if (options[next]) options[next].focus({ preventScroll: true });
             } else if (/^[a-z0-9]$/i.test(event.key)) {
                 const found = options.find((option) => option.textContent.trim()
                     .toLowerCase().charAt(0) === event.key.toLowerCase());
-                if (found) found.focus();
+                if (found) found.focus({ preventScroll: true });
             }
         });
         return wrapper;
@@ -1357,7 +1421,12 @@ function setupTool(root) {
     }, true);
     window.addEventListener('resize', () => closeMenus(null));
     root.addEventListener('scroll', (event) => {
-        if (openMenu && !openMenu.menu.contains(event.target)) closeMenus(null);
+        if (!openMenu || openMenu.menu.contains(event.target)) return;
+        if (openMenu.popover) {
+            closeMenus(null);
+            return;
+        }
+        positionMenu(openMenu.trigger, openMenu.menu, 190);
     }, true);
 
     function bindPanel() {
@@ -1489,35 +1558,60 @@ function setupTool(root) {
     /*
      * Template gallery popup: centered, blurred backdrop, Escape and
      * backdrop close, focus returns to the button that opened it.
-     * Thumbnails are real mini renders from the same canvas renderer
+     * The preview is a real render from the same canvas renderer
      * with the preset applied to a copy of the current state.
      */
     function bindTemplates() {
         const popup = root.querySelector('[data-pkcal-templates]');
         const opener = root.querySelector('[data-pkcal-templates-open]');
         if (!popup || !opener) return;
+        const rows = [...popup.querySelectorAll('[data-pkcal-template]')];
+        const previewCanvas = popup.querySelector('[data-pkcal-template-preview]');
+        const nameEl = popup.querySelector('[data-pkcal-template-name]');
+        const metaEl = popup.querySelector('[data-pkcal-template-meta]');
+        const applyBtn = popup.querySelector('[data-pkcal-template-apply]');
         let lastFocus = null;
+        let selected = 0;
 
-        function drawThumbs() {
-            (config.templates || []).forEach((preset) => {
-                const thumb = popup.querySelector('[data-pkcal-thumb="' + preset.id + '"]');
-                if (!thumb) return;
-                const savedState = state;
-                const savedImages = { ...images };
-                const preview = JSON.parse(JSON.stringify(state));
-                preview.startMonth = 1;
-                preview.elements = [];
-                applyTemplate(preview, preset, config.monthCounts, config.years);
-                preview.headerImage = false;
-                preview.bgImage = false;
-                state = preview;
-                Object.keys(images).forEach((key) => delete images[key]);
-                const months = monthSequence(state.year, state.startMonth, state.months);
-                const g = geometry(state, visibleHolidays(months).length);
-                draw(thumb, 480 / g.w);
-                state = savedState;
-                Object.assign(images, savedImages);
+        function presetAt(index) {
+            return (config.templates || [])[index] || null;
+        }
+
+        function drawPreview() {
+            const preset = presetAt(selected);
+            if (!preset || !previewCanvas) return;
+            const savedState = state;
+            const savedImages = { ...images };
+            const preview = JSON.parse(JSON.stringify(state));
+            preview.startMonth = 1;
+            preview.elements = [];
+            applyTemplate(preview, preset, config.monthCounts, config.years);
+            preview.headerImage = false;
+            preview.bgImage = false;
+            state = preview;
+            Object.keys(images).forEach((key) => delete images[key]);
+            const months = monthSequence(state.year, state.startMonth, state.months);
+            const g = geometry(state, visibleHolidays(months).length);
+            draw(previewCanvas, 960 / g.w);
+            state = savedState;
+            Object.assign(images, savedImages);
+            if (nameEl) nameEl.textContent = preset.name;
+            const row = rows[selected];
+            if (metaEl && row) {
+                const meta = row.querySelector('.pkcal-tpl__row-meta');
+                metaEl.textContent = meta ? meta.textContent : '';
+            }
+        }
+
+        function select(index, focus) {
+            selected = Math.max(0, Math.min(rows.length - 1, index));
+            rows.forEach((row, i) => {
+                row.classList.toggle('is-selected', i === selected);
+                row.setAttribute('aria-selected', i === selected ? 'true' : 'false');
             });
+            drawPreview();
+            ensureFont(presetAt(selected).settings.font).then(drawPreview);
+            if (focus && rows[selected]) rows[selected].focus();
         }
 
         function open() {
@@ -1525,12 +1619,7 @@ function setupTool(root) {
             popup.hidden = false;
             lockScroll(true);
             guardScrollSurface(popup);
-            Promise.all((config.templates || [])
-                .map((preset) => ensureFont(preset.settings.font)))
-                .then(drawThumbs);
-            drawThumbs();
-            const first = popup.querySelector('[data-pkcal-template]');
-            if (first) first.focus();
+            select(selected, true);
         }
 
         function close() {
@@ -1540,13 +1629,47 @@ function setupTool(root) {
             if (lastFocus && lastFocus.focus) lastFocus.focus();
         }
 
+        function apply() {
+            const preset = presetAt(selected);
+            if (!preset) return;
+            applyTemplate(state, preset, config.monthCounts, config.years);
+            state.elements = (state.elements || []).filter((el) =>
+                el.type === 'text' || (el.type === 'image' && images[el.id]));
+            selectedId = null;
+            syncPanel();
+            close();
+            ensureFont(state.font).then(() => {
+                if (state.country !== 'none') fetchHolidays(state.country).then(render);
+                else render();
+            });
+        }
+
         opener.addEventListener('click', open);
         popup.querySelectorAll('[data-pkcal-templates-close]').forEach((el) => {
             el.addEventListener('click', close);
         });
+        if (applyBtn) applyBtn.addEventListener('click', apply);
+        rows.forEach((row, index) => {
+            row.addEventListener('click', () => select(index, false));
+            row.addEventListener('dblclick', () => {
+                select(index, false);
+                apply();
+            });
+        });
         popup.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
                 close();
+                return;
+            }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                select(selected + (event.key === 'ArrowDown' ? 1 : -1), true);
+                return;
+            }
+            if (event.key === 'Enter'
+                && rows.indexOf(document.activeElement) !== -1) {
+                event.preventDefault();
+                apply();
                 return;
             }
             if (event.key !== 'Tab') return;
@@ -1561,20 +1684,6 @@ function setupTool(root) {
                 event.preventDefault();
                 first.focus();
             }
-        });
-        popup.querySelectorAll('[data-pkcal-template]').forEach((button) => {
-            button.addEventListener('click', () => {
-                const preset = (config.templates || [])
-                    .find((item) => item.id === button.getAttribute('data-pkcal-template'));
-                if (!preset) return;
-                applyTemplate(state, preset, config.monthCounts, config.years);
-                syncPanel();
-                close();
-                ensureFont(state.font).then(() => {
-                    if (state.country !== 'none') fetchHolidays(state.country).then(render);
-                    else render();
-                });
-            });
         });
     }
 
@@ -1614,6 +1723,18 @@ function setupTool(root) {
                     + (el.y < 44 ? ' is-below' : '');
                 chip.textContent = elementLabel(el);
                 div.appendChild(chip);
+                if (el.type === 'image' && !images[el.id]) {
+                    const hint = document.createElement('span');
+                    hint.className = 'pkcal-element__empty';
+                    hint.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30"'
+                        + ' fill="none" stroke="currentColor" stroke-width="1.7"'
+                        + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                        + '<rect x="3" y="5" width="18" height="14" rx="2"/>'
+                        + '<circle cx="8.5" cy="10" r="1.6"/>'
+                        + '<path d="M21 16l-5-5-9 9"/></svg>'
+                        + '<span>' + elementLabel(el) + '</span>';
+                    div.appendChild(hint);
+                }
                 if (el.id === selectedId && el.type !== 'background') {
                     ['nw', 'ne', 'sw', 'se'].forEach((handle) => {
                         const grip = document.createElement('span');
@@ -1941,8 +2062,8 @@ function setupTool(root) {
         openInlineEdit(el);
     }
 
-    function openUpload(elementId) {
-        pendingUpload = { elementId, blob: null, img: null };
+    function openUpload(elementId, create) {
+        pendingUpload = { elementId, blob: null, img: null, create: !!create };
         const popup = openPopup('[data-pkcal-upload]');
         popup.querySelector('[data-pkcal-upload-preview]').hidden = true;
         popup.querySelector('[data-pkcal-upload-use]').disabled = true;
@@ -2384,9 +2505,11 @@ function setupTool(root) {
         Object.keys(images).forEach((id) => {
             if (images[id] && images[id].blob) blobs[id] = images[id].blob;
         });
+        const savedState = JSON.parse(JSON.stringify(state));
+        savedState.elements = pruneEmptyImages(savedState.elements, blobs);
         store.put('current', {
             version: 1,
-            state: JSON.parse(JSON.stringify(state)),
+            state: savedState,
             images: blobs,
             fonts: customFonts.map((entry) => ({
                 id: entry.id, name: entry.name, blob: entry.blob
@@ -2417,7 +2540,11 @@ function setupTool(root) {
                     images[id] = { img, blob: saved.images[id] };
                 }).catch(() => {}));
             return Promise.all(loads.concat(customFonts.map(registerCustomFont)))
-                .then(() => ensureDesignFonts());
+                .then(() => {
+                    state.elements = pruneEmptyImages(state.elements, images);
+                    fixSubtitleGap(state.elements);
+                    return ensureDesignFonts();
+                });
         }).then(() => {
             restoring = false;
             restored = true;
@@ -2449,13 +2576,7 @@ function setupTool(root) {
         });
         const addImage = root.querySelector('[data-pkcal-add-image]');
         if (addImage) addImage.addEventListener('click', () => {
-            const id = 'image-' + Date.now();
-            state.elements.push({ id, type: 'image', x: design.w / 2 - 180,
-                y: design.h / 2 - 135, w: 360, h: 270, z: 20 + state.elements.length,
-                hidden: false, dirty: true, fit: 'cover', align: 'left', bold: false });
-            selectElement(id);
-            render();
-            openUpload(id);
+            openUpload('image-' + Date.now(), true);
         });
         root.querySelectorAll('[data-pkcal-popup-close]').forEach((el) => {
             el.addEventListener('click', () => closePopup(el.closest('.pkcal-popup')));
@@ -2538,6 +2659,15 @@ function setupTool(root) {
             });
             use.addEventListener('click', () => {
                 if (!pendingUpload || !pendingUpload.blob) return;
+                if (pendingUpload.create
+                    && !elementById(pendingUpload.elementId)) {
+                    state.elements.push({ id: pendingUpload.elementId, type: 'image',
+                        x: design.w / 2 - 180, y: design.h / 2 - 135,
+                        w: 360, h: 270, z: 20 + state.elements.length,
+                        hidden: false, dirty: true, fit: 'cover',
+                        align: 'left', bold: false });
+                    selectedId = pendingUpload.elementId;
+                }
                 images[pendingUpload.elementId] = {
                     img: pendingUpload.img, blob: pendingUpload.blob
                 };
@@ -2586,6 +2716,8 @@ function setupTool(root) {
         state = JSON.parse(JSON.stringify(snap.state));
         Object.keys(images).forEach((key) => delete images[key]);
         Object.assign(images, snap.images || {});
+        state.elements = pruneEmptyImages(state.elements, images);
+        fixSubtitleGap(state.elements);
         customFonts = snap.fonts || customFonts;
         selectedId = null;
         syncPanel();
@@ -2631,11 +2763,13 @@ function setupTool(root) {
         Object.keys(images).forEach((id) => {
             if (images[id] && images[id].blob) blobs[id] = images[id].blob;
         });
+        const entryState = JSON.parse(JSON.stringify(state));
+        entryState.elements = pruneEmptyImages(entryState.elements, blobs);
         const entry = {
             id: Date.now(),
             ts: Date.now(),
             thumb: off.toDataURL('image/jpeg', 0.7),
-            state: JSON.parse(JSON.stringify(state)),
+            state: entryState,
             images: blobs,
             fonts: customFonts.map((entry) => ({
                 id: entry.id, name: entry.name, blob: entry.blob
@@ -2682,9 +2816,12 @@ function setupTool(root) {
                     customFonts = (entry.fonts || []).map((font) => ({
                         id: font.id, name: font.name, blob: font.blob, loaded: false
                     }));
-                    Promise.all(loads.concat(customFonts.map(registerCustomFont)))
-                        .then(() => ensureDesignFonts())
-                        .then(() => {
+                    Promise.all(loads)
+                        .then((loadedImages) => Promise.all(
+                            customFonts.map(registerCustomFont))
+                            .then(() => ensureDesignFonts())
+                            .then(() => loadedImages))
+                        .then((loadedImages) => {
                         const snapImages = {};
                         loadedImages.filter(Boolean).forEach((item) => {
                             snapImages[item.id] = { img: item.img, blob: item.blob };
@@ -2762,6 +2899,15 @@ function setupTool(root) {
         if (undoBtn) undoBtn.addEventListener('click', undo);
         if (redoBtn) redoBtn.addEventListener('click', redo);
         document.addEventListener('keydown', (event) => {
+            if ((event.ctrlKey || event.metaKey)
+                && ['0', '1', '+', '=', '-', '_'].indexOf(event.key) !== -1) {
+                event.preventDefault();
+                if (event.key === '0') fitStage();
+                else if (event.key === '1') zoomBy(1 / view.scale);
+                else if (event.key === '+' || event.key === '=') zoomBy(1.2);
+                else zoomBy(1 / 1.2);
+                return;
+            }
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
                 event.preventDefault();
                 if (event.shiftKey) redo();
@@ -2888,6 +3034,223 @@ function setupTool(root) {
             + String(state.startMonth).padStart(2, '0') + '.' + ext;
     }
 
+    /*
+     * Right-click menu, Canva style: actions depend on the element
+     * under the cursor. Native menu is suppressed on the stage only.
+     */
+    function bindContextMenu() {
+        const app = root.querySelector('[data-pkcal-app]');
+        const viewport = root.querySelector('[data-pkcal-viewport]');
+        if (!app || !viewport) return;
+        const L = config.labels;
+        const menu = document.createElement('div');
+        menu.className = 'pkcal-context';
+        menu.setAttribute('role', 'menu');
+        menu.hidden = true;
+        root.appendChild(menu);
+
+        function close() {
+            menu.hidden = true;
+            menu.innerHTML = '';
+        }
+
+        function item(label, action, danger) {
+            return { label, action, danger: !!danger };
+        }
+        function sep() {
+            return { separator: true };
+        }
+
+        function duplicate(el) {
+            const copy = JSON.parse(JSON.stringify(el));
+            copy.id = el.type + '-' + Date.now();
+            if (['title', 'subtitle', 'footer'].indexOf(copy.type) !== -1) {
+                copy.type = 'text';
+            }
+            copy.x += 24;
+            copy.y += 24;
+            copy.z = Math.max(...state.elements.map((item) => item.z)) + 1;
+            copy.dirty = true;
+            copy.hidden = false;
+            delete copy.hiddenByUser;
+            state.elements.push(copy);
+            if (images[el.id]) images[copy.id] = images[el.id];
+            selectedId = copy.id;
+            render();
+        }
+
+        function moveLayer(el, direction) {
+            const sorted = [...state.elements].sort((a, b) => a.z - b.z);
+            const index = sorted.indexOf(el);
+            const swap = index + direction;
+            if (swap < 0 || swap >= sorted.length) return;
+            [sorted[index], sorted[swap]] = [sorted[swap], sorted[index]];
+            sorted.forEach((item, i) => {
+                item.z = i;
+                item.dirty = true;
+            });
+            render();
+        }
+
+        function remove(el) {
+            if (['text', 'image'].indexOf(el.type) !== -1) {
+                state.elements = state.elements.filter((item) => item.id !== el.id);
+                delete images[el.id];
+            } else {
+                el.hidden = true;
+                el.hiddenByUser = true;
+                el.dirty = true;
+            }
+            selectedId = null;
+            render();
+        }
+
+        function openPanel() {
+            const panel = root.querySelector('[data-pkcal-panel]');
+            const gear = root.querySelector('[data-pkcal-gear]');
+            if (panel && panel.hidden && gear) gear.click();
+        }
+
+        function toolbarSwatch() {
+            const swatch = toolbar
+                ? toolbar.querySelector('.pkcal-swatch') : null;
+            if (swatch) swatch.click();
+        }
+
+        function itemsFor(el) {
+            if (!el) {
+                return [
+                    item(L.add_text, () => {
+                        const btn = root.querySelector('[data-pkcal-add-text]');
+                        if (btn) btn.click();
+                    }),
+                    item(L.add_image, () => {
+                        const btn = root.querySelector('[data-pkcal-add-image]');
+                        if (btn) btn.click();
+                    }),
+                    item(L.templates, () => {
+                        const btn = root.querySelector('[data-pkcal-templates-open]');
+                        if (btn) btn.click();
+                    }),
+                    sep(),
+                    item(L.reset_view, () => fitStage())
+                ];
+            }
+            const layer = [
+                item(L.bring_forward, () => moveLayer(el, 1)),
+                item(L.send_backward, () => moveLayer(el, -1))
+            ];
+            if (isTextElement(el)) {
+                return [
+                    item(L.edit_text, () => openInlineEdit(el)),
+                    item(L.font, () => openFontPicker(el.id)),
+                    item(L.color, toolbarSwatch),
+                    sep(),
+                    item(L.duplicate, () => duplicate(el)),
+                    ...layer,
+                    sep(),
+                    item(['text'].indexOf(el.type) !== -1 ? L.delete : L.hide,
+                        () => remove(el), true)
+                ];
+            }
+            if (el.type === 'image') {
+                return [
+                    item(L.upload_replace, () => openUpload(el.id)),
+                    item(L.fit + ': ' + L.cover, () => {
+                        el.fit = 'cover';
+                        el.dirty = true;
+                        render();
+                    }),
+                    item(L.fit + ': ' + L.contain, () => {
+                        el.fit = 'contain';
+                        el.dirty = true;
+                        render();
+                    }),
+                    sep(),
+                    item(L.duplicate, () => duplicate(el)),
+                    ...layer,
+                    sep(),
+                    item(L.delete, () => remove(el), true)
+                ];
+            }
+            if (el.type === 'calendar') {
+                return [
+                    item(L.layout_model, openPanel),
+                    item(L.year, openPanel),
+                    item(L.country, openPanel),
+                    sep(),
+                    ...layer
+                ];
+            }
+            if (el.type === 'headerImage' || el.type === 'background') {
+                return [
+                    item(L.change_color, toolbarSwatch),
+                    item(L.upload_replace, () => openUpload(el.id)),
+                    sep(),
+                    ...layer,
+                    ...(el.type === 'headerImage'
+                        ? [sep(), item(L.hide, () => remove(el), true)] : [])
+                ];
+            }
+            return [
+                ...layer,
+                sep(),
+                item(L.hide, () => remove(el), true)
+            ];
+        }
+
+        function open(event, el) {
+            menu.innerHTML = '';
+            itemsFor(el).forEach((entry) => {
+                if (entry.separator) {
+                    const line = document.createElement('div');
+                    line.className = 'pkcal-context__sep';
+                    menu.appendChild(line);
+                    return;
+                }
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'pkcal-context__item'
+                    + (entry.danger ? ' is-danger' : '');
+                button.setAttribute('role', 'menuitem');
+                button.textContent = entry.label;
+                button.addEventListener('click', () => {
+                    close();
+                    entry.action();
+                });
+                menu.appendChild(button);
+            });
+            menu.hidden = false;
+            const width = menu.offsetWidth;
+            const height = menu.offsetHeight;
+            menu.style.left = Math.max(8,
+                Math.min(event.clientX, window.innerWidth - width - 8)) + 'px';
+            menu.style.top = Math.max(8,
+                Math.min(event.clientY, window.innerHeight - height - 8)) + 'px';
+            const first = menu.querySelector('.pkcal-context__item');
+            if (first) first.focus({ preventScroll: true });
+        }
+
+        viewport.addEventListener('contextmenu', (event) => {
+            event.preventDefault();
+            const holder = event.target.closest
+                ? event.target.closest('[data-element-id]') : null;
+            const el = holder ? elementById(holder.dataset.elementId) : null;
+            if (el) selectElement(el.id);
+            open(event, el);
+        });
+        document.addEventListener('pointerdown', (event) => {
+            if (!menu.hidden && !menu.contains(event.target)) close();
+        }, true);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !menu.hidden) close();
+        });
+        window.addEventListener('resize', close);
+        root.addEventListener('scroll', (event) => {
+            if (!menu.hidden && !menu.contains(event.target)) close();
+        }, true);
+    }
+
     function bindExport() {
         const png = root.querySelector('[data-pkcal-export-png]');
         if (png) png.addEventListener('click', () => {
@@ -2975,6 +3338,7 @@ function setupTool(root) {
     bindTemplates();
     bindFontPicker();
     bindEditor();
+    bindContextMenu();
     bindStage();
     bindExport();
     render();

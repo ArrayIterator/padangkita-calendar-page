@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.5.5\n"
+"Project-Id-Version: padangkita-calendar-page 0.5.6\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 06:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -106,42 +106,6 @@ msgstr ""
 
 #: inc/Renderer.php:147
 msgid "Descending (stacked)"
-msgstr ""
-
-#: inc/Renderer.php:186
-msgid "Corporate Navy"
-msgstr ""
-
-#: inc/Renderer.php:188
-msgid "Eco Green Wall"
-msgstr ""
-
-#: inc/Renderer.php:190
-msgid "Mosque Green Poster"
-msgstr ""
-
-#: inc/Renderer.php:192
-msgid "Desk Orange"
-msgstr ""
-
-#: inc/Renderer.php:194
-msgid "Blue Side Panel"
-msgstr ""
-
-#: inc/Renderer.php:196
-msgid "Minimal White"
-msgstr ""
-
-#: inc/Renderer.php:198
-msgid "Gold Elegant"
-msgstr ""
-
-#: inc/Renderer.php:200
-msgid "Red Accent Year"
-msgstr ""
-
-#: inc/Renderer.php:202
-msgid "Quarter Teal"
 msgstr ""
 
 #: inc/Renderer.php:211 inc/Renderer.php:875
@@ -734,4 +698,76 @@ msgstr ""
 
 #: templates/calendar-page.php:36
 msgid "About this calendar"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Wooden Desk"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Grand Mosque Poster"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "White Gallery"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Corporate Archive"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Dawn Rice Field"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Coastal Panel"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Elegant Night"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Nusantara Brick"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Mono Studio"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Apply template"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Pick a template to preview it. Apply it, then keep customizing."
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Header title"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Header subtitle"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Duplicate"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Bring forward"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Send backward"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Reset view"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Change color"
 msgstr ""

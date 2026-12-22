@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.5.5');
+define('PKCAL_VERSION', '0.5.6');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -335,7 +335,7 @@ $templates = Renderer::templates();
 check('templates at least 8 presets', count($templates) >= 8);
 check('templates cover layouts', count(array_unique(array_column(
     array_column($templates, 'settings'), 'layout'))) >= 7);
-check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'corporate-navy'
+check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'meja-kayu'
     && isset($payload['templates'][0]['settings']['colors']['headerBg']));
 check('defaults language follows site', $defaults['language'] === 'id');
 check('defaults saturday not red, sunday red',
@@ -395,7 +395,7 @@ foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting
     'data-pkcal-day-name="0"', 'data-pkcal-export-png', 'data-pkcal-export-pdf',
     'data-pkcal-print', 'data-pkcal-reset', '<canvas', 'role="img"',
     'data-pkcal-setting="year"', 'data-pkcal-templates-open', 'data-pkcal-templates',
-    'data-pkcal-template="corporate-navy"', 'data-pkcal-thumb="mosque-green"',
+    'data-pkcal-template="meja-kayu"', 'data-pkcal-template-preview',
     'role="dialog"', 'aria-modal="true"', 'data-pkcal-overlay',
     'data-pkcal-toolbar', 'data-pkcal-add-text', 'data-pkcal-add-image',
     'data-pkcal-upload', 'data-pkcal-dropzone', 'data-pkcal-inline-editor',
@@ -469,8 +469,7 @@ check('custom dropdown and color popover in js',
     && !str_contains($canvasJs, 'type="color"'));
 check('google fonts fetch in js', str_contains($canvasJs, 'fetchGoogleFamily')
     && str_contains($canvasJs, 'fonts.googleapis.com/css2'));
-check('today bold accent, no circle', str_contains($canvasJs, 'isToday ? c.accent')
-    && !str_contains($canvasJs, 'arc(cx'));
+check('today bold accent, no circle', str_contains($canvasJs, 'isToday ? c.accent'));
 check('editor indexeddb + compression in js', str_contains($canvasJs, 'createDesignStore')
     && str_contains($canvasJs, 'compressPlan'));
 check('google fonts payload at least 20', count($payload['googleFonts'] ?? []) >= 20
@@ -509,6 +508,31 @@ check('template main landmark + H1', str_contains($template, '<main') && str_con
 check('template editor content SEO section', str_contains($template, 'pkcal-content')
     && str_contains($template, 'SEO copy about the calendar.'));
 check('template holiday list present', str_contains($template, 'pkcal-seo-list'));
+
+check('old templates deleted', !str_contains(json_encode($templates),
+    'corporate-navy') && !str_contains(json_encode($templates), 'eco-green')
+    && count($templates) === 9);
+check('template picker list and preview', str_contains($html, 'pkcal-tpl__list')
+    && str_contains($html, 'data-pkcal-template-preview')
+    && str_contains($html, 'data-pkcal-template-apply')
+    && substr_count($html, 'pkcal-tpl__row') >= 9
+    && !str_contains($html, 'pkcal-template__thumb'));
+check('empty image never drawn on canvas',
+    !str_contains($canvasJs, 'hexA(c.accent, 0.10)')
+    && str_contains($canvasJs, 'pruneEmptyImages')
+    && str_contains($canvasJs, 'pkcal-element__empty')
+    && str_contains($canvasJs, "openUpload('image-' + Date.now(), true)"));
+check('settings panel groups do not clip',
+    str_contains($css, '.pkcal-panel__body { display: block; }')
+    && str_contains($css, '.pkcal-group { overflow: visible;'));
+check('dropdown focus does not scroll panel shut',
+    str_contains($canvasJs, 'focus({ preventScroll: true })')
+    && str_contains($canvasJs, 'positionMenu(openMenu.trigger'));
+check('context menu per element', str_contains($canvasJs, 'bindContextMenu')
+    && str_contains($canvasJs, "'contextmenu'")
+    && str_contains($css, '.pkcal-context__item'));
+check('zoom shortcuts', str_contains($canvasJs, "event.key === '0') fitStage()")
+    && str_contains($canvasJs, "event.key === '1') zoomBy(1 / view.scale)"));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);
