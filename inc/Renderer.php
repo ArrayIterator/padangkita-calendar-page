@@ -302,6 +302,9 @@ final class Renderer
             . ' data-pkcal-canvas role="img" aria-label="' . esc_attr($aria) . '"'
             . ' width="900" height="900"></canvas>'
             . '<div class="pkcal-overlay" data-pkcal-overlay></div>'
+            . '<textarea class="pkcal-inline-editor" data-pkcal-inline-editor hidden'
+            . ' aria-label="' . esc_attr__('Edit text', 'padangkita-calendar-page')
+            . '"></textarea>'
             . '</div></div>'
             . '<div class="pkcal-toolbar" data-pkcal-toolbar hidden></div>'
             . self::panelHtml($defaults)
@@ -405,7 +408,7 @@ final class Renderer
     private static function editorPopupsHtml(): string
     {
         $t = 'padangkita-calendar-page';
-        $close = '<button type="button" class="pkcal-icon-btn" data-pkcal-popup-close'
+        $close = '<button type="button" class="pkcal-icon-btn pkcal-close-btn" data-pkcal-popup-close'
             . ' aria-label="' . esc_attr__('Close', $t) . '">&times;</button>';
         $html = '<div class="pkcal-popup" data-pkcal-upload hidden>'
             . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
@@ -425,21 +428,10 @@ final class Renderer
             . '<img alt="" data-pkcal-upload-img>'
             . '<p data-pkcal-upload-sizes></p></div>'
             . '<div class="pkcal-popup__actions">'
-            . '<button type="button" class="pkcal-btn" data-pkcal-popup-close>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--ghost" data-pkcal-popup-close>'
             . esc_html__('Cancel', $t) . '</button>'
             . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-upload-use disabled>'
             . esc_html__('Use image', $t) . '</button>'
-            . '</div></div></div>';
-        $html .= '<div class="pkcal-popup" data-pkcal-text-edit hidden>'
-            . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
-            . '<div class="pkcal-popup__card pkcal-popup__card--small" role="dialog" aria-modal="true"'
-            . ' aria-labelledby="pkcal-text-title">'
-            . '<div class="pkcal-popup__head"><h2 id="pkcal-text-title">'
-            . esc_html__('Edit text', $t) . '</h2>' . $close . '</div>'
-            . '<textarea class="pkcal-textarea" data-pkcal-text-input rows="4"></textarea>'
-            . '<div class="pkcal-popup__actions">'
-            . '<button type="button" class="pkcal-btn pkcal-btn--primary" data-pkcal-text-done>'
-            . esc_html__('Done', $t) . '</button>'
             . '</div></div></div>';
         $html .= '<div class="pkcal-popup" data-pkcal-confirm hidden>'
             . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
@@ -450,7 +442,7 @@ final class Renderer
             . '<p class="pkcal-popup__hint">'
             . esc_html__('Your saved design in this browser will be deleted.', $t) . '</p>'
             . '<div class="pkcal-popup__actions">'
-            . '<button type="button" class="pkcal-btn" data-pkcal-popup-close>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--ghost" data-pkcal-popup-close>'
             . esc_html__('Cancel', $t) . '</button>'
             . '<button type="button" class="pkcal-btn pkcal-btn--danger" data-pkcal-confirm-reset>'
             . esc_html__('New design', $t) . '</button>'
@@ -496,7 +488,7 @@ final class Renderer
             . ' aria-labelledby="pkcal-templates-title">'
             . '<div class="pkcal-popup__head"><h2 id="pkcal-templates-title">'
             . esc_html__('Templates', $t) . '</h2>'
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-templates-close'
+            . '<button type="button" class="pkcal-icon-btn pkcal-close-btn" data-pkcal-templates-close'
             . ' aria-label="' . esc_attr__('Close', $t) . '">&times;</button></div>'
             . '<p class="pkcal-popup__hint">'
             . esc_html__('Pick a template to start from. You can keep customizing after applying it.', $t)
@@ -577,15 +569,19 @@ final class Renderer
         $t = 'padangkita-calendar-page';
         $html = '<aside class="pkcal-panel" data-pkcal-panel hidden aria-label="'
             . esc_attr__('Calendar customization', 'padangkita-calendar-page') . '">';
-        $html .= '<div class="pkcal-panel__head"><h2>'
-            . esc_html__('Settings', $t) . '</h2><span>'
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-reset>'
-            . esc_html__('Reset', $t) . '</button>'
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-gear-close'
-            . ' aria-label="' . esc_attr__('Close', $t) . '">&times;</button>'
-            . '</span></div>';
+        $html .= '<div class="pkcal-panel__head"><span class="pkcal-panel__heading">'
+            . '<h2>' . esc_html__('Settings', $t) . '</h2>'
+            . '<span class="pkcal-panel__sub">'
+            . esc_html__('Changes apply instantly and are saved in your browser.', $t)
+            . '</span></span>'
+            . '<button type="button" class="pkcal-icon-btn pkcal-close-btn" data-pkcal-gear-close'
+            . ' aria-label="' . esc_attr__('Close', $t) . '">'
+            . '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"'
+            . ' stroke-width="2.4" stroke-linecap="round" aria-hidden="true">'
+            . '<path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+            . '<div class="pkcal-panel__body">';
 
-        $html .= self::group(__('Layout', $t), true,
+        $html .= self::group(__('Layout', $t), true, 'layout',
             self::select('layout', __('Layout', $t), self::layouts(), $d['layout'])
             . self::select('year', __('Year', $t), self::yearOptions(), (string) $d['year'])
             . self::select('startMonth', __('Start month', $t),
@@ -607,7 +603,7 @@ final class Renderer
         foreach (Admin::supportedCountries() as $code => $name) {
             $countryOptions[$code] = $name;
         }
-        $html .= self::group(__('Holidays', $t), true,
+        $html .= self::group(__('Holidays', $t), true, 'holiday',
             self::select('country', __('Country', $t), $countryOptions, 'auto')
             . self::select('language', __('Language', $t),
                 array_intersect_key(Admin::LANGUAGES, array_flip(Admin::supported()['languages'])),
@@ -616,7 +612,7 @@ final class Renderer
             . self::check('showList', __('Show holiday list', $t), true)
             . self::check('showToday', __('Mark today', $t), true));
 
-        $html .= self::group(__('Header', $t), false,
+        $html .= self::group(__('Header', $t), false, 'header',
             self::check('showHeader', __('Show header', $t), true)
             . self::text('headerTitle', __('Title', $t), $d['headerTitle'])
             . self::text('subtitle', __('Subtitle', $t), $d['subtitle'])
@@ -624,7 +620,7 @@ final class Renderer
             . self::file('headerImage', __('Header image', $t))
             . self::color('headerBg', __('Header background', $t), $d['colors']['headerBg']));
 
-        $html .= self::group(__('Background', $t), false,
+        $html .= self::group(__('Background', $t), false, 'background',
             self::color('bg', __('Background color', $t), $d['colors']['bg'])
             . self::file('bgImage', __('Background image', $t)));
 
@@ -638,23 +634,40 @@ final class Renderer
         foreach ($colorFields as $key => $label) {
             $colors .= self::color($key, $label, $d['colors'][$key]);
         }
-        $html .= self::group(__('Colors', $t), false, $colors);
+        $html .= self::group(__('Colors', $t), false, 'colors', $colors);
 
         $names = '<p class="pkcal-field__hint">'
             . esc_html__('Leave empty to use the language default.', $t) . '</p>';
         foreach (self::dayNames('en') as $i => $label) {
             $names .= self::text('dayName' . $i, $label, '', 'data-pkcal-day-name="' . $i . '"');
         }
-        $html .= self::group(__('Day names', $t), false, $names);
+        $html .= self::group(__('Day names', $t), false, 'names', $names);
 
+        $html .= '</div><div class="pkcal-panel__foot">'
+            . '<button type="button" class="pkcal-btn pkcal-btn--ghost" data-pkcal-reset>'
+            . esc_html__('Reset to start', $t) . '</button></div>';
         $html .= '</aside>';
         return $html;
     }
 
-    private static function group(string $title, bool $open, string $fields): string
+    private static function group(string $title, bool $open, string $icon, string $fields): string
     {
+        $paths = [
+            'layout' => '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',
+            'holiday' => '<path d="M12 21s-7-4.6-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.4 12 21 12 21z"/>',
+            'header' => '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/>',
+            'background' => '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 3-3 3 3"/>',
+            'colors' => '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/>',
+            'names' => '<path d="M5 6h14M5 12h14M5 18h8"/>',
+        ];
+        $svg = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none"'
+            . ' stroke="currentColor" stroke-width="2" stroke-linecap="round"'
+            . ' stroke-linejoin="round" aria-hidden="true">'
+            . ($paths[$icon] ?? $paths['layout']) . '</svg>';
         return '<details class="pkcal-group"' . ($open ? ' open' : '') . '>'
-            . '<summary>' . esc_html($title) . '</summary>'
+            . '<summary><span class="pkcal-group__icon">' . $svg . '</span>'
+            . '<span class="pkcal-group__title">' . esc_html($title) . '</span>'
+            . '<span class="pkcal-group__chev" aria-hidden="true"></span></summary>'
             . '<div class="pkcal-group__fields">' . $fields . '</div></details>';
     }
 

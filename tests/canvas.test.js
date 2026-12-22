@@ -108,7 +108,8 @@ designStore.put('current', { state: { layout: 'month' } })
     .then((saved) => assert.strictEqual(saved, undefined))
     .catch((error) => { console.error(error); process.exit(1); });
 
-const { fitView, zoomAt } = require('../assets/js/calendar-canvas.js');
+const { fitView, zoomAt, dragDelta, createInlineEdit, inlineEditInput,
+    inlineEditCommit, inlineEditCancel } = require('../assets/js/calendar-canvas.js');
 const fitted = fitView(1048, 848, 1000, 800);
 assert.strictEqual(fitted.scale, 1);
 assert.deepStrictEqual([fitted.x, fitted.y], [24, 24]);
@@ -147,3 +148,58 @@ assert.deepStrictEqual(validateCustomFont('empty.woff', 0), { ok: false, error: 
 assert.strictEqual(customFontDisplayName('Plus-Jakarta_Sans-Bold.woff2'),
     'Plus Jakarta Sans Bold');
 assert.strictEqual(customFontDisplayName('.woff2'), 'Custom font');
+
+
+// 0.5.2 stage fit: centered both axes, topbar inset, no overflow.
+const fitLand = fitView(1440, 900, 1600, 900, 84);
+assert.ok(Math.abs((fitLand.x + 1600 * fitLand.scale / 2) - 720) < 0.001);
+assert.ok(Math.abs((fitLand.y + 900 * fitLand.scale / 2) - (84 + (900 - 84) / 2)) < 0.001);
+assert.ok(fitLand.x >= 20 && fitLand.y >= 84);
+assert.ok(fitLand.x + 1600 * fitLand.scale <= 1440 - 20);
+assert.ok(fitLand.y + 900 * fitLand.scale <= 900 - 20);
+const fitPort = fitView(800, 1000, 900, 1400, 84);
+assert.ok(Math.abs((fitPort.x + 900 * fitPort.scale / 2) - 400) < 0.001);
+assert.ok(fitPort.y >= 84 && fitPort.y + 1400 * fitPort.scale <= 1000 - 20);
+const fitNoInset = fitView(1048, 848, 1000, 800);
+assert.deepStrictEqual([fitNoInset.x, fitNoInset.y], [24, 24]);
+
+// Header title/subtitle never overlap, every layout.
+Object.keys(SPECS).forEach((layout) => {
+    const months = layout === 'descending' ? 2
+        : layout.startsWith('twelve') ? 12
+        : layout === 'six-months' ? 6
+        : layout === 'three-months' ? 3
+        : layout === 'two-months' ? 2 : 1;
+    [false, true].forEach((headerImage) => {
+        const st = { ...editorState, layout, months, headerImage };
+        const els = defaultElements(st, geometry(st, 4));
+        const title = els.find((el) => el.id === 'title');
+        const sub = els.find((el) => el.id === 'subtitle');
+        const head = els.find((el) => el.id === 'headerImage');
+        assert.ok(sub.y >= title.y + title.fontSize + 10,
+            layout + ' subtitle below title baseline');
+        assert.ok(sub.y + sub.h <= head.y + head.h + 1,
+            layout + ' subtitle inside header');
+        assert.ok(title.y >= head.y + 30, layout + ' title below accent bar');
+    });
+});
+
+// Drag delta at any zoom, click vs drag threshold.
+assert.deepStrictEqual(dragDelta(100, 100, 150, 80, 0.5),
+    { dx: 100, dy: -40, moved: true });
+assert.deepStrictEqual(dragDelta(100, 100, 102, 101, 2),
+    { dx: 1, dy: 0.5, moved: false });
+const dragTitle = { ...elements[4] };
+const beforeDrag = { x: dragTitle.x, y: dragTitle.y };
+const dd = dragDelta(0, 0, 60, 30, 0.5);
+moveElement(dragTitle, dd.dx, dd.dy, eg);
+assert.strictEqual(dragTitle.x, beforeDrag.x + 120);
+assert.strictEqual(dragTitle.y, beforeDrag.y + 60);
+
+// Inline edit session commit/cancel.
+const session = createInlineEdit('Kalender');
+assert.strictEqual(inlineEditInput(session, 'Kalender 2027'), 'Kalender 2027');
+assert.strictEqual(inlineEditCommit(session), 'Kalender 2027');
+const cancelled = createInlineEdit('Asli');
+inlineEditInput(cancelled, 'Berubah');
+assert.strictEqual(inlineEditCancel(cancelled), 'Asli');

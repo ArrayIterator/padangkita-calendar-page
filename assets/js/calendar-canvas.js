@@ -87,12 +87,17 @@ function defaultElements(state, g) {
     const listY = calendarY + calendarH + (g.listH ? gap : 0);
     const footerY = listY + (g.listH ? g.listH + gap : 0);
     const titleSize = Math.min(64, Math.max(34, (g.w - pad * 2) * 0.055));
+    const headerBoxH = sideW ? blockH : Math.max(g.headerH, 196);
+    const headerTextH = titleSize + 64;
+    const titleY = headerY + (sideW ? 44
+        : Math.max(48, headerBoxH - headerTextH - 28));
+    const subtitleY = titleY + titleSize + 16;
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
     const elements = [
         { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
         { ...base, id: 'headerImage', type: 'headerImage', z: 1,
             x: sideW ? g.w - pad - sideW : pad, y: headerY,
-            w: sideW || g.w - pad * 2, h: sideW ? blockH : Math.max(g.headerH, 120),
+            w: sideW || g.w - pad * 2, h: headerBoxH,
             hidden: !state.showHeader },
         { ...base, id: 'calendar', type: 'calendar', x: pad, y: calendarY,
             w: gridW, h: calendarH, z: 2 },
@@ -101,14 +106,14 @@ function defaultElements(state, g) {
             hidden: !(state.showHolidays && state.showList && state.country !== 'none') },
         { ...base, id: 'title', type: 'title', z: 4, bold: true,
             x: (sideW ? g.w - pad - sideW : pad) + 36,
-            y: headerY + (sideW ? 24 : Math.max(g.headerH, 120) - 118),
-            w: (sideW || g.w - pad * 2) - 72, h: titleSize + 14,
+            y: titleY,
+            w: (sideW || g.w - pad * 2) - 72, h: titleSize + 8,
             text: state.headerTitle || '', fontSize: Math.round(titleSize), color: '#ffffff',
             hidden: !state.showHeader },
         { ...base, id: 'subtitle', type: 'subtitle', z: 5,
             x: (sideW ? g.w - pad - sideW : pad) + 36,
-            y: headerY + (sideW ? 24 + titleSize + 22 : Math.max(g.headerH, 120) - 58),
-            w: (sideW || g.w - pad * 2) - 72, h: 52,
+            y: subtitleY,
+            w: (sideW || g.w - pad * 2) - 72, h: 30,
             text: state.subtitle || '', fontSize: 20, color: '#ffffff',
             hidden: !state.showHeader },
         { ...base, id: 'footer', type: 'footer', z: 6, align: 'center',
@@ -202,10 +207,37 @@ function createDesignStore(idb) {
 }
 
 /* Stage view transform: design coordinates to viewport pixels. */
-function fitView(viewportW, viewportH, designW, designH) {
-    const scale = Math.min((viewportW - 48) / designW, (viewportH - 48) / designH);
+function fitView(viewportW, viewportH, designW, designH, topInset) {
+    const inset = Math.max(0, topInset || 0);
+    const availH = Math.max(120, viewportH - inset);
+    const scale = Math.min((viewportW - 48) / designW, (availH - 48) / designH);
     return { scale, x: (viewportW - designW * scale) / 2,
-        y: (viewportH - designH * scale) / 2 };
+        y: inset + (availH - designH * scale) / 2 };
+}
+
+/* Pointer movement in design coordinates at any zoom. */
+function dragDelta(startX, startY, clientX, clientY, scale) {
+    const safe = scale || 1;
+    return { dx: (clientX - startX) / safe, dy: (clientY - startY) / safe,
+        moved: Math.hypot(clientX - startX, clientY - startY) >= 4 };
+}
+
+/* Inline edit session: live value, commit keeps it, cancel restores. */
+function createInlineEdit(original) {
+    return { original: String(original || ''), value: String(original || ''),
+        done: false };
+}
+function inlineEditInput(session, value) {
+    if (!session.done) session.value = String(value);
+    return session.value;
+}
+function inlineEditCommit(session) {
+    session.done = true;
+    return session.value;
+}
+function inlineEditCancel(session) {
+    session.done = true;
+    return session.original;
 }
 
 function zoomAt(view, centerX, centerY, factor) {
@@ -277,8 +309,8 @@ function geometry(state, holidayCount) {
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
         headerH = state.layout === 'twelve-poster'
-            ? (state.headerImage ? 430 : 200)
-            : (state.headerImage ? 280 : 164);
+            ? (state.headerImage ? 450 : 232)
+            : (state.headerImage ? 300 : 196);
     }
     const legendH = state.showHolidays && state.country !== 'none' ? 36 : 0;
     const listCols = spec.w >= 1200 ? 3 : 2;
@@ -298,7 +330,8 @@ function geometry(state, holidayCount) {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
         defaultElements, hitTest, moveElement, resizeElement, compressPlan, formatBytes,
-        createDesignStore, fitView, zoomAt, geometry, SPECS,
+        createDesignStore, fitView, zoomAt, dragDelta, createInlineEdit,
+        inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
         customFontDisplayName, CUSTOM_FONT_MAX_BYTES };
 }
@@ -338,6 +371,7 @@ function setupTool(root) {
     let design = { w: 900, h: 900 };
     let view = { scale: 1, x: 0, y: 0 };
     let viewFitted = false;
+    let fittedKey = '';
     let undoStack = [];
     let redoStack = [];
     let applyingHistory = false;
@@ -438,8 +472,10 @@ function setupTool(root) {
             box.style.width = design.w + 'px';
             box.style.height = design.h + 'px';
         }
-        if (!viewFitted) {
-            fitStage();
+        const fitKey = [state.layout, state.months, state.size, design.w, design.h].join('|');
+        if (!viewFitted || fitKey !== fittedKey) {
+            fittedKey = fitKey;
+            requestAnimationFrame(fitStage);
             viewFitted = true;
         }
         applyView();
@@ -460,9 +496,35 @@ function setupTool(root) {
 
     function fitStage() {
         const viewport = root.querySelector('[data-pkcal-viewport]');
-        if (!viewport) return;
-        view = fitView(viewport.clientWidth, viewport.clientHeight, design.w, design.h);
+        if (!viewport || !viewport.clientWidth || !viewport.clientHeight) return;
+        const topbar = root.querySelector('.pkcal-topbar');
+        const app = root.querySelector('[data-pkcal-app]');
+        const collapsed = app && app.classList.contains('is-topbar-collapsed');
+        const preview = app && app.classList.contains('is-preview');
+        const topInset = topbar && !collapsed && !preview
+            ? topbar.offsetHeight + 18 : 12;
+        view = fitView(viewport.clientWidth, viewport.clientHeight,
+            design.w, design.h, topInset);
         applyView();
+    }
+
+    /*
+     * Scroll lock: while the settings panel or any popup is open,
+     * wheel and touch scrolling stay inside that surface and the
+     * stage/page behind it does not move.
+     */
+    let scrollLocks = 0;
+    function lockScroll(on) {
+        scrollLocks = Math.max(0, scrollLocks + (on ? 1 : -1));
+        document.body.classList.toggle('pkcal-scroll-lock', scrollLocks > 0);
+    }
+    function guardScrollSurface(el) {
+        if (!el || el.dataset.pkcalScrollGuard) return;
+        el.dataset.pkcalScrollGuard = '1';
+        ['wheel', 'touchmove'].forEach((name) => {
+            el.addEventListener(name, (event) => event.stopPropagation(),
+                { passive: true });
+        });
     }
 
     function updateNote() {
@@ -587,8 +649,12 @@ function setupTool(root) {
                 ctx.restore();
             }
             if (state.layout !== 'month-side') {
+                const titleEl = elementById('title');
+                const barY = titleEl && !titleEl.hidden
+                    ? Math.max(el.y + 18, titleEl.y - 20) : el.y + 28;
                 ctx.fillStyle = c.accent;
-                ctx.fillRect(el.x + 36, el.y + 28, 72, 5);
+                roundRect(ctx, el.x + 36, barY, 72, 5, 3);
+                ctx.fill();
             }
         } else if (el.type === 'calendar') {
             drawCalendarBox(ctx, el, g, months);
@@ -642,6 +708,7 @@ function setupTool(root) {
     }
 
     function drawTextElement(ctx, el) {
+        if (el.editing) return;
         const text = el.text || (el.type === 'title' ? String(state.year) : '');
         if (!text) return;
         const size = el.fontSize || 24;
@@ -1033,6 +1100,8 @@ function setupTool(root) {
         function open() {
             lastFocus = document.activeElement;
             popup.hidden = false;
+            lockScroll(true);
+            guardScrollSurface(popup);
             Promise.all((config.templates || [])
                 .map((preset) => ensureFont(preset.settings.font)))
                 .then(drawThumbs);
@@ -1042,7 +1111,9 @@ function setupTool(root) {
         }
 
         function close() {
+            if (popup.hidden) return;
             popup.hidden = true;
+            lockScroll(false);
             if (lastFocus && lastFocus.focus) lastFocus.focus();
         }
 
@@ -1149,37 +1220,49 @@ function setupTool(root) {
     }
 
     function startDrag(event, el, div) {
+        if (inlineEditor && !inlineEditor.hidden) return;
         event.preventDefault();
-        selectElement(el.id);
+        const wasSelected = selectedId === el.id;
         const handle = event.target.dataset ? event.target.dataset.handle : null;
+        if (selectedId !== el.id) selectElement(el.id);
         if (el.type === 'background' && !handle) {
             startPan(event);
             return;
         }
-        dragging = true;
-        const scale = view.scale;
         const startX = event.clientX;
         const startY = event.clientY;
         const origin = { ...el };
-        div.setPointerCapture(event.pointerId);
+        let moved = false;
         function onMove(moveEvent) {
-            const dx = (moveEvent.clientX - startX) / scale;
-            const dy = (moveEvent.clientY - startY) / scale;
+            const delta = dragDelta(startX, startY,
+                moveEvent.clientX, moveEvent.clientY, view.scale);
+            if (!moved && !delta.moved) return;
+            moved = true;
+            dragging = true;
             Object.assign(el, origin);
-            if (handle) resizeElement(el, handle, dx, dy, moveEvent.shiftKey);
-            else moveElement(el, dx, dy, design);
+            if (handle) resizeElement(el, handle, delta.dx, delta.dy, moveEvent.shiftKey);
+            else moveElement(el, delta.dx, delta.dy, design);
             draw(canvas, Math.max(2, window.devicePixelRatio || 1));
             const current = overlay.querySelector('[data-element-id="' + el.id + '"]');
             if (current) positionOverlay(current, el, overlayScale());
         }
         function onUp() {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            const wasDragging = dragging;
             dragging = false;
-            div.removeEventListener('pointermove', onMove);
-            div.removeEventListener('pointerup', onUp);
-            render();
+            if (moved) {
+                render();
+            } else if (wasSelected && !handle && isTextElement(el)) {
+                openInlineEdit(el);
+            } else if (!wasDragging) {
+                renderOverlay();
+            }
         }
-        div.addEventListener('pointermove', onMove);
-        div.addEventListener('pointerup', onUp);
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
     }
 
     function elementLabel(el) {
@@ -1303,36 +1386,98 @@ function setupTool(root) {
         const popup = root.querySelector(selector);
         if (!popup) return null;
         popupReturnFocus = document.activeElement;
+        if (popup.hidden) lockScroll(true);
         popup.hidden = false;
+        guardScrollSurface(popup);
         const focusable = popup.querySelector('textarea, button, input');
         if (focusable) focusable.focus();
         return popup;
     }
 
     function closePopup(popup) {
-        if (!popup) return;
+        if (!popup || popup.hidden) return;
         popup.hidden = true;
+        lockScroll(false);
         if (popupReturnFocus && popupReturnFocus.focus) popupReturnFocus.focus();
     }
 
-    function openTextEdit(el) {
-        const popup = openPopup('[data-pkcal-text-edit]');
-        const input = popup.querySelector('[data-pkcal-text-input]');
-        input.value = el.text || '';
-        input.oninput = () => {
-            el.text = input.value;
-            el.dirty = true;
-            if (el.type === 'title') state.headerTitle = input.value;
-            if (el.type === 'subtitle') state.subtitle = input.value;
-            if (el.type === 'footer') state.footerText = input.value;
-            syncPanel();
+    const inlineEditor = root.querySelector('[data-pkcal-inline-editor]');
+    let inlineSession = null;
+    let inlineElement = null;
+
+    function syncTextState(el) {
+        if (el.type === 'title') state.headerTitle = el.text;
+        if (el.type === 'subtitle') state.subtitle = el.text;
+        if (el.type === 'footer') state.footerText = el.text;
+    }
+
+    function openInlineEdit(el) {
+        if (!inlineEditor || !isTextElement(el)) return;
+        if (inlineSession) finishInlineEdit(true);
+        selectedId = el.id;
+        inlineElement = el;
+        inlineSession = createInlineEdit(el.text || '');
+        el.editing = true;
+        const size = el.fontSize || 24;
+        inlineEditor.value = el.text || '';
+        inlineEditor.style.left = el.x + 'px';
+        inlineEditor.style.top = el.y + 'px';
+        inlineEditor.style.width = el.w + 'px';
+        inlineEditor.style.height = Math.max(el.h, size * 1.3) + 'px';
+        inlineEditor.style.font = font(el.bold ? '800' : '400', size, el.font);
+        inlineEditor.style.lineHeight = '1.18';
+        inlineEditor.style.color = el.color || state.colors.text;
+        inlineEditor.style.textAlign = el.align || 'left';
+        inlineEditor.hidden = false;
+        draw(canvas, Math.max(2, window.devicePixelRatio || 1));
+        renderOverlay();
+        inlineEditor.focus();
+        inlineEditor.select();
+    }
+
+    function finishInlineEdit(commit) {
+        if (!inlineSession || !inlineElement) return;
+        const el = inlineElement;
+        el.text = commit ? inlineEditCommit(inlineSession)
+            : inlineEditCancel(inlineSession);
+        el.dirty = true;
+        delete el.editing;
+        syncTextState(el);
+        inlineSession = null;
+        inlineElement = null;
+        if (inlineEditor) inlineEditor.hidden = true;
+        syncPanel();
+        render();
+    }
+
+    if (inlineEditor) {
+        inlineEditor.addEventListener('input', () => {
+            if (!inlineSession || !inlineElement) return;
+            inlineElement.text = inlineEditInput(inlineSession, inlineEditor.value);
+            inlineElement.dirty = true;
+            const size = inlineElement.fontSize || 24;
+            const lines = Math.max(1, inlineEditor.value.split('\n').length);
+            inlineElement.h = Math.max(inlineElement.h, lines * size * 1.18 + 8);
+            inlineEditor.style.height = inlineElement.h + 'px';
+            syncTextState(inlineElement);
             draw(canvas, Math.max(2, window.devicePixelRatio || 1));
-            scheduleSave();
-        };
-        popup.querySelector('[data-pkcal-text-done]').onclick = () => {
-            closePopup(popup);
-            render();
-        };
+        });
+        inlineEditor.addEventListener('keydown', (event) => {
+            event.stopPropagation();
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                finishInlineEdit(true);
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                finishInlineEdit(false);
+            }
+        });
+        inlineEditor.addEventListener('blur', () => finishInlineEdit(true));
+        inlineEditor.addEventListener('pointerdown', (event) => event.stopPropagation());
+    }
+
+    function openTextEdit(el) {
+        openInlineEdit(el);
     }
 
     function openUpload(elementId) {
@@ -1940,22 +2085,24 @@ function setupTool(root) {
         const viewport = root.querySelector('[data-pkcal-viewport]');
         const gear = root.querySelector('[data-pkcal-gear]');
         const panel = root.querySelector('[data-pkcal-panel]');
+        if (panel) guardScrollSurface(panel);
+        function setPanel(open) {
+            if (!panel || panel.hidden === !open) return;
+            panel.hidden = !open;
+            lockScroll(open);
+            if (gear) gear.classList.toggle('is-active', open);
+        }
         if (gear && panel) {
-            gear.addEventListener('click', () => {
-                panel.hidden = !panel.hidden;
-                gear.classList.toggle('is-active', !panel.hidden);
-            });
+            gear.addEventListener('click', () => setPanel(panel.hidden));
             const close = panel.querySelector('[data-pkcal-gear-close]');
-            if (close) close.addEventListener('click', () => {
-                panel.hidden = true;
-                gear.classList.remove('is-active');
-            });
+            if (close) close.addEventListener('click', () => setPanel(false));
         }
         const collapse = root.querySelector('[data-pkcal-topbar-collapse]');
         const expand = root.querySelector('[data-pkcal-topbar-expand]');
         function setTopbarCollapsed(collapsed) {
             if (app) app.classList.toggle('is-topbar-collapsed', collapsed);
             if (expand) expand.hidden = !collapsed;
+            requestAnimationFrame(fitStage);
             try {
                 localStorage.setItem('pkcal-topbar', collapsed ? 'collapsed' : 'open');
             } catch (error) { /* storage may be unavailable */ }
@@ -2069,10 +2216,14 @@ function setupTool(root) {
             ['pointerup', 'pointercancel'].forEach((name) =>
                 viewport.addEventListener(name, (event) => pointers.delete(event.pointerId)));
         }
+        let fitTimer = null;
         window.addEventListener('resize', () => {
             if (!viewFitted) return;
-            applyView();
-            renderOverlay();
+            clearTimeout(fitTimer);
+            fitTimer = setTimeout(() => {
+                fitStage();
+                renderOverlay();
+            }, 120);
         });
     }
 
@@ -2186,5 +2337,8 @@ function setupTool(root) {
     Promise.race([
         restoreDesign().then(detectCountry).then(() => fontsReady),
         new Promise((resolve) => setTimeout(resolve, 4000))
-    ]).then(hidePreloader);
+    ]).then(() => {
+        hidePreloader();
+        requestAnimationFrame(fitStage);
+    });
 }

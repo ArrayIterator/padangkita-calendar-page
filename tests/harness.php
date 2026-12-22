@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.5.1');
+define('PKCAL_VERSION', '0.5.2');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -398,7 +398,9 @@ foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting
     'data-pkcal-template="corporate-navy"', 'data-pkcal-thumb="mosque-green"',
     'role="dialog"', 'aria-modal="true"', 'data-pkcal-overlay',
     'data-pkcal-toolbar', 'data-pkcal-add-text', 'data-pkcal-add-image',
-    'data-pkcal-upload', 'data-pkcal-dropzone', 'data-pkcal-text-edit',
+    'data-pkcal-upload', 'data-pkcal-dropzone', 'data-pkcal-inline-editor',
+    'pkcal-panel__body', 'pkcal-panel__foot', 'pkcal-group__icon',
+    'pkcal-btn--ghost', 'pkcal-btn--danger', 'pkcal-close-btn',
     'data-pkcal-confirm', 'data-pkcal-saved', 'data-pkcal-app',
     'data-pkcal-viewport', 'data-pkcal-transform', 'data-pkcal-gear',
     'data-pkcal-zoom-in', 'data-pkcal-zoom-fit', 'data-pkcal-preview',
