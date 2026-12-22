@@ -29,12 +29,13 @@ function pickCountry(detected, supported, fallback) {
 
 
 /*
- * Layout background: color, transparent, and an exported pattern.
- * Transparent shows as a checkerboard in the editor only; PNG
- * export keeps real transparency, PDF and print fall back to
- * white because paper and PDF pages have no transparency here.
+ * Global canvas background: color, transparent, and an exported
+ * pattern. It is never a layer element. Transparent shows as a
+ * checkerboard indicator in the editor only; the checkerboard is
+ * never a design pattern and never exports. PNG export keeps real
+ * transparency, PDF and print fall back to white.
  */
-const BG_PATTERNS = ['plain', 'dots', 'grid', 'checker'];
+const BG_PATTERNS = ['plain', 'dots', 'grid'];
 
 function normalizeBg(state) {
     const colors = (state && state.colors) || {};
@@ -76,7 +77,7 @@ function bgPaintPlan(state, target) {
     return {
         fill: transparent ? (paper ? '#ffffff' : null) : bg.color,
         checkerIndicator: transparent && !paper && target !== 'png',
-        pattern: transparent && bg.pattern === 'checker' ? 'plain' : bg.pattern,
+        pattern: bg.pattern,
         patternColor: bg.patternColor,
         transparent
     };
@@ -332,6 +333,8 @@ function applyTemplate(state, preset, monthCounts, years, defaults) {
     state.typography = normalizeTypography(settings.typography);
     if (!settings.bgMode) state.bgMode = 'color';
     if (!settings.bgPattern) state.bgPattern = 'plain';
+    /* A template never inherits the previous background photo. */
+    state.bgImage = false;
     /* A template owns its sheet size. Keeping a previous custom
      * size squeezed or clipped the preset composition. */
     state.blank = false;
@@ -416,18 +419,21 @@ function defaultElements(state, g) {
         Math.min(headerBoxH - (subtitleY - headerY) - 10,
             subtitleLines * subtitleSize * 1.3 + 6));
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
+    const headSection = state.coverPage ? 'cover' : 'header';
     const elements = [
-        { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
-        { ...base, id: 'headerImage', type: 'headerImage', z: 1,
+        { ...base, id: 'headerImage', type: 'headerImage', z: 0,
+            sectionId: headSection,
             x: sideW ? g.w - sideW : 0, y: sideW ? 0 : headerY,
             w: sideW || g.w, h: sideW ? g.h : headerBoxH,
             hidden: !state.showHeader },
         { ...base, id: 'calendar', type: 'calendar', x: pad, y: calendarY,
-            w: gridW, h: calendarH, z: 2, hidden: !!state.blank },
+            w: gridW, h: calendarH, z: 1, sectionId: 'calendar',
+            hidden: !!state.blank },
         { ...base, id: 'list', type: 'list', x: pad, y: listY,
-            w: gridW, h: g.listH || 60, z: 3,
+            w: gridW, h: g.listH || 60, z: 2, sectionId: 'holidays',
             hidden: !(state.showHolidays && state.showList && state.country !== 'none') },
-        { ...base, id: 'title', type: 'title', z: 4, bold: true,
+        { ...base, id: 'title', type: 'title', z: 3, bold: true,
+            sectionId: headSection,
             x: (sideW ? g.w - sideW : pad) + headerInset,
             y: titleY,
             w: textW, h: titleSize + 8,
@@ -435,7 +441,8 @@ function defaultElements(state, g) {
             color: (state.colors && state.colors.title) || '#ffffff',
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
-        { ...base, id: 'subtitle', type: 'subtitle', z: 5,
+        { ...base, id: 'subtitle', type: 'subtitle', z: 4,
+            sectionId: headSection,
             x: (sideW ? g.w - sideW : pad) + headerInset,
             y: subtitleY,
             w: textW, h: Math.round(subtitleH),
@@ -443,7 +450,8 @@ function defaultElements(state, g) {
             color: (state.colors && state.colors.subtitle) || '#e8eef7',
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
-        { ...base, id: 'footer', type: 'footer', z: 6, align: 'center',
+        { ...base, id: 'footer', type: 'footer', z: 5, align: 'center',
+            sectionId: 'footer',
             x: pad, y: footerY, w: gridW, h: g.footerH || 34,
             text: state.footerText || '', fontSize: 17, color: state.colors.text,
             hidden: !state.footerText }
@@ -500,19 +508,26 @@ function repairCoreElements(elements, defaults, g) {
                 existing.sheetW = g.w;
                 existing.sheetH = g.h;
             }
+            if (!existing.sectionId && !existing.sectionOff) {
+                existing.sectionId = def.sectionId;
+            }
             existing.hidden = def.hidden || !!existing.hiddenByUser;
             return existing;
         }
         if (valid && elementInsideSheet(existing, g)) {
             existing.sheetW = g.w;
             existing.sheetH = g.h;
+            if (!existing.sectionId && !existing.sectionOff) {
+                existing.sectionId = def.sectionId;
+            }
             existing.hidden = def.hidden || !!existing.hiddenByUser;
             return existing;
         }
         const repaired = { ...def };
         ['text', 'font', 'fontSize', 'color', 'textColor', 'align', 'bold',
             'italic', 'underline', 'lineHeight', 'letterSpacing', 'fit',
-            'flipH', 'flipV', 'groupId', 'opacity', 'rotation', 'locked',
+            'flipH', 'flipV', 'groupId', 'sectionId', 'sectionOff',
+            'opacity', 'rotation', 'locked',
             'hiddenByUser', 'z'].forEach((key) => {
             if (existing[key] !== undefined) repaired[key] = existing[key];
         });
@@ -529,7 +544,14 @@ function repairCoreElements(elements, defaults, g) {
 function pruneEmptyImages(elements, imageIds) {
     const have = imageIds instanceof Set ? imageIds
         : new Set(Array.isArray(imageIds) ? imageIds : Object.keys(imageIds || {}));
-    return (elements || []).filter((el) => el.type !== 'image' || have.has(el.id));
+    return (elements || []).filter((el) => el.type !== 'background'
+        && (el.type !== 'image' || have.has(el.id)));
+}
+
+/* The global background is not an element: drop legacy rows. */
+function stripBackgroundElements(elements) {
+    return (elements || []).filter((el) => el.type !== 'background'
+        && el.id !== 'background');
 }
 
 /*
@@ -538,29 +560,25 @@ function pruneEmptyImages(elements, imageIds) {
  * descenders, keeping a visible gap at the actual title size.
  */
 /*
- * Layer order: the layout background is always the bottom layer.
- * Every other element, added images included, can move freely
- * above it - behind the calendar, header, or text, or on top.
+ * Layer order covers real elements only. The global background
+ * sits under the sheet and has no layer, selection, or group.
  */
 function normalizeLayerOrder(elements) {
-    const sorted = [...(elements || [])].sort((a, b) => {
-        if (a.type === 'background') return -1;
-        if (b.type === 'background') return 1;
-        return (a.z || 0) - (b.z || 0);
-    });
+    const sorted = stripBackgroundElements(elements)
+        .sort((a, b) => (a.z || 0) - (b.z || 0));
     sorted.forEach((el, i) => { el.z = i; });
+    if (Array.isArray(elements)) {
+        elements.splice(0, elements.length, ...sorted);
+    }
     return elements;
 }
 
 function moveLayerOrder(elements, id, action) {
-    const sorted = [...(elements || [])].sort((a, b) => {
-        if (a.type === 'background') return -1;
-        if (b.type === 'background') return 1;
-        return (a.z || 0) - (b.z || 0);
-    });
+    const sorted = stripBackgroundElements(elements)
+        .sort((a, b) => (a.z || 0) - (b.z || 0));
     const index = sorted.findIndex((el) => el.id === id);
-    if (index < 0 || sorted[index].type === 'background') return false;
-    const floor = sorted[0] && sorted[0].type === 'background' ? 1 : 0;
+    if (index < 0) return false;
+    const floor = 0;
     let target = index;
     if (action === 'front') target = sorted.length - 1;
     else if (action === 'forward') target = Math.min(sorted.length - 1, index + 1);
@@ -656,7 +674,8 @@ function textHitRect(el) {
 }
 
 function resolveClickElement(elements, x, y) {
-    const sorted = [...(elements || [])].filter((el) => !el.hidden)
+    const sorted = [...(elements || [])]
+        .filter((el) => !el.hidden && el.type !== 'background')
         .sort((a, b) => b.z - a.z);
     const hits = sorted.filter((el) => hitTest([el], x, y));
     if (!hits.length) return null;
@@ -706,7 +725,8 @@ function toolbarPlacement(bounds, view, viewport, toolbarSize, insets, sheet) {
 }
 
 function hitTest(elements, x, y) {
-    const sorted = [...elements].filter((el) => !el.hidden)
+    const sorted = [...elements]
+        .filter((el) => !el.hidden && el.type !== 'background')
         .sort((a, b) => b.z - a.z);
     return sorted.find((el) => {
         const cx = el.x + el.w / 2;
@@ -756,11 +776,35 @@ function resizeElement(el, handle, dx, dy, keepAspect) {
 }
 
 /*
- * Multi-selection and grouping. A group is a shared groupId on its
- * member elements, so it persists in IndexedDB/history with no
- * extra tree to keep in sync. Locked and background elements never
- * move, resize, rotate, align, or join a group.
+ * Sections and grouping. Core parts carry a sectionId (header or
+ * cover, calendar, holidays, footer) and act as one group until
+ * ungrouped (sectionOff). An arbitrary group is a shared groupId
+ * and wins over the section while it exists; ungrouping it falls
+ * back to the section. Both fields persist in IndexedDB/history
+ * with no extra tree to keep in sync. Locked elements never move,
+ * resize, rotate, align, or join a group, and the global
+ * background is not an element at all.
  */
+function elementGroupKey(el) {
+    if (!el || el.type === 'background') return null;
+    if (el.groupId) return 'group:' + el.groupId;
+    if (el.sectionId && !el.sectionOff) return 'section:' + el.sectionId;
+    return null;
+}
+
+function groupMemberElements(elements, el) {
+    const key = elementGroupKey(el);
+    if (!key) return el && el.type !== 'background' ? [el] : [];
+    return (elements || []).filter((item) => !item.hidden
+        && elementGroupKey(item) === key);
+}
+
+function isHomogeneousGroup(elements) {
+    const members = (elements || []).filter((el) => el.type !== 'background');
+    if (!members.length) return false;
+    const key = elementGroupKey(members[0]);
+    return !!key && members.every((el) => elementGroupKey(el) === key);
+}
 function normalizeRotation(value) {
     const degrees = Number(value) || 0;
     return ((degrees + 180) % 360 + 360) % 360 - 180;
@@ -822,13 +866,27 @@ function groupElements(elements, ids, groupId) {
 
 function ungroupElements(elements, ids) {
     const wanted = new Set(ids || []);
-    const groups = new Set((elements || [])
-        .filter((el) => wanted.has(el.id) && el.groupId)
+    const picked = (elements || []).filter((el) => wanted.has(el.id)
+        && el.type !== 'background');
+    const groups = new Set(picked.filter((el) => el.groupId)
         .map((el) => el.groupId));
     let count = 0;
+    if (groups.size) {
+        (elements || []).forEach((el) => {
+            if (el.groupId && groups.has(el.groupId)) {
+                delete el.groupId;
+                el.dirty = true;
+                count++;
+            }
+        });
+        return count;
+    }
+    const sections = new Set(picked
+        .filter((el) => el.sectionId && !el.sectionOff)
+        .map((el) => el.sectionId));
     (elements || []).forEach((el) => {
-        if (el.groupId && groups.has(el.groupId)) {
-            delete el.groupId;
+        if (el.sectionId && sections.has(el.sectionId) && !el.sectionOff) {
+            el.sectionOff = true;
             el.dirty = true;
             count++;
         }
@@ -886,8 +944,15 @@ function resizeElements(elements, handle, dx, dy, keepAspect) {
         el.y = anchorY + (el.y - anchorY) * scaleY;
         el.w = Math.max(12, el.w * scaleX);
         el.h = Math.max(12, el.h * scaleY);
-        if (el.fontSize) {
-            el.fontSize = Math.max(8, Math.round(el.fontSize * scaleX));
+        /* Calendar and holiday list fontSize is a percentage of a
+         * box that already scales; pixel fonts scale with the box. */
+        if (el.fontSize && el.type !== 'calendar' && el.type !== 'list') {
+            const fontScale = Math.sqrt(scaleX * scaleY);
+            el.fontSize = Math.max(8, Math.round(el.fontSize * fontScale));
+        }
+        if (el.thickness) {
+            el.thickness = Math.max(1,
+                Math.round(el.thickness * Math.sqrt(scaleX * scaleY)));
         }
         el.dirty = true;
     });
@@ -918,10 +983,9 @@ function rotateElements(elements, degrees) {
 function alignElements(elements, mode, sheet, relative) {
     const members = editableElements(elements);
     if (!members.length || !sheet) return members;
-    const grouped = members.length > 1
-        && members.every((el) => el.groupId
-            && el.groupId === members[0].groupId);
-    const toPage = relative === 'page' || members.length === 1 || grouped;
+    const grouped = members.length > 1 && isHomogeneousGroup(members);
+    const toPage = relative === 'page' || members.length === 1
+        || grouped || isHomogeneousGroup(members);
     const box = toPage ? { x: 0, y: 0, w: sheet.w, h: sheet.h }
         : selectionBounds(members);
     if (grouped) {
@@ -1015,7 +1079,8 @@ function clampElementsToSheet(elements, sheet) {
             el.y = box.y + (el.y - box.y) * scale;
             el.w = Math.max(12, el.w * scale);
             el.h = Math.max(12, el.h * scale);
-            if (el.fontSize) {
+            if (el.fontSize && el.type !== 'calendar'
+                && el.type !== 'list') {
                 el.fontSize = Math.max(8, Math.round(el.fontSize * scale));
             }
             el.dirty = true;
@@ -1109,13 +1174,13 @@ function clampView(view, viewportW, viewportH, designW, designH) {
 /*
  * What a pointer press on an element starts. Stage pan is only
  * for empty stage, Space held, or the middle mouse button; a
- * plain press on an element drags that element alone, and a
- * plain press on the pinned background only selects it.
+ * plain press on an element drags that element alone. The global
+ * background has no element press at all.
  */
 function pointerDragAction(button, spaceHeld, elementType) {
     if (button === 1 || spaceHeld) return 'pan';
     if (button !== 0) return 'none';
-    if (elementType === 'background') return 'select';
+    if (elementType === 'background') return 'none';
     return elementType ? 'element' : 'pan';
 }
 
@@ -1479,10 +1544,36 @@ function applyStyleToPages(state) {
     return state;
 }
 
+const URL_POPUPS = ['templates', 'fonts', 'history', 'preview'];
+function parseUrlState(hash, search) {
+    const fromHash = new URLSearchParams(
+        String(hash || '').replace(/^#/, ''));
+    const fromQuery = new URLSearchParams(
+        String(search || '').replace(/^\?/, ''));
+    const pick = (key) => fromHash.get(key) || fromQuery.get(key) || '';
+    const template = pick('template');
+    const popup = pick('popup');
+    return {
+        template: /^[a-z0-9][a-z0-9-]*$/i.test(template) ? template : null,
+        editor: ['1', 'true', 'open'].indexOf(pick('editor')) !== -1,
+        popup: URL_POPUPS.indexOf(popup) !== -1 ? popup : null
+    };
+}
+function formatUrlState(urlState) {
+    const params = new URLSearchParams();
+    if (urlState.template) params.set('template', urlState.template);
+    if (urlState.editor) params.set('editor', '1');
+    if (urlState.popup) params.set('popup', urlState.popup);
+    const text = params.toString();
+    return text ? '#' + text : '';
+}
+
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
         defaultElements, elementInsideSheet, fitElementToSheet,
-        repairCoreElements, pruneEmptyImages, normalizeLayerOrder,
+        repairCoreElements, pruneEmptyImages, stripBackgroundElements,
+        elementGroupKey, groupMemberElements, isHomogeneousGroup,
+        normalizeLayerOrder,
         moveLayerOrder, nextLayerZ, newImageElement, fixSubtitleGap, hitTest, moveElement, resizeElement,
         normalizeRotation, elementOpacity, elementAabb, selectionBounds,
         elementsInMarquee, groupElements, ungroupElements, moveElements,
@@ -1504,7 +1595,8 @@ if (typeof module !== 'undefined' && module.exports) {
         javaneseDate, javaneseYearLength,
         legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
-        syncActivePage, loadPageState, applyStyleToPages };
+        syncActivePage, loadPageState, applyStyleToPages,
+        parseUrlState, formatUrlState, URL_POPUPS };
 }
 
 function ready(fn) {
@@ -1539,6 +1631,7 @@ function setupTool(root) {
     let pdfPromise = null;
     let selectedId = null;
     let selectedIds = [];
+    let enteredGroupKey = null;
     let elementClipboard = null;
     let design = { w: 900, h: 900 };
     let view = { scale: 1, x: 0, y: 0 };
@@ -1560,6 +1653,11 @@ function setupTool(root) {
     let drawingPageThumbs = false;
     let editorReady = null;
     let landingDirty = false;
+    let urlState = { template: null, editor: false, popup: null };
+    let applyingUrl = false;
+    let lastAppliedHash = null;
+    let templatePopupApi = null;
+    let previewApi = null;
     const idle = window.requestIdleCallback
         ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
         : (fn) => setTimeout(fn, 200);
@@ -1589,6 +1687,7 @@ function setupTool(root) {
      * one (dirty); added elements are always kept as placed.
      */
     function ensureElements(g) {
+        state.elements = stripBackgroundElements(state.elements);
         const defaultsForLayout = defaultElements(state, g);
         const kept = repairCoreElements(state.elements,
             defaultsForLayout, g);
@@ -1638,13 +1737,6 @@ function setupTool(root) {
          * bottom edge must not resize the layout, refit the stage,
          * or shift the background under the pointer.
          */
-        const bg = elementById('background');
-        if (bg) {
-            bg.x = 0;
-            bg.y = 0;
-            bg.w = g.w;
-            bg.h = g.h;
-        }
         if (target === canvas) design = { w: g.w, h: g.h };
         target.width = g.w * scale;
         target.height = g.h * scale;
@@ -1906,18 +1998,23 @@ function setupTool(root) {
         if (plan.pattern !== 'plain') {
             drawBgPattern(ctx, g.w, g.h, plan.pattern, plan.patternColor);
         }
-        [...state.elements].filter((el) => !el.hidden)
+        const bgImage = state.bgImage && images.background
+            && images.background.img;
+        if (bgImage) {
+            drawImageFit(ctx, bgImage, { x: 0, y: 0, w: g.w, h: g.h,
+                fit: 'cover' });
+        }
+        stripBackgroundElements(state.elements)
+            .filter((el) => !el.hidden)
             .sort((a, b) => a.z - b.z)
             .forEach((el) => {
                 ctx.save();
-                if (el.type !== 'background') {
-                    ctx.globalAlpha = elementOpacity(el);
-                    const rotation = normalizeRotation(el.rotation);
-                    if (rotation) {
-                        ctx.translate(el.x + el.w / 2, el.y + el.h / 2);
-                        ctx.rotate(rotation * Math.PI / 180);
-                        ctx.translate(-el.x - el.w / 2, -el.y - el.h / 2);
-                    }
+                ctx.globalAlpha = elementOpacity(el);
+                const rotation = normalizeRotation(el.rotation);
+                if (rotation) {
+                    ctx.translate(el.x + el.w / 2, el.y + el.h / 2);
+                    ctx.rotate(rotation * Math.PI / 180);
+                    ctx.translate(-el.x - el.w / 2, -el.y - el.h / 2);
                 }
                 drawElement(ctx, el, g, months, items, plan);
                 ctx.restore();
@@ -1952,19 +2049,7 @@ function setupTool(root) {
         const c = state.colors;
         const img = images[el.id] && images[el.id].img;
         if (el.type === 'background') {
-            if (plan && plan.fill && !el.dirty) {
-                ctx.fillStyle = plan.fill;
-                ctx.fillRect(el.x, el.y, el.w, el.h);
-                if (plan.pattern !== 'plain') {
-                    drawBgPattern(ctx, g.w, g.h, plan.pattern,
-                        plan.patternColor);
-                }
-            } else if (plan && plan.fill && el.dirty) {
-                ctx.fillStyle = plan.fill;
-                ctx.fillRect(el.x, el.y, el.w, el.h);
-            }
-            if (img) drawImageFit(ctx, img, el);
-            drawCaption(ctx, el, state.colors.text);
+            return;
         } else if (el.type === 'headerImage') {
             ctx.fillStyle = headerFill(ctx, el.x, el.y, el.w, el.h);
             ctx.fillRect(el.x, el.y, el.w, el.h);
@@ -3139,7 +3224,10 @@ function setupTool(root) {
             el.y = Math.round(el.y * ratioY);
             el.w = Math.round(el.w * ratioX);
             el.h = Math.round(el.h * ratioY);
-            if (el.fontSize) el.fontSize = Math.round(el.fontSize * ratioX);
+            if (el.fontSize && el.type !== 'calendar'
+                && el.type !== 'list') {
+                el.fontSize = Math.round(el.fontSize * ratioX);
+            }
         });
     }
 
@@ -3211,11 +3299,20 @@ function setupTool(root) {
                         if (page.state) page.state[key] = checked;
                     });
                 }
-                if (checked && (key === 'showHeader' || key === 'showList')) {
-                    ['headerImage', 'title', 'subtitle', 'list'].forEach((id) => {
+                if (key === 'showCalendar') {
+                    state.blank = !checked;
+                    const calendar = elementById('calendar');
+                    if (calendar && checked) calendar.hiddenByUser = false;
+                }
+                if (checked && key === 'showHeader') {
+                    ['headerImage', 'title', 'subtitle'].forEach((id) => {
                         const el = elementById(id);
                         if (el) el.hiddenByUser = false;
                     });
+                }
+                if (checked && key === 'showList') {
+                    const list = elementById('list');
+                    if (list) list.hiddenByUser = false;
                 }
             } else if (key === 'months') {
                 state.months = Number(value) || defaults.months;
@@ -3368,7 +3465,10 @@ function setupTool(root) {
     function syncPanel() {
         root.querySelectorAll('input[data-pkcal-setting]').forEach((input) => {
             const key = input.getAttribute('data-pkcal-setting');
-            if (input.type === 'checkbox') input.checked = !!state[key];
+            if (input.type === 'checkbox') {
+                input.checked = key === 'showCalendar'
+                    ? !state.blank : !!state[key];
+            }
             else if (key.indexOf('dayName') === 0) input.value = state.dayNames[Number(key.slice(7))];
             else if (state[key] !== undefined) input.value = state[key];
         });
@@ -3481,8 +3581,10 @@ function setupTool(root) {
         }
 
         function open() {
+            if (!popup.hidden) return;
             lastFocus = document.activeElement;
             popup.hidden = false;
+            setUrlState({ popup: 'templates' });
             lockScroll(true);
             guardScrollSurface(popup);
             applyFilter();
@@ -3494,6 +3596,9 @@ function setupTool(root) {
         function close() {
             if (popup.hidden) return;
             popup.hidden = true;
+            if (urlState.popup === 'templates') {
+                setUrlState({ popup: null });
+            }
             lockScroll(false);
             if (lastFocus && lastFocus.focus) lastFocus.focus();
         }
@@ -3501,9 +3606,21 @@ function setupTool(root) {
         function apply() {
             const preset = presetAt(selected);
             if (!preset) return;
+            applyingUrl = true;
             close();
+            applyingUrl = false;
             applyPreset(preset);
+            setUrlState({ template: preset.id, popup: null });
         }
+        templatePopupApi = {
+            open,
+            close,
+            selectById(id) {
+                const index = rows.findIndex((row) =>
+                    row.getAttribute('data-pkcal-template') === id);
+                if (index !== -1) select(index, false);
+            }
+        };
 
         openers.forEach((opener) => opener.addEventListener('click', open));
         if (search) search.addEventListener('input', applyFilter);
@@ -3599,6 +3716,82 @@ function setupTool(root) {
         return !!(app && app.classList.contains('is-preview'));
     }
 
+    /*
+     * Shareable URL state in the hash: template, editor, popup.
+     * User actions push one history entry each, so Back and
+     * Forward walk template, editor and popup changes. Applying
+     * a URL never writes one back.
+     */
+    function writeUrlState(push) {
+        if (applyingUrl) return;
+        const hash = formatUrlState(urlState);
+        if (hash === window.location.hash) return;
+        const query = new URLSearchParams(window.location.search);
+        ['template', 'editor', 'popup'].forEach((key) => query.delete(key));
+        const search = query.toString();
+        const url = window.location.pathname
+            + (search ? '?' + search : '') + hash;
+        const method = push ? 'pushState' : 'replaceState';
+        window.history[method]({ pkcal: { ...urlState } }, '', url);
+        lastAppliedHash = hash;
+    }
+    function setUrlState(patch, push) {
+        if (applyingUrl) return;
+        urlState = { ...urlState, ...patch };
+        writeUrlState(push !== false);
+    }
+    function applyUrlState(next) {
+        applyingUrl = true;
+        try {
+            urlState = { ...next };
+            if (next.template && next.template !== state.templateId) {
+                const preset = (config.templates || [])
+                    .find((item) => item.id === next.template);
+                if (preset) {
+                    landingDirty = true;
+                    applyPreset(preset);
+                    root.querySelectorAll('[data-pkcal-gallery-template]')
+                        .forEach((card) => card.classList.toggle('is-active',
+                            card.getAttribute('data-pkcal-gallery-template')
+                                === preset.id));
+                    if (templatePopupApi) {
+                        templatePopupApi.selectById(preset.id);
+                    }
+                }
+            }
+            const wantEditor = next.editor
+                || next.popup === 'fonts' || next.popup === 'history';
+            const app = root.querySelector('[data-pkcal-app]');
+            const editorNow = !!(app
+                && app.classList.contains('is-editor-open'));
+            if (wantEditor !== editorNow) setEditorOpen(wantEditor);
+            if (next.popup === 'templates') {
+                if (templatePopupApi) templatePopupApi.open();
+            } else if (templatePopupApi) {
+                templatePopupApi.close();
+            }
+            if (next.popup === 'fonts') openFontPicker(null);
+            else closePopup(root.querySelector('[data-pkcal-fonts]'));
+            if (next.popup === 'history') {
+                openPopup('[data-pkcal-history]');
+                renderHistory();
+            } else {
+                closePopup(root.querySelector('[data-pkcal-history]'));
+            }
+            if (previewApi) {
+                previewApi.set(next.popup === 'preview', false);
+            }
+        } finally {
+            applyingUrl = false;
+        }
+        lastAppliedHash = window.location.hash;
+    }
+    function onUrlNavigate() {
+        if (window.location.hash === lastAppliedHash) return;
+        applyUrlState(parseUrlState(window.location.hash,
+            window.location.search));
+    }
+
     function renderOverlay() {
         if (!overlay || dragging) return;
         /* Landing is a read-only preview: no selection, handles, or
@@ -3606,21 +3799,24 @@ function setupTool(root) {
         if (!editorIsOpen()) {
             overlay.innerHTML = '';
             if (toolbar) toolbar.hidden = true;
+            positionToolbar();
             return;
         }
         const scale = overlayScale();
         overlay.innerHTML = '';
-        [...state.elements].filter((el) => !el.hidden)
+        stripBackgroundElements(state.elements).filter((el) => !el.hidden)
             .sort((a, b) => a.z - b.z)
             .forEach((el) => {
                 const div = document.createElement('div');
                 const elBox = elementAabb(el);
-                const overflow = el.type !== 'background'
-                    && (elBox.x < -1 || elBox.y < -1
+                const overflow = (elBox.x < -1 || elBox.y < -1
                         || elBox.x + elBox.w > design.w + 1
                         || elBox.y + elBox.h > design.h + 1);
                 div.className = 'pkcal-element'
                     + (selectedIds.indexOf(el.id) !== -1 ? ' is-selected' : '')
+                    + (enteredGroupKey
+                        && elementGroupKey(el) === enteredGroupKey
+                        ? ' is-entered-child' : '')
                     + (el.locked ? ' is-locked' : '')
                     + (overflow ? ' is-overflow' : '');
                 div.dataset.elementId = el.id;
@@ -3654,7 +3850,7 @@ function setupTool(root) {
                     div.appendChild(hint);
                 }
                 if (selectedIds.length === 1 && el.id === selectedId
-                    && el.type !== 'background' && !el.locked) {
+                    && !el.locked) {
                     ['nw', 'ne', 'sw', 'se'].forEach((handle) => {
                         const grip = document.createElement('span');
                         grip.className = 'pkcal-handle pkcal-handle--' + handle;
@@ -3675,20 +3871,33 @@ function setupTool(root) {
                     div.appendChild(rotate);
                 }
                 div.addEventListener('pointerdown', (event) => startDrag(event, el, div));
-                div.addEventListener('dblclick', () => {
-                    if (isTextElement(el) || isCaptionElement(el)) {
-                        openTextEdit(el);
+                div.addEventListener('dblclick', (event) => {
+                    const point = stagePoint(event);
+                    const resolved = point && resolveClickElement(
+                        state.elements, point.x, point.y);
+                    const target = resolved || el;
+                    const key = elementGroupKey(target);
+                    if (key && enteredGroupKey !== key) {
+                        enterGroup(target);
+                        return;
+                    }
+                    if (isTextElement(target) || isCaptionElement(target)) {
+                        openTextEdit(target);
                     }
                 });
                 overlay.appendChild(div);
             });
-        if (selectedIds.length > 1) {
-            const members = selectedElements()
-                .filter((el) => el.type !== 'background');
+        if (selectedIds.length > 1 || enteredGroupKey) {
+            const members = enteredGroupKey
+                ? state.elements.filter((el) => !el.hidden
+                    && elementGroupKey(el) === enteredGroupKey)
+                : selectedElements();
             const box = selectionBounds(members);
             if (box) {
                 const frame = document.createElement('div');
                 frame.className = 'pkcal-selection-box'
+                    + (isHomogeneousGroup(members) ? ' is-section' : '')
+                    + (enteredGroupKey ? ' is-entered' : '')
                     + (box.x < -1 || box.y < -1
                         || box.x + box.w > design.w + 1
                         || box.y + box.h > design.h + 1
@@ -3700,10 +3909,9 @@ function setupTool(root) {
                 const chip = document.createElement('span');
                 chip.className = 'pkcal-element__label'
                     + (box.y < 44 ? ' is-below' : '');
-                chip.textContent = config.labels.elements_selected
-                    .replace('%d', String(members.length));
+                chip.textContent = selectionLabel(members);
                 frame.appendChild(chip);
-                if (members.some((el) => !el.locked)) {
+                if (!enteredGroupKey && members.some((el) => !el.locked)) {
                     ['nw', 'ne', 'sw', 'se'].forEach((handle) => {
                         const grip = document.createElement('span');
                         grip.className = 'pkcal-handle pkcal-handle--' + handle;
@@ -3724,6 +3932,25 @@ function setupTool(root) {
                     frame.appendChild(rotate);
                 }
                 frame.addEventListener('pointerdown', (event) => {
+                    if (enteredGroupKey
+                        && !(event.target.dataset
+                            && (event.target.dataset.handle
+                                || event.target.dataset.rotate))) {
+                        const point = stagePoint(event);
+                        const hit = point && resolveClickElement(
+                            state.elements, point.x, point.y);
+                        if (hit && elementGroupKey(hit) === enteredGroupKey) {
+                            startDrag(event, hit, frame);
+                            return;
+                        }
+                        exitGroup();
+                        if (hit) {
+                            startDrag(event, hit, frame);
+                            return;
+                        }
+                        startMarquee(event, event.shiftKey, null);
+                        return;
+                    }
                     const primary = elementById(selectedId) || members[0];
                     if (primary) startDrag(event, primary, frame);
                 });
@@ -3747,7 +3974,7 @@ function setupTool(root) {
     }
 
     function isCaptionElement(el) {
-        return ['background', 'headerImage', 'calendar', 'list', 'image',
+        return ['headerImage', 'calendar', 'list', 'image',
             'shape', 'line'].indexOf(el.type) !== -1;
     }
 
@@ -3763,23 +3990,70 @@ function setupTool(root) {
     }
 
     function clearSelection() {
-        selectedIds = [];
         selectedIds = []; selectedId = null;
+        enteredGroupKey = null;
         renderOverlay();
     }
 
+    function sectionLabel(sectionId) {
+        const labels = config.labels.sections || {};
+        return labels[sectionId] || sectionId;
+    }
+
+    function selectionLabel(members) {
+        if (isHomogeneousGroup(members)) {
+            const key = elementGroupKey(members[0]);
+            if (key.indexOf('section:') === 0) {
+                return sectionLabel(key.slice(8));
+            }
+            return config.labels.group;
+        }
+        return config.labels.elements_selected
+            .replace('%d', String(members.length));
+    }
+
+    function enterGroup(el) {
+        const key = elementGroupKey(el);
+        if (!key) return false;
+        enteredGroupKey = key;
+        selectedIds = [el.id];
+        selectedId = el.id;
+        renderOverlay();
+        return true;
+    }
+
+    function exitGroup(reselect) {
+        if (!enteredGroupKey) return false;
+        const key = enteredGroupKey;
+        enteredGroupKey = null;
+        if (reselect) {
+            const members = state.elements.filter((el) => !el.hidden
+                && elementGroupKey(el) === key);
+            selectedIds = members.map((el) => el.id);
+            selectedId = selectedIds[selectedIds.length - 1] || null;
+        }
+        renderOverlay();
+        return true;
+    }
+
     function groupMemberIds(el) {
-        if (!el || !el.groupId) return el ? [el.id] : [];
-        return state.elements
-            .filter((item) => item.groupId === el.groupId && !item.hidden)
+        if (!el || el.type === 'background') return [];
+        if (enteredGroupKey && elementGroupKey(el) === enteredGroupKey) {
+            return [el.id];
+        }
+        return groupMemberElements(state.elements, el)
             .map((item) => item.id);
     }
 
     function selectElement(id, additive) {
         const el = elementById(id);
-        if (!el) {
+        if (!el || el.type === 'background') {
             clearSelection();
             return;
+        }
+        const key = elementGroupKey(el);
+        if (enteredGroupKey && key !== enteredGroupKey) {
+            enteredGroupKey = null;
         }
         const members = groupMemberIds(el);
         if (additive) {
@@ -3794,7 +4068,19 @@ function setupTool(root) {
     }
 
     function applyLayer(el, action) {
-        if (el && moveLayerOrder(state.elements, el.id, action)) render();
+        if (!el || el.type === 'background') return;
+        let members = selectedIds.indexOf(el.id) !== -1
+            ? selectedElements() : groupMemberIds(el)
+                .map(elementById).filter(Boolean);
+        members = members.filter((item) => !item.locked);
+        members.sort((a, b) => action === 'forward' || action === 'front'
+            ? b.z - a.z : a.z - b.z);
+        let changed = false;
+        members.forEach((item) => {
+            changed = moveLayerOrder(state.elements, item.id, action)
+                || changed;
+        });
+        if (changed) render();
     }
 
     function startMarquee(event, additive, fallbackId) {
@@ -3842,6 +4128,10 @@ function setupTool(root) {
                 else renderOverlay();
                 return;
             }
+            if (enteredGroupKey && !selectedElements().every((el) =>
+                elementGroupKey(el) === enteredGroupKey)) {
+                enteredGroupKey = null;
+            }
             renderOverlay();
         }
         window.addEventListener('pointermove', onMove);
@@ -3874,16 +4164,21 @@ function setupTool(root) {
             if (resolved && resolved.id !== el.id) el = resolved;
         }
         const rotating = !!(event.target.dataset && event.target.dataset.rotate);
-        if (el.type === 'background' && !handle && !rotating) {
-            startMarquee(event, event.shiftKey, el.id);
-            return;
+        if (el.type === 'background') return;
+        if (!handle && !rotating && enteredGroupKey
+            && elementGroupKey(el) !== enteredGroupKey) {
+            enteredGroupKey = null;
         }
         if (event.shiftKey && !handle && !rotating) {
             selectElement(el.id, true);
             return;
         }
         const wasSelected = selectedIds.length === 1 && selectedId === el.id;
-        if (selectedIds.indexOf(el.id) === -1) selectElement(el.id);
+        if (selectedIds.indexOf(el.id) === -1
+            || (!enteredGroupKey && elementGroupKey(el)
+                && !isHomogeneousGroup(selectedElements()))) {
+            selectElement(el.id);
+        }
         const members = selectedElements()
             .filter((item) => !item.locked && item.type !== 'background');
         if (!members.length) return;
@@ -3920,7 +4215,8 @@ function setupTool(root) {
                 rotateElements(members, degrees);
             } else if (handle) {
                 resizeElements(members, handle, delta.dx, delta.dy,
-                    moveEvent.shiftKey);
+                    moveEvent.shiftKey || members.length > 1
+                        || !!elementGroupKey(el));
             } else {
                 const snapped = moveEvent.altKey ? delta
                     : snapMoveDelta(members, delta.dx, delta.dy, design, 8);
@@ -3956,6 +4252,8 @@ function setupTool(root) {
             if (moved) {
                 render();
             } else if (wasSelected && !handle && !rotating
+                && (!elementGroupKey(el)
+                    || enteredGroupKey === elementGroupKey(el))
                 && (isTextElement(el) || isCaptionElement(el))
                 && !el.locked) {
                 openInlineEdit(el);
@@ -3971,9 +4269,22 @@ function setupTool(root) {
 
     function cloneElements(sources) {
         const groupMap = {};
+        const sectionMap = {};
+        const sourceList = (sources || [])
+            .filter((el) => el.type !== 'background');
+        const wholeSections = new Set();
+        sourceList.forEach((el) => {
+            if (!el.sectionId || el.sectionOff) return;
+            const all = state.elements.filter((item) => !item.hidden
+                && item.sectionId === el.sectionId && !item.sectionOff);
+            const picked = sourceList.filter((item) =>
+                item.sectionId === el.sectionId && !item.sectionOff);
+            if (all.length > 1 && picked.length === all.length) {
+                wholeSections.add(el.sectionId);
+            }
+        });
         const copies = [];
-        (sources || []).filter((el) => el.type !== 'background')
-            .forEach((el, i) => {
+        sourceList.forEach((el, i) => {
                 const copy = JSON.parse(JSON.stringify(el));
                 copy.id = el.type + '-' + Date.now() + '-' + i + '-'
                     + Math.random().toString(36).slice(2, 7);
@@ -3993,11 +4304,24 @@ function setupTool(root) {
                     }
                     copy.groupId = groupMap[copy.groupId];
                 }
+                if (copy.sectionId && wholeSections.has(copy.sectionId)) {
+                    if (!sectionMap[copy.sectionId]) {
+                        sectionMap[copy.sectionId] = 'section-copy-'
+                            + Date.now() + '-'
+                            + Math.random().toString(36).slice(2, 7);
+                    }
+                    copy.sectionId = sectionMap[copy.sectionId];
+                    delete copy.sectionOff;
+                } else {
+                    delete copy.sectionId;
+                    delete copy.sectionOff;
+                }
                 state.elements.push(copy);
                 if (images[el.id]) images[copy.id] = images[el.id];
                 copies.push(copy);
             });
         if (copies.length) {
+            enteredGroupKey = null;
             selectedIds = copies.map((copy) => copy.id);
             selectedId = copies[copies.length - 1].id;
             render();
@@ -4005,18 +4329,19 @@ function setupTool(root) {
         return copies;
     }
 
+    function actionSources(el) {
+        if (selectedIds.indexOf(el.id) !== -1 && selectedIds.length > 1) {
+            return selectedElements();
+        }
+        return groupMemberIds(el).map(elementById).filter(Boolean);
+    }
+
     function duplicateElement(el) {
-        const sources = selectedIds.indexOf(el.id) !== -1
-            && selectedIds.length > 1 ? selectedElements()
-            : groupMemberIds(el).map(elementById).filter(Boolean);
-        return cloneElements(sources)[0] || null;
+        return cloneElements(actionSources(el))[0] || null;
     }
 
     function copyElement(el) {
-        const sources = selectedIds.indexOf(el.id) !== -1
-            && selectedIds.length > 1 ? selectedElements()
-            : groupMemberIds(el).map(elementById).filter(Boolean);
-        elementClipboard = JSON.parse(JSON.stringify(sources));
+        elementClipboard = JSON.parse(JSON.stringify(actionSources(el)));
     }
 
     function pasteElement() {
@@ -4033,15 +4358,18 @@ function setupTool(root) {
         members.forEach((el) => {
             if (removeIds.has(el.id)) {
                 delete images[el.id];
-            } else if (el.type !== 'calendar') {
+            } else {
                 el.hidden = true;
                 el.hiddenByUser = true;
                 el.dirty = true;
             }
         });
+        if (members.some((el) => el.id === 'calendar')) state.blank = true;
+        if (members.some((el) => el.id === 'list')) state.showList = false;
         state.elements = deleteElements(state.elements, [...removeIds]);
         selectedIds = [];
         selectedId = null;
+        enteredGroupKey = null;
         render();
         flushSave();
     }
@@ -4050,6 +4378,7 @@ function setupTool(root) {
         const members = selectedElements()
             .filter((el) => !el.locked && el.type !== 'background');
         if (members.length < 2) return;
+        enteredGroupKey = null;
         groupElements(state.elements, members.map((el) => el.id),
             'group-' + Date.now() + '-'
             + Math.random().toString(36).slice(2, 7));
@@ -4057,7 +4386,12 @@ function setupTool(root) {
     }
 
     function ungroupSelection() {
-        if (ungroupElements(state.elements, selectedIds)) render();
+        const ids = selectedIds.length ? selectedIds
+            : groupMemberIds(elementById(selectedId));
+        if (ungroupElements(state.elements, ids)) {
+            enteredGroupKey = null;
+            render();
+        }
     }
 
     function elementLabel(el) {
@@ -4077,27 +4411,15 @@ function setupTool(root) {
     }
 
     function positionToolbar() {
-        if (!toolbar || toolbar.hidden) return;
-        const members = selectedElements()
-            .filter((el) => el.type !== 'background');
-        const bounds = selectionBounds(members);
-        const viewport = root.querySelector('[data-pkcal-viewport]');
-        if (!bounds || !viewport) return;
         const app = root.querySelector('[data-pkcal-app]');
-        const collapsed = app && app.classList.contains('is-topbar-collapsed');
-        const preview = app && app.classList.contains('is-preview');
         const topbar = root.querySelector('.pkcal-topbar');
-        const rail = root.querySelector('.pkcal-rail');
-        const placed = toolbarPlacement(bounds, view,
-            { w: viewport.clientWidth, h: viewport.clientHeight },
-            { w: toolbar.offsetWidth, h: toolbar.offsetHeight },
-            { top: topbar && !collapsed && !preview
-                    ? topbar.offsetHeight + 8 : 8,
-                left: rail && !collapsed && !preview
-                    ? rail.offsetWidth + 8 : 8 }, design);
-        toolbar.style.left = placed.x + 'px';
-        toolbar.style.top = placed.y + 'px';
-        toolbar.dataset.placement = placed.placement;
+        if (app && topbar) {
+            const height = topbar.offsetHeight + 'px';
+            if (app.style.getPropertyValue('--pkcal-topbar-h') !== height) {
+                app.style.setProperty('--pkcal-topbar-h', height);
+                if (!viewTouched) requestAnimationFrame(fitStage);
+            }
+        }
     }
 
     function renderToolbar() {
@@ -4106,6 +4428,7 @@ function setupTool(root) {
         if (!el || el.hidden) {
             toolbar.hidden = true;
             toolbar.innerHTML = '';
+            positionToolbar();
             return;
         }
         const L = config.labels;
@@ -4123,9 +4446,21 @@ function setupTool(root) {
             + ' class="pkcal-toolbar__num" data-tb="fontSize" title="'
             + L.font_size + '" aria-label="' + L.font_size + '" value="'
             + value + '" min="' + min + '" max="' + max + '">';
+        const homogeneous = isHomogeneousGroup(members);
         let controls = '<span class="pkcal-toolbar__name">'
-            + (multi ? L.elements_selected.replace('%d', String(members.length))
+            + (homogeneous || multi ? selectionLabel(members)
                 : elementLabel(el)) + '</span>';
+        if (enteredGroupKey) {
+            controls += tbButton('exitGroup', L.exit_section,
+                '<path d="M15 6l-6 6 6 6"/>');
+        } else if (homogeneous) {
+            controls += tbButton('enterGroup', L.edit_section,
+                '<path d="M9 6l6 6-6 6"/>');
+        }
+        if (multi) {
+            controls += fontControl()
+                + '<span data-tb-swatch="color"></span>';
+        }
         if (!multi && isTextElement(el)) {
             controls += tbButton('edit', L.edit_text,
                     '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>')
@@ -4169,20 +4504,10 @@ function setupTool(root) {
                 + (el.letterSpacing != null ? el.letterSpacing : 0) + '">'
                 + '</label></span>';
         }
-        if (!multi && (el.type === 'background' || el.type === 'headerImage' || el.type === 'image')) {
-            if (el.type !== 'image') {
-                const colorKey = el.type === 'background' ? 'bg' : 'headerBg';
-                controls += '<span data-tb-swatch="bgColor" data-color-key="'
-                    + colorKey + '"></span>';
-            }
-            if (el.type === 'background') {
-                const caption = [
-                    item(L.edit_text, () => openInlineEdit(el)),
-                    item(L.font, () => openFontPicker(el.id)),
-                    sep()
-                ];
-                controls += '<span data-tb-dropdown="bgPreset"></span>'
-                    + '<span data-tb-dropdown="bgPattern"></span>';
+        if (!multi && (el.type === 'headerImage' || el.type === 'image')) {
+            if (el.type === 'headerImage') {
+                controls += '<span data-tb-swatch="bgColor"'
+                    + ' data-color-key="headerBg"></span>';
             }
             controls += tbButton('upload', L.upload_replace,
                     '<path d="M12 16V4m0 0 4 4m-4-4L8 8"/>'
@@ -4232,8 +4557,9 @@ function setupTool(root) {
                 + '<span data-tb-swatch="color"></span>'
                 + '<span data-tb-swatch="holiday"></span>';
         }
-        if (el.type !== 'background') {
-            const grouped = members.some((item) => item.groupId);
+        {
+            const grouped = members.some((item) => item.groupId)
+                || homogeneous;
             const allLocked = members.every((item) => item.locked);
             if (multi) {
                 controls += tbButton(grouped ? 'ungroup' : 'group',
@@ -4253,12 +4579,13 @@ function setupTool(root) {
                         '<path d="M4 12h16M8 6v12M16 8v8"/>')
                     + tbButton('align-bottom', L.align_bottom,
                         '<path d="M4 20h16M8 7v9M16 10v6"/>')
-                    + tbButton('distribute-horizontal',
-                        L.distribute_horizontal,
-                        '<path d="M4 4v16M20 4v16M12 8v8"/>')
-                    + tbButton('distribute-vertical',
-                        L.distribute_vertical,
-                        '<path d="M4 4h16M4 20h16M8 12h8"/>');
+                    + (homogeneous ? ''
+                        : tbButton('distribute-horizontal',
+                            L.distribute_horizontal,
+                            '<path d="M4 4v16M20 4v16M12 8v8"/>')
+                        + tbButton('distribute-vertical',
+                            L.distribute_vertical,
+                            '<path d="M4 4h16M4 20h16M8 12h8"/>'));
             } else if (grouped) {
                 controls += tbButton('ungroup', L.ungroup,
                     '<rect x="3" y="3" width="8" height="8"/>'
@@ -4296,6 +4623,7 @@ function setupTool(root) {
         if (controls.indexOf('data-tb') === -1) {
             toolbar.hidden = true;
             toolbar.innerHTML = '';
+            positionToolbar();
             return;
         }
         toolbar.innerHTML = controls;
@@ -4322,31 +4650,6 @@ function setupTool(root) {
                     el.fit === 'contain' ? 'contain' : 'cover',
                     (value) => { el.fit = value; el.dirty = true; render(); },
                     L.fit);
-            } else if (action === 'bgPreset') {
-                const bg = normalizeBg(state);
-                dropdown = createDropdown(
-                    [['light', L.bg_light], ['dark', L.bg_dark],
-                        ['transparent', L.bg_transparent]],
-                    bg.mode === 'transparent' ? 'transparent'
-                        : bg.color === '#111827' ? 'dark' : 'light',
-                    (value) => {
-                        applyBgPreset(state, value);
-                        syncPanel();
-                        render();
-                    },
-                    L.bg_pattern);
-            } else if (action === 'bgPattern') {
-                dropdown = createDropdown(
-                    [['plain', L.pattern_plain], ['dots', L.pattern_dots],
-                        ['grid', L.pattern_grid],
-                        ['checker', L.pattern_checker]],
-                    normalizeBg(state).pattern,
-                    (value) => {
-                        state.bgPattern = value;
-                        syncPanel();
-                        render();
-                    },
-                    L.bg_pattern);
             } else if (action === 'layout') {
                 dropdown = createDropdown(
                     Object.keys(config.monthCounts).map((layout) =>
@@ -4416,13 +4719,18 @@ function setupTool(root) {
             slot.replaceWith(createSwatch(value, (hex) => {
                 if (action === 'bgColor') {
                     state.colors[colorKey] = hex;
-                    if (colorKey === 'bg') state.bgMode = 'color';
-                    syncPanel();
+                        syncPanel();
                 } else if (action === 'textColor') {
                     el.textColor = hex;
                 } else if (action === 'accent' || action === 'holiday') {
                     state.colors[action] = hex;
                     syncPanel();
+                } else if (selectedIds.length > 1) {
+                    selectedElements().forEach((item) => {
+                        item.color = hex;
+                        item.textColor = hex;
+                        item.dirty = true;
+                    });
                 } else {
                     el.color = hex;
                 }
@@ -4477,7 +4785,9 @@ function setupTool(root) {
                 if (action === 'clamp') {
                     clampElementsToSheet(selectedElements(), design);
                     render();
-                } else if (action === 'group') groupSelection();
+                } else if (action === 'enterGroup') enterGroup(el);
+                else if (action === 'exitGroup') exitGroup(true);
+                else if (action === 'group') groupSelection();
                 else if (action === 'ungroup') ungroupSelection();
                 else if (action.indexOf('align-') === 0) {
                     alignElements(selectedElements(),
@@ -4515,19 +4825,27 @@ function setupTool(root) {
                     const btn = root.querySelector('[data-pkcal-rail="settings"]');
                     if (btn) btn.click();
                 } else if (action === 'edit') openTextEdit(el);
-                else if (action === 'font') openFontPicker(el.id);
+                else if (action === 'font') {
+                    openFontPicker(selectedIds.length > 1
+                        ? '__selection__' : el.id);
+                }
                 else if (action === 'upload') openUpload(el.id);
                 else if (action === 'removeImage') removeElementImage(el.id);
             });
         });
     }
 
+    const popupNames = { '[data-pkcal-fonts]': 'fonts',
+        '[data-pkcal-history]': 'history' };
     function openPopup(selector) {
         const popup = root.querySelector(selector);
         if (!popup) return null;
         popupReturnFocus = document.activeElement;
         if (popup.hidden) lockScroll(true);
         popup.hidden = false;
+        if (popupNames[selector]) {
+            setUrlState({ popup: popupNames[selector] });
+        }
         guardScrollSurface(popup);
         const focusable = popup.querySelector('textarea, button, input');
         if (focusable) focusable.focus();
@@ -4537,6 +4855,11 @@ function setupTool(root) {
     function closePopup(popup) {
         if (!popup || popup.hidden) return;
         popup.hidden = true;
+        const name = popup.hasAttribute('data-pkcal-fonts') ? 'fonts'
+            : popup.hasAttribute('data-pkcal-history') ? 'history' : null;
+        if (name && urlState.popup === name) {
+            setUrlState({ popup: null });
+        }
         lockScroll(false);
         if (popupReturnFocus && popupReturnFocus.focus) popupReturnFocus.focus();
     }
@@ -4708,11 +5031,25 @@ function setupTool(root) {
      * view), and visitor-uploaded custom fonts stored in IndexedDB.
      */
     function currentFontValue() {
+        if (fontTargetId === '__selection__') {
+            const el = elementById(selectedId);
+            return el ? (el.font || state.font) : state.font;
+        }
         const el = fontTargetId ? elementById(fontTargetId) : null;
         return el ? (el.font || state.font) : state.font;
     }
 
     function applyFontChoice(value) {
+        if (fontTargetId === '__selection__') {
+            selectedElements().forEach((item) => {
+                item.font = value;
+                item.dirty = true;
+            });
+            syncPanel();
+            ensureFont(value).then(render);
+            render();
+            return;
+        }
         const el = fontTargetId ? elementById(fontTargetId) : null;
         if (el) {
             el.font = value;
@@ -5041,7 +5378,8 @@ function setupTool(root) {
             state = freshState();
             customFonts = [];
             Object.keys(images).forEach((key) => delete images[key]);
-            selectedIds = []; selectedId = null;
+            selectedIds = []; selectedId = null; enteredGroupKey = null;
+            setUrlState({ template: null });
             syncPanel();
             setCountry(defaults.country);
             detectCountry();
@@ -5136,6 +5474,7 @@ function setupTool(root) {
                 }).catch(() => {}));
             return Promise.all(loads.concat(customFonts.map(registerCustomFont)))
                 .then(() => {
+                    if (!state.bgImage) delete images.background;
                     state.elements = pruneEmptyImages(state.elements, images);
                     fixSubtitleGap(state.elements);
                     return ensureDesignFonts();
@@ -5344,7 +5683,7 @@ function setupTool(root) {
                     ['background'].indexOf(el.id) !== -1
                     || ['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
                     || (el.type === 'calendar' && el.id !== 'calendar'));
-                selectedIds = []; selectedId = null;
+                selectedIds = []; selectedId = null; enteredGroupKey = null;
                 syncPanel();
                 render();
             }));
@@ -5416,8 +5755,13 @@ function setupTool(root) {
                     '.pkcal-popup:not([hidden])');
                 if (popups.length) {
                     popups.forEach((popup) => closePopup(popup));
-                } else {
+                    event.pkcalHandled = true;
+                } else if (enteredGroupKey) {
+                    exitGroup(true);
+                    event.pkcalHandled = true;
+                } else if (selectedIds.length) {
                     clearSelection();
+                    event.pkcalHandled = true;
                 }
                 return;
             }
@@ -5426,6 +5770,7 @@ function setupTool(root) {
             const modifier = event.ctrlKey || event.metaKey;
             if (modifier && event.key.toLowerCase() === 'a') {
                 event.preventDefault();
+                enteredGroupKey = null;
                 setSelection(state.elements
                     .filter((item) => !item.hidden && !item.locked
                         && item.type !== 'background')
@@ -5442,6 +5787,12 @@ function setupTool(root) {
                 event.preventDefault();
                 if (event.shiftKey) ungroupSelection();
                 else groupSelection();
+                return;
+            }
+            if (!modifier && event.shiftKey
+                && event.key.toLowerCase() === 'g') {
+                event.preventDefault();
+                ungroupSelection();
                 return;
             }
             if (modifier && event.key.toLowerCase() === 'l') {
@@ -5626,7 +5977,7 @@ function setupTool(root) {
         state.elements = pruneEmptyImages(state.elements, images);
         fixSubtitleGap(state.elements);
         customFonts = snap.fonts || customFonts;
-        selectedIds = []; selectedId = null;
+        selectedIds = []; selectedId = null; enteredGroupKey = null;
         syncPanel();
         render();
         historyBaseline();
@@ -6003,7 +6354,7 @@ function setupTool(root) {
             if (fullBtn) {
                 fullBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
             }
-            selectedIds = []; selectedId = null;
+            selectedIds = []; selectedId = null; enteredGroupKey = null;
             renderOverlay();
             renderPreviewPager();
             lockScroll(on);
@@ -6028,7 +6379,9 @@ function setupTool(root) {
                 previewReturnFocus = null;
             }
             requestAnimationFrame(fitStage);
+            setUrlState({ popup: on ? 'preview' : null });
         }
+        previewApi = { set: setPreview };
         const preview = root.querySelector('[data-pkcal-preview]');
         const previewExit = root.querySelector('[data-pkcal-preview-exit]');
         if (preview) preview.addEventListener('click', () => setPreview(true));
@@ -6325,6 +6678,11 @@ function setupTool(root) {
                         const btn = root.querySelector('[data-pkcal-templates-open]');
                         if (btn) btn.click();
                     }),
+                    item(L.background, () => {
+                        const btn = root.querySelector(
+                            '[data-pkcal-rail="background"]');
+                        if (btn) btn.click();
+                    }, false, 'image'),
                     item(L.select_all, () => setSelection(state.elements
                         .filter((entry) => !entry.hidden && !entry.locked
                             && entry.type !== 'background')
@@ -6337,17 +6695,24 @@ function setupTool(root) {
             if (selectedIds.length > 1
                 && selectedIds.indexOf(el.id) !== -1) {
                 const members = selectedElements();
-                const grouped = members.some((entry) => entry.groupId);
+                const grouped = members.some((entry) => entry.groupId)
+                    || isHomogeneousGroup(members);
                 const allLocked = members.every((entry) => entry.locked);
                 const alignItem = (label, mode) => item(label, () => {
                     alignElements(members, mode, design);
                     render();
                 }, false, 'align');
                 return [
+                    ...(isHomogeneousGroup(members) && !enteredGroupKey
+                        ? [item(L.edit_section, () => enterGroup(el),
+                            false, 'group')] : []),
+                    ...(enteredGroupKey
+                        ? [item(L.exit_section, () => exitGroup(true),
+                            false, 'group', 'Esc')] : []),
                     item(grouped ? L.ungroup : L.group,
                         grouped ? ungroupSelection : groupSelection,
                         false, 'group',
-                        grouped ? 'Ctrl+Shift+G' : 'Ctrl+G'),
+                        grouped ? 'Shift+G' : 'Ctrl+G'),
                     sep(),
                     alignItem(L.align_left, 'left'),
                     alignItem(L.align_center, 'center'),
@@ -6361,7 +6726,8 @@ function setupTool(root) {
                             alignElements(members, mode, design, 'page');
                             render();
                         }, false, 'align')),
-                    ...(members.length >= 3 ? [
+                    ...(members.length >= 3
+                        && !isHomogeneousGroup(members) ? [
                         item(L.distribute_horizontal, () => {
                             distributeElements(members, 'horizontal');
                             render();
@@ -6384,7 +6750,7 @@ function setupTool(root) {
                     item(L.delete, () => remove(el), true)
                 ];
             }
-            const layer = el.type === 'background' ? [] : [
+            const layer = [
                 item(L.bring_to_front, () => applyLayer(el, 'front'),
                     false, 'layer', 'Ctrl+Shift+]'),
                 item(L.bring_forward, () => applyLayer(el, 'forward'),
@@ -6393,8 +6759,15 @@ function setupTool(root) {
                     false, 'layer', 'Ctrl+['),
                 item(L.send_to_back, () => applyLayer(el, 'back'),
                     false, 'layer', 'Ctrl+Shift+['),
-                ...(el.groupId ? [item(L.ungroup, ungroupSelection,
-                    false, 'group', 'Ctrl+Shift+G')] : []),
+                ...(elementGroupKey(el) && !enteredGroupKey
+                    ? [item(L.edit_section, () => enterGroup(el),
+                        false, 'group')] : []),
+                ...(enteredGroupKey
+                    ? [item(L.exit_section, () => exitGroup(true),
+                        false, 'group', 'Esc')] : []),
+                ...(elementGroupKey(el)
+                    ? [item(L.ungroup, ungroupSelection,
+                        false, 'group', 'Shift+G')] : []),
                 item(el.locked ? L.unlock : L.lock, toggleLock,
                     false, 'lock', 'Ctrl+L'),
                 item(L.clamp_to_sheet, () => {
@@ -6470,8 +6843,9 @@ function setupTool(root) {
                     item(L.copy, () => copyElement(el), false, 'copy', 'Ctrl+C'),
                     item(L.duplicate, () => duplicate(el)),
                     ...layer,
-                    ...(el.id !== 'calendar' ? [sep(),
-                        item(L.delete, () => remove(el), true)] : [])
+                    sep(),
+                    item(el.id === 'calendar' ? L.hide : L.delete,
+                        () => remove(el), true)
                 ];
             }
             if (el.type === 'list') {
@@ -6481,36 +6855,11 @@ function setupTool(root) {
                     item(L.color, toolbarSwatch),
                     item(L.typography, openPanel),
                     sep(),
+                    item(L.copy, () => copyElement(el), false, 'copy', 'Ctrl+C'),
+                    item(L.duplicate, () => duplicate(el)),
                     ...layer,
                     sep(),
                     item(L.hide, () => remove(el), true)
-                ];
-            }
-            if (el.type === 'background') {
-                const preset = (value, label) => item(label, () => {
-                    applyBgPreset(state, value);
-                    syncPanel();
-                    render();
-                });
-                const pattern = (value, label) => item(
-                    L.bg_pattern + ': ' + label, () => {
-                        state.bgPattern = value;
-                        syncPanel();
-                        render();
-                    });
-                return [
-                    ...caption,
-                    preset('light', L.bg_light),
-                    preset('dark', L.bg_dark),
-                    preset('transparent', L.bg_transparent),
-                    item(L.change_color, toolbarSwatch),
-                    sep(),
-                    pattern('plain', L.pattern_plain),
-                    pattern('dots', L.pattern_dots),
-                    pattern('grid', L.pattern_grid),
-                    pattern('checker', L.pattern_checker),
-                    sep(),
-                    item(L.upload_replace, () => openUpload(el.id))
                 ];
             }
             if (el.type === 'headerImage') {
@@ -6520,6 +6869,8 @@ function setupTool(root) {
                     item(L.change_color, toolbarSwatch),
                     item(L.upload_replace, () => openUpload(el.id)),
                     sep(),
+                    item(L.copy, () => copyElement(el), false, 'copy', 'Ctrl+C'),
+                    item(L.duplicate, () => duplicate(el)),
                     ...layer,
                     sep(),
                     item(L.hide, () => remove(el), true)
@@ -6818,7 +7169,7 @@ function setupTool(root) {
     function switchPage(index) {
         if (index === state.activePage) return;
         state = loadPageState(state, index);
-        selectedIds = []; selectedId = null;
+        selectedIds = []; selectedId = null; enteredGroupKey = null;
         viewFitted = false;
         syncPanel();
         render();
@@ -7145,10 +7496,12 @@ function setupTool(root) {
             });
         } else {
             hidePreloader();
-            selectedIds = []; selectedId = null;
+            selectedIds = []; selectedId = null; enteredGroupKey = null;
             if (opener) opener.focus({ preventScroll: true });
         }
         requestAnimationFrame(() => { fitStage(); renderOverlay(); });
+        setUrlState({ editor: open,
+            template: state.templateId || urlState.template });
     }
     root.querySelectorAll('[data-pkcal-open-editor]').forEach((btn) =>
         btn.addEventListener('click', () => setEditorOpen(true)));
@@ -7159,11 +7512,13 @@ function setupTool(root) {
         const app = root.querySelector('[data-pkcal-app]');
         if (!app || !app.classList.contains('is-editor-open')
             || app.classList.contains('is-preview')) return;
+        if (event.pkcalHandled) return;
         if (root.querySelector('.pkcal-popup:not([hidden])')) return;
         setEditorOpen(false);
     });
 
     function applyPreset(preset) {
+        delete images.background;
         if (state.globalEdit && state.pages && state.pages.length > 1) {
             syncActivePage(state);
             const active = state.activePage;
@@ -7221,7 +7576,8 @@ function setupTool(root) {
         const months = monthSequence(state.year, state.startMonth, state.months);
         const g = geometry(state, visibleHolidays(months).length);
         state.elements.forEach((el) => fitElementToSheet(el, g));
-        selectedIds = []; selectedId = null;
+        selectedIds = []; selectedId = null; enteredGroupKey = null;
+        state.templateId = preset.id;
         syncPanel();
         ensureFont(state.font).then(() => {
             if (state.country !== 'none') fetchHolidays(state.country).then(render);
@@ -7298,6 +7654,7 @@ function setupTool(root) {
             if (!preset) return;
             landingDirty = true;
             applyPreset(preset);
+            setUrlState({ template: preset.id });
             root.querySelectorAll('[data-pkcal-gallery-template]')
                 .forEach((item) => item.classList.toggle('is-active',
                     item === card));
@@ -7467,6 +7824,16 @@ function setupTool(root) {
     bindExport();
     bindUploadsPanel();
     render();
+    window.addEventListener('popstate', onUrlNavigate);
+    window.addEventListener('hashchange', onUrlNavigate);
+    const initialUrl = parseUrlState(window.location.hash,
+        window.location.search);
+    if (initialUrl.template || initialUrl.editor || initialUrl.popup) {
+        applyUrlState(initialUrl);
+        writeUrlState(false);
+    } else {
+        lastAppliedHash = window.location.hash;
+    }
     requestAnimationFrame(() => requestAnimationFrame(fitStage));
     window.addEventListener('load', () => {
         if (!viewTouched) fitStage();

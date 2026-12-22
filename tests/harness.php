@@ -608,7 +608,7 @@ check('layer controls context keyboard only, not toolbar',
     && str_contains($canvasJs, "applyLayer(el, 'front')")
     && str_contains($canvasJs, "applyLayer(el, 'back')")
     && str_contains($canvasJs, "event.code === 'BracketRight'")
-    && str_contains($canvasJs, 'moveLayerOrder(state.elements, el.id, action)')
+    && str_contains($canvasJs, 'moveLayerOrder(state.elements, item.id, action)')
     && str_contains($html, 'Bring to front')
     && str_contains($html, 'Send to back'));
 
@@ -646,12 +646,13 @@ check('dark context menu icons shortcuts copy paste',
     && str_contains($html, 'Copy')
     && str_contains($html, 'Paste'));
 
-check('drag isolation element only, background pinned',
+check('drag isolation element only, background global not element',
     str_contains($canvasJs, 'event.stopPropagation();')
     && str_contains($canvasJs, "pointerDragAction(event.button, spaceHeld, el.type)")
-    && str_contains($canvasJs, "if (el.type === 'background' || el.locked) return el;")
+    && str_contains($canvasJs, 'stripBackgroundElements(state.elements)')
     && !str_contains($canvasJs, 'el.y + el.h + g.pad')
-    && str_contains($canvasJs, 'bg.x = 0;'));
+    && !str_contains($canvasJs, "id: 'background', type: 'background'")
+    && !str_contains($html, 'data-value="checker"'));
 check('dropdown label from portaled menu options',
     str_contains($canvasJs, 'wrapper.pkcalOptions = options;')
     && str_contains($canvasJs, 'const options = wrapper.pkcalOptions'));
@@ -742,11 +743,12 @@ check('font helper translated once, not concatenated',
     substr_count($po, 'Pilih font, atau ketik nama font Google Fonts lalu tekan Enter.') === 1
     && !str_contains($po, 'ambil langsung.Pilih font'));
 
-check('no header group in settings, header edited on canvas or gear panel',
+check('header section edited on canvas, restore toggle in settings',
     !str_contains($html, 'data-pkcal-group="header"')
     && substr_count($html, 'data-pkcal-setting="headerTitle"') === 1
     && str_contains($html, 'data-pkcal-settings-panel')
-    && !str_contains($html, 'data-pkcal-setting="showHeader"')
+    && str_contains($html, 'data-pkcal-setting="showHeader"')
+    && str_contains($html, 'data-pkcal-setting="showCalendar"')
     && !str_contains($html, 'data-pkcal-file="headerImage"')
     && ($defaults['showHeader'] ?? false) === true
     && str_contains($canvasJs, "id: 'headerImage'")
@@ -810,8 +812,8 @@ check('delete undo added widget shape persistence',
     && str_contains($canvasJs, 'flushSave();')
     && str_contains($canvasJs, 'json === lastStateJson')
     && !str_contains($canvasJs, 'lastUndoJson'));
-check('toolbar above element below near topbar, calendar click',
-    str_contains($canvasJs, 'toolbarPlacement(bounds, view,')
+check('toolbar in topbar, calendar click resolves element',
+    str_contains($css, '.pkcal-topbar .pkcal-toolbar { position: static;')
     && str_contains($canvasJs, 'positionToolbar();')
     && str_contains($canvasJs, 'resolveClickElement(state.elements, point.x, point.y)')
     && str_contains($css, 'transform: none; z-index: 32;'));
@@ -1056,6 +1058,39 @@ check('legend localized by language and country, joint Indonesia only',
     && str_contains($canvasJs, 'function legendEntries')
     && str_contains($canvasJs, "country === 'id'")
     && !str_contains($canvasJs, 'config.labels.today'));
+
+check('section grouping enter exit ungroup shortcuts',
+    str_contains($canvasJs, "sectionId: headSection")
+    && str_contains($canvasJs, "sectionId: 'calendar'")
+    && str_contains($canvasJs, "sectionId: 'holidays'")
+    && str_contains($canvasJs, "sectionId: 'footer'")
+    && str_contains($canvasJs, 'function enterGroup(el)')
+    && str_contains($canvasJs, 'function exitGroup(reselect)')
+    && str_contains($canvasJs, "event.key.toLowerCase() === 'g'")
+    && str_contains($html, 'Edit section')
+    && str_contains($html, 'Exit section'));
+check('element toolbar in topbar, hidden rows really hidden',
+    strpos($html, 'pkcal-topbar') < strpos($html, 'data-pkcal-toolbar')
+    && strpos($html, 'data-pkcal-toolbar') < strpos($html, 'data-pkcal-rail=')
+    && str_contains($css, '.pkcal-topbar .pkcal-toolbar { position: static;')
+    && str_contains($css, '.pkcal-tool [hidden] { display: none !important; }')
+    && str_contains($css, 'top: var(--pkcal-topbar-h, 52px);')
+    && !str_contains($canvasJs, 'toolbar.style.left'));
+check('checkerboard indicator only, never a pattern option',
+    !str_contains($html, 'Checkerboard')
+    && str_contains($canvasJs, "const BG_PATTERNS = ['plain', 'dots', 'grid'];")
+    && str_contains($canvasJs, 'checkerIndicator: transparent'));
+
+check('template apply sticky footer, url state, background reset',
+    str_contains($css, '.pkcal-popup__card--templates .pkcal-tpl__bar {')
+    && str_contains($css, 'position: sticky; bottom: -22px;')
+    && strpos($html, 'data-pkcal-template-preview')
+        < strpos($html, 'pkcal-tpl__bar')
+    && str_contains($canvasJs, "window.addEventListener('popstate', onUrlNavigate)")
+    && str_contains($canvasJs, "window.addEventListener('hashchange', onUrlNavigate)")
+    && str_contains($canvasJs, 'delete images.background;')
+    && str_contains($canvasJs, 'state.bgImage = false;')
+    && str_contains($canvasJs, 'const bgImage = state.bgImage && images.background'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

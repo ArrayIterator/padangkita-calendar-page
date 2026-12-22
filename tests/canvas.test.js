@@ -165,13 +165,17 @@ const editorState = { ...base, layout: 'month', months: 1, headerTitle: 'Kalende
 const eg = geometry(editorState, 2);
 const elements = defaultElements(editorState, eg);
 assert.deepStrictEqual(elements.map((el) => el.id),
-    ['background', 'headerImage', 'calendar', 'list', 'title', 'subtitle', 'footer']);
-assert.strictEqual(hitTest(elements, elements[4].x + 10, elements[4].y + 10).id, 'title');
+    ['headerImage', 'calendar', 'list', 'title', 'subtitle', 'footer'],
+    'global background is not an element');
+assert.deepStrictEqual(elements.map((el) => el.sectionId),
+    ['header', 'calendar', 'holidays', 'header', 'header', 'footer'],
+    'core parts carry their section');
+assert.strictEqual(hitTest(elements, elements[3].x + 10, elements[3].y + 10).id, 'title');
 assert.strictEqual(hitTest(elements, 2, 2).id, 'headerImage',
     'header flush edge-to-edge covers top corner');
-assert.deepStrictEqual([elements[1].x, elements[1].y, elements[1].w],
+assert.deepStrictEqual([elements[0].x, elements[0].y, elements[0].w],
     [0, 0, eg.w], 'header default full width edge-to-edge');
-const moved = moveElement({ ...elements[4] }, 10000, 0, eg);
+const moved = moveElement({ ...elements[3] }, 10000, 0, eg);
 assert.ok(moved.x <= eg.w && moved.dirty);
 const resized = resizeElement({ x: 0, y: 0, w: 200, h: 100 }, 'se', 50, 10, true);
 assert.deepStrictEqual([resized.w, resized.h], [250, 125]);
@@ -435,10 +439,11 @@ const mixed = [
 ];
 assert.deepStrictEqual(
     pruneEmptyImages(mixed, { 'image-2': { blob: 1 } }).map((el) => el.id),
-    ['background', 'image-2', 'text-1']);
+    ['image-2', 'text-1'],
+    'legacy background element stripped on save');
 assert.deepStrictEqual(
     pruneEmptyImages(mixed, []).map((el) => el.id),
-    ['background', 'text-1']);
+    ['text-1']);
 const stale = [
     { id: 'title', type: 'title', y: 106, fontSize: 64 },
     { id: 'subtitle', type: 'subtitle', y: 172, fontSize: 20 }
@@ -481,13 +486,14 @@ assert.strictEqual(bgPaintPlan(bgState, 'png').pattern, 'plain',
     'editor checker indicator never exports as design pattern');
 applyBgPreset(bgState, 'light');
 assert.strictEqual(bgState.bgMode, 'color');
-assert.strictEqual(bgPaintPlan(bgState, 'png').pattern, 'checker',
-    'checker pattern exports when background is a color');
+assert.strictEqual(bgPaintPlan(bgState, 'png').pattern, 'plain',
+    'checkerboard is indicator only, never a design pattern');
+assert.strictEqual(bgPaintPlan(bgState, 'editor').checkerIndicator, false);
 assert.strictEqual(normalizeBg({ bgMode: 'x', bgPattern: 'x' }).pattern,
     'plain');
 
-// Free images and layer order: background pinned at the bottom,
-// images move behind calendar/text/header but never below it.
+// Free images and layer order: real elements only, the global
+// background has no layer and legacy rows are stripped.
 const { normalizeLayerOrder, moveLayerOrder, nextLayerZ,
     newImageElement } = require('../assets/js/calendar-canvas.js');
 function layerFixture() {
@@ -503,34 +509,33 @@ function layerFixture() {
 const order = (els) => [...els].sort((a, b) => a.z - b.z)
     .map((el) => el.id).join(',');
 let els = layerFixture();
-assert.strictEqual(moveLayerOrder(els, 'image-2', 'back'), true);
-assert.strictEqual(order(els),
-    'background,image-2,headerImage,calendar,title,image-1',
-    'send to back lands above background, behind header/calendar/text');
-assert.strictEqual(els.find((el) => el.id === 'image-2').z, 1);
-assert.strictEqual(moveLayerOrder(els, 'image-2', 'backward'), false,
-    'cannot go below background');
 assert.strictEqual(moveLayerOrder(els, 'background', 'front'), false,
-    'background never moves');
-assert.strictEqual(order(els).split(',')[0], 'background');
-assert.strictEqual(moveLayerOrder(els, 'image-2', 'forward'), true);
-assert.strictEqual(order(els),
-    'background,headerImage,image-2,calendar,title,image-1');
-assert.strictEqual(moveLayerOrder(els, 'image-2', 'front'), true);
-assert.strictEqual(order(els),
-    'background,headerImage,calendar,title,image-1,image-2');
-assert.strictEqual(moveLayerOrder(els, 'image-2', 'front'), false);
-assert.strictEqual(moveLayerOrder(els, 'calendar', 'back'), true);
-assert.strictEqual(order(els).split(',')[1], 'calendar',
-    'calendar can go behind images, above background');
-els = layerFixture();
-els[0].z = 99;
+    'background is not a layer');
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'back'), true);
 normalizeLayerOrder(els);
 assert.strictEqual(order(els),
-    'background,headerImage,calendar,title,image-1,image-2',
-    'normalize pins background bottom and renumbers');
-assert.deepStrictEqual(els.map((el) => el.z), [0, 1, 2, 3, 4, 5]);
-assert.strictEqual(nextLayerZ(els), 6);
+    'image-2,headerImage,calendar,title,image-1',
+    'send to back lands behind header/calendar/text, no background row');
+assert.strictEqual(els.find((el) => el.id === 'image-2').z, 0);
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'backward'), false);
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'forward'), true);
+assert.strictEqual(order(els),
+    'headerImage,image-2,calendar,title,image-1');
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'front'), true);
+assert.strictEqual(order(els),
+    'headerImage,calendar,title,image-1,image-2');
+assert.strictEqual(moveLayerOrder(els, 'image-2', 'front'), false);
+assert.strictEqual(moveLayerOrder(els, 'calendar', 'back'), true);
+assert.strictEqual(order(els).split(',')[0], 'calendar',
+    'calendar can go behind images');
+els = layerFixture();
+els[1].z = 99;
+normalizeLayerOrder(els);
+assert.strictEqual(order(els),
+    'calendar,title,image-1,image-2,headerImage',
+    'normalize strips background and renumbers real elements');
+assert.deepStrictEqual(els.map((el) => el.z), [0, 1, 2, 3, 4]);
+assert.strictEqual(nextLayerZ(els), 5);
 const imgEl = newImageElement('image-x', { w: 1440, h: 1000 },
     1600, 800, { x: 720, y: 500 }, 2);
 assert.strictEqual(imgEl.type, 'image');
@@ -586,7 +591,8 @@ assert.strictEqual(appliedTypo.typography.title.size, 100);
 // background never moves, pan is empty stage / Space / middle only.
 const { pointerDragAction } = require('../assets/js/calendar-canvas.js');
 assert.strictEqual(pointerDragAction(0, false, 'image'), 'element');
-assert.strictEqual(pointerDragAction(0, false, 'background'), 'select');
+assert.strictEqual(pointerDragAction(0, false, 'background'), 'none',
+    'background has no element press');
 assert.strictEqual(pointerDragAction(0, false, null), 'pan');
 assert.strictEqual(pointerDragAction(0, true, 'image'), 'pan');
 assert.strictEqual(pointerDragAction(1, false, 'image'), 'pan');
@@ -990,3 +996,102 @@ assert.deepStrictEqual(
     legendEntries(legendWords, 'id', 'us', legendColors, {}),
     [['#d00', 'Hari libur federal']]);
 console.log('LEGEND TESTS PASSED');
+
+// Section grouping: header children act as one group, arbitrary
+// group wins over section, ungroup falls back, then section off.
+const { elementGroupKey, groupMemberElements, isHomogeneousGroup,
+    stripBackgroundElements } = require('../assets/js/calendar-canvas.js');
+function sectionFixture() {
+    return [
+        { id: 'background', type: 'background', x: 0, y: 0, w: 900, h: 900, z: 0 },
+        { id: 'headerImage', type: 'headerImage', sectionId: 'header',
+            x: 0, y: 0, w: 900, h: 220, z: 1 },
+        { id: 'title', type: 'title', sectionId: 'header',
+            x: 40, y: 40, w: 400, h: 70, z: 2, fontSize: 56 },
+        { id: 'subtitle', type: 'subtitle', sectionId: 'header',
+            x: 40, y: 130, w: 400, h: 40, z: 3, fontSize: 20 },
+        { id: 'calendar', type: 'calendar', sectionId: 'calendar',
+            x: 40, y: 260, w: 820, h: 500, z: 4, fontSize: 100 },
+        { id: 'list', type: 'list', sectionId: 'holidays',
+            x: 40, y: 780, w: 820, h: 80, z: 5, fontSize: 100 },
+        { id: 'footer', type: 'footer', sectionId: 'footer',
+            x: 40, y: 880, w: 820, h: 30, z: 6, fontSize: 17 }
+    ];
+}
+let sectionEls = sectionFixture();
+assert.deepStrictEqual(
+    stripBackgroundElements(sectionEls).map((el) => el.id),
+    ['headerImage', 'title', 'subtitle', 'calendar', 'list', 'footer']);
+assert.strictEqual(elementGroupKey(sectionEls[2]), 'section:header');
+assert.strictEqual(elementGroupKey(sectionEls[0]), null,
+    'background never groups');
+assert.deepStrictEqual(
+    groupMemberElements(sectionEls, sectionEls[2]).map((el) => el.id),
+    ['headerImage', 'title', 'subtitle'],
+    'clicking title selects whole header section');
+assert.ok(isHomogeneousGroup(sectionEls.slice(1, 4)));
+assert.ok(!isHomogeneousGroup([sectionEls[2], sectionEls[4]]));
+// Section resize scales children and pixel fonts, not percent fonts.
+resizeElements(sectionEls.slice(1, 4), 'se', 450, 110, true);
+assert.ok(sectionEls[2].fontSize > 56, 'section resize scales title font');
+assert.ok(sectionEls[2].x > 40, 'section resize scales child position');
+sectionEls = sectionFixture();
+resizeElements([sectionEls[4]], 'se', 410, 250, true);
+assert.strictEqual(sectionEls[4].fontSize, 100,
+    'calendar percent font not double scaled');
+// Arbitrary group over two sections, then ungroup back to sections.
+sectionEls = sectionFixture();
+groupElements(sectionEls, ['title', 'subtitle', 'headerImage', 'calendar'], 'g-x');
+assert.strictEqual(elementGroupKey(sectionEls[2]), 'group:g-x');
+assert.deepStrictEqual(
+    groupMemberElements(sectionEls, sectionEls[4]).map((el) => el.id),
+    ['headerImage', 'title', 'subtitle', 'calendar']);
+assert.strictEqual(ungroupElements(sectionEls, ['title']), 4);
+assert.strictEqual(elementGroupKey(sectionEls[2]), 'section:header',
+    'ungroup arbitrary falls back to section');
+// Ungroup section: children stay editable individually.
+assert.strictEqual(ungroupElements(sectionEls, ['title']), 3);
+assert.strictEqual(elementGroupKey(sectionEls[2]), null);
+assert.deepStrictEqual(
+    groupMemberElements(sectionEls, sectionEls[2]).map((el) => el.id),
+    ['title'], 'ungrouped child selects alone');
+// Section align as one unit keeps offsets.
+sectionEls = sectionFixture();
+alignElements(sectionEls.slice(1, 4), 'center', { w: 1200, h: 1000 });
+assert.strictEqual(sectionEls[1].x, 150, 'header section centered as unit');
+assert.strictEqual(sectionEls[2].x - sectionEls[1].x, 40,
+    'section align keeps child offset');
+console.log('SECTION GROUP TESTS PASSED');
+
+// URL state: hash first, query fallback, invalid values dropped.
+const { parseUrlState, formatUrlState } =
+    require('../assets/js/calendar-canvas.js');
+assert.deepStrictEqual(
+    parseUrlState('#template=wall-a3&editor=1&popup=templates', ''),
+    { template: 'wall-a3', editor: true, popup: 'templates' });
+assert.deepStrictEqual(
+    parseUrlState('', '?template=desk-a4&popup=preview'),
+    { template: 'desk-a4', editor: false, popup: 'preview' });
+assert.deepStrictEqual(
+    parseUrlState('#template=../x&editor=yes&popup=upload', ''),
+    { template: null, editor: false, popup: null });
+assert.strictEqual(
+    formatUrlState({ template: 'wall-a3', editor: true, popup: null }),
+    '#template=wall-a3&editor=1');
+assert.strictEqual(
+    formatUrlState({ template: null, editor: false, popup: null }), '');
+assert.deepStrictEqual(
+    parseUrlState(formatUrlState(
+        { template: 'a-1', editor: false, popup: 'fonts' }), ''),
+    { template: 'a-1', editor: false, popup: 'fonts' });
+// Template apply resets background photo flag.
+const bgTemplateState = { ...base, bgImage: true, bgMode: 'transparent',
+    bgPattern: 'dots', colors: { bg: '#000000' } };
+applyTemplate(bgTemplateState,
+    { kind: 'wall', settings: { layout: 'month', font: 'system' } },
+    { month: 1 }, [2026], null);
+assert.strictEqual(bgTemplateState.bgImage, false,
+    'template apply resets background image');
+assert.strictEqual(bgTemplateState.bgMode, 'color');
+assert.strictEqual(bgTemplateState.bgPattern, 'plain');
+console.log('URL STATE TESTS PASSED');

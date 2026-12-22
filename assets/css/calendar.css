@@ -1711,3 +1711,52 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app.is-editor-open.is-pages-hidden .pkcal-pages-toggle svg {
     transform: rotate(180deg); }
 .pkcal-app.is-preview .pkcal-pages-toggle { display: none !important; }
+
+/* Section grouping: one frame for the whole section, sky while
+   editing its children. Square corners, flat, no shadow. */
+.pkcal-selection-box.is-section { border-radius: 0; }
+.pkcal-selection-box.is-entered { border-color: #38bdf8;
+    pointer-events: auto; }
+.pkcal-selection-box.is-entered .pkcal-element__label {
+    background: #075985; }
+.pkcal-element.is-entered-child.is-selected { outline-color: #38bdf8; }
+.pkcal-app.is-editor-open .pkcal-element.is-selected
+    .pkcal-element__label { pointer-events: none; }
+
+/* Element toolbar lives in the topbar as its second row, never
+   floating over the canvas. Rail and panels start below it. */
+.pkcal-tool [hidden] { display: none !important; }
+.pkcal-topbar { height: auto; min-height: 52px; flex-wrap: wrap;
+    row-gap: 0; }
+.pkcal-topbar .pkcal-toolbar { position: static; order: 3;
+    flex: 1 1 100%; width: 100%; max-width: 100%; height: 48px;
+    margin: 0 -12px; padding: 6px 12px; box-sizing: border-box;
+    border: none; border-top: 1px solid #33343c; border-radius: 0;
+    background: transparent; transform: none; overflow-x: auto;
+    overflow-y: hidden; scrollbar-width: none; }
+.pkcal-topbar .pkcal-toolbar[hidden] { display: none !important; }
+.pkcal-rail, .pkcal-drawer, .pkcal-panel {
+    top: var(--pkcal-topbar-h, 52px); }
+@media (max-width: 760px) {
+    .pkcal-topbar .pkcal-toolbar { max-width: 100%; }
+}
+.pkcal-app.is-editor-open .pkcal-fullscreen-btn {
+    top: calc(var(--pkcal-topbar-h, 52px) + 12px); }
+.pkcal-app.is-editor-open .pkcal-zoombar { bottom: 164px; }
+.pkcal-app.is-editor-open.is-pages-hidden .pkcal-zoombar {
+    bottom: 14px; }
+.pkcal-app.is-preview .pkcal-zoombar { bottom: 76px; }
+
+/* Template apply bar: sticky card footer, always in view while
+   the list or preview scrolls, on desktop and mobile. */
+.pkcal-popup__card--templates .pkcal-tpl__bar {
+    position: sticky; bottom: -22px; z-index: 3;
+    margin: 16px -22px -22px; padding: 14px 22px 18px;
+    background: #fff; border-top: 1px solid #eef1f5; }
+.pkcal-popup__card--templates .pkcal-tpl__bar .pkcal-btn {
+    flex: none; }
+@media (max-width: 760px) {
+    .pkcal-popup__card--templates .pkcal-tpl__bar {
+        bottom: -16px; margin: 14px -16px -16px;
+        padding: 12px 16px 14px; }
+}

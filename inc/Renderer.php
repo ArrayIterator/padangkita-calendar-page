@@ -695,7 +695,6 @@ final class Renderer
             'pattern_plain' => __('Plain', 'padangkita-calendar-page'),
             'pattern_dots' => __('Dots', 'padangkita-calendar-page'),
             'pattern_grid' => __('Grid', 'padangkita-calendar-page'),
-            'pattern_checker' => __('Checkerboard', 'padangkita-calendar-page'),
             'transparent_white_note' => __('Transparent background is exported as white in PDF and print.', 'padangkita-calendar-page'),
             'restore' => __('Restore', 'padangkita-calendar-page'),
             'no_history' => __('No snapshots yet.', 'padangkita-calendar-page'),
@@ -741,6 +740,16 @@ final class Renderer
             'paste' => __('Paste', 'padangkita-calendar-page'),
             'group' => __('Group', 'padangkita-calendar-page'),
             'ungroup' => __('Ungroup', 'padangkita-calendar-page'),
+            'background' => __('Background', 'padangkita-calendar-page'),
+            'edit_section' => __('Edit section', 'padangkita-calendar-page'),
+            'exit_section' => __('Exit section', 'padangkita-calendar-page'),
+            'sections' => [
+                'header' => __('Header', 'padangkita-calendar-page'),
+                'cover' => __('Cover', 'padangkita-calendar-page'),
+                'calendar' => __('Calendar', 'padangkita-calendar-page'),
+                'holidays' => __('Holiday list', 'padangkita-calendar-page'),
+                'footer' => __('Footer', 'padangkita-calendar-page'),
+            ],
             'lock' => __('Lock', 'padangkita-calendar-page'),
             'unlock' => __('Unlock', 'padangkita-calendar-page'),
             'opacity' => __('Opacity', 'padangkita-calendar-page'),
@@ -764,7 +773,6 @@ final class Renderer
             'overflow_outside_sheet' => __('Outside the sheet', 'padangkita-calendar-page'),
             'clamp_to_sheet' => __('Clamp to sheet', 'padangkita-calendar-page'),
             'elements' => [
-                'background' => __('Background', 'padangkita-calendar-page'),
                 'headerImage' => __('Header image', 'padangkita-calendar-page'),
                 'title' => __('Title', 'padangkita-calendar-page'),
                 'subtitle' => __('Subtitle', 'padangkita-calendar-page'),
@@ -814,7 +822,6 @@ final class Renderer
             . ' aria-label="' . esc_attr__('Edit text', 'padangkita-calendar-page')
             . '"></textarea>'
             . '</div></div>'
-            . '<div class="pkcal-toolbar" data-pkcal-toolbar hidden></div>'
             . self::drawerHtml()
             . self::panelHtml($defaults)
             . self::exportPanelHtml()
@@ -1300,13 +1307,14 @@ final class Renderer
             . '<div class="pkcal-tpl__stage">'
             . '<canvas class="pkcal-tpl__canvas" data-pkcal-template-preview'
             . ' width="960" height="720" aria-hidden="true"></canvas></div>'
+            . '</div></div>'
             . '<div class="pkcal-tpl__bar"><span class="pkcal-tpl__current">'
             . '<span class="pkcal-tpl__current-name" data-pkcal-template-name></span>'
             . '<span class="pkcal-tpl__current-meta" data-pkcal-template-meta></span>'
             . '</span><button type="button"'
             . ' class="pkcal-btn pkcal-btn--primary" data-pkcal-template-apply>'
             . esc_html__('Apply template', $t) . '</button></div>'
-            . '</div></div></div></div>';
+            . '</div></div>';
         return $html;
     }
 
@@ -1347,7 +1355,10 @@ final class Renderer
             . '<button type="button" class="pkcal-icon-btn" data-pkcal-topbar-collapse'
             . ' aria-label="' . esc_attr__('Hide toolbar', $t) . '">'
             . self::icon('<path d="m18 15-6-6-6 6"/>') . '</button>'
-            . '</span></div>';
+            . '</span>'
+            . '<div class="pkcal-toolbar" data-pkcal-toolbar hidden'
+            . ' role="toolbar" aria-label="'
+            . esc_attr__('Element tools', $t) . '"></div></div>';
         return $html;
     }
 
@@ -1521,7 +1532,10 @@ final class Renderer
             . '<span class="pkcal-dropdown__chev" aria-hidden="true"></span></button></div>'
             . self::select('weekStart', __('Week starts', $t), [
                 'monday' => __('Monday', $t), 'sunday' => __('Sunday', $t),
-            ], $d['weekStart']));
+            ], $d['weekStart'])
+            . self::check('showHeader', __('Show header', $t),
+                $d['showHeader'])
+            . self::check('showCalendar', __('Show calendar', $t), true));
 
         $countryOptions = ['auto' => __('Automatic (my country)', $t), 'none' => __('No holidays', $t)];
         foreach (Admin::supportedCountries() as $code => $name) {
@@ -1565,7 +1579,6 @@ final class Renderer
                 'plain' => __('Plain', $t),
                 'dots' => __('Dots', $t),
                 'grid' => __('Grid', $t),
-                'checker' => __('Checkerboard', $t),
             ], $d['bgPattern'])
             . self::color('bgPattern', __('Pattern color', $t), $d['colors']['bgPattern'])
             . self::file('bgImage', __('Background image', $t)));
