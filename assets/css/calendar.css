@@ -1404,8 +1404,8 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 }
 
 /* Compact landing sidebar: collapsible sections, smaller buttons,
- * gear text popover. The sidebar sizes to its content, never to
- * the full viewport height. */
+ * gear settings collapsible. The sidebar sizes to its content,
+ * never to the full viewport height. */
 .pkcal-action-panel { position: static; max-height: none;
     overflow: visible; gap: 10px; }
 .pkcal-side-section { position: relative; border: 1px solid #d7e0ec;
@@ -1417,19 +1417,13 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     font-size: 15px; font-weight: 800; color: #052962; text-align: left;
     cursor: pointer; border-radius: 14px; }
 .pkcal-side-section__toggle:focus-visible,
-.pkcal-side-gear:focus-visible, .pkcal-fullscreen-btn:focus-visible {
+.pkcal-settings-toggle:focus-visible, .pkcal-fullscreen-btn:focus-visible {
     outline: none; box-shadow: 0 0 0 3px rgba(244,185,66,0.45); }
 .pkcal-side-section__chev { width: 8px; height: 8px; flex: none;
     border-right: 2px solid #8aa0ba; border-bottom: 2px solid #8aa0ba;
     transform: rotate(-45deg); }
 .pkcal-side-section__toggle[aria-expanded="true"] .pkcal-side-section__chev {
     transform: rotate(45deg); }
-.pkcal-side-gear { flex: none; display: inline-flex; align-items: center;
-    justify-content: center; width: 34px; height: 34px; margin-right: 6px;
-    padding: 0; border: none; border-radius: 10px; background: transparent;
-    color: #43506a; cursor: pointer; }
-.pkcal-side-gear:hover, .pkcal-side-gear[aria-expanded="true"] {
-    background: #eef3fa; color: #052962; }
 .pkcal-side-section__body { display: grid; gap: 10px; padding: 2px 12px 12px; }
 .pkcal-side-section__body[hidden] { display: none; }
 .pkcal-side-section .pkcal-landing-options {
@@ -1440,20 +1434,9 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-side-toggles .pkcal-field--check > span { font-size: 13px; }
 .pkcal-action-panel .pkcal-gallery { margin-top: 0; }
 .pkcal-action-panel .pkcal-gallery__grid { max-height: 320px; }
-.pkcal-text-popover { position: absolute; top: calc(100% + 8px); right: 0;
-    z-index: 60; width: min(320px, calc(100vw - 28px));
-    display: grid; gap: 10px; padding: 14px; box-sizing: border-box;
-    border: 1px solid #d7e0ec; border-radius: 14px; background: #fff;
-    box-shadow: 0 1px 3px rgba(3, 29, 70, 0.12); }
-.pkcal-text-popover[hidden] { display: none; }
-.pkcal-text-popover h3 { margin: 0; font-size: 15px; color: #052962; }
-.pkcal-text-popover .pkcal-field input[type="text"] { min-height: 40px; }
-
 /* Smaller landing buttons. */
 .pkcal-action { min-height: 42px; padding: 8px 14px; font-size: 14px;
     border-radius: 10px; }
-.pkcal-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pkcal-action-row .pkcal-action { width: auto; min-width: 0; }
 .pkcal-open-editor { min-height: 42px; padding: 8px 14px; font-size: 14px; }
 .pkcal-action span { display: inline; margin-left: 6px; font-size: 12px; }
 .pkcal-year-control__btn { width: 36px; height: 36px; font-size: 20px; }
@@ -1535,11 +1518,9 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-year-control { flex-wrap: nowrap; min-width: 0; }
 .pkcal-year-control__label { flex: 1; min-width: 0; }
 .pkcal-year-control__btn, .pkcal-year-control__value { flex: none; }
-.pkcal-action-row .pkcal-action { height: 100%; }
 @media (max-width: 380px) {
     .pkcal-side-section .pkcal-landing-options {
         grid-template-columns: minmax(0, 1fr); }
-    .pkcal-action-row { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Editor and full page preview own the screen: the landing
@@ -1551,7 +1532,6 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-landing:has(.pkcal-app.is-editor-open) .pkcal-main,
 .pkcal-landing:has(.pkcal-app.is-preview) .pkcal-main { z-index: 9999; }
 .pkcal-app.is-preview { height: auto; min-height: 0; }
-.pkcal-text-popover { top: 46px; }
 
 /* Sticky calendar beside the article: the preview column sticks
  * below the admin bar while the sidebar and article scroll in
@@ -1569,3 +1549,44 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     .pkcal-action-panel, .pkcal-landing > .pkcal-content {
         grid-column: 1; }
 }
+
+/* Gear settings collapsible: toggles and title texts stay folded
+ * so the sidebar stays short; country, language, year stay out. */
+.pkcal-settings-toggle { display: flex; align-items: center; gap: 8px;
+    width: 100%; min-height: 40px; padding: 8px 10px; box-sizing: border-box;
+    border: 1px solid #d7e0ec; border-radius: 10px; background: transparent;
+    font: inherit; font-size: 14px; font-weight: 700; color: #052962;
+    text-align: left; cursor: pointer; }
+.pkcal-settings-toggle:hover,
+.pkcal-settings-toggle[aria-expanded="true"] { background: #eef3fa; }
+.pkcal-settings-toggle > span:first-of-type { flex: 1; min-width: 0; }
+.pkcal-settings-toggle[aria-expanded="true"] .pkcal-side-section__chev {
+    transform: rotate(45deg); }
+.pkcal-settings-panel { display: grid; gap: 8px; }
+.pkcal-settings-panel[hidden] { display: none; }
+.pkcal-settings-panel .pkcal-field input[type="text"] { min-height: 40px; }
+
+/* One download button, format menu below it. */
+.pkcal-download { position: relative; }
+.pkcal-download__trigger { display: flex; align-items: center;
+    justify-content: center; gap: 8px; width: 100%; }
+.pkcal-download__chev { width: 8px; height: 8px; flex: none;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.pkcal-download__trigger[aria-expanded="true"] .pkcal-download__chev {
+    transform: rotate(225deg); }
+.pkcal-download__trigger:focus-visible,
+.pkcal-download__item:focus-visible { outline: none;
+    box-shadow: 0 0 0 3px rgba(244,185,66,0.45); }
+.pkcal-download__menu { position: absolute; top: calc(100% + 6px);
+    left: 0; right: 0; z-index: 60; display: grid; gap: 2px;
+    padding: 6px; box-sizing: border-box; border: 1px solid #d7e0ec;
+    border-radius: 12px; background: #fff;
+    box-shadow: 0 1px 3px rgba(3, 29, 70, 0.12); }
+.pkcal-download__menu[hidden] { display: none; }
+.pkcal-download__item { display: flex; align-items: center; gap: 10px;
+    min-height: 42px; padding: 8px 10px; border: none; border-radius: 8px;
+    background: transparent; font: inherit; font-size: 14px;
+    font-weight: 700; color: #052962; text-align: left; cursor: pointer; }
+.pkcal-download__item:hover { background: #eef3fa; }
+.pkcal-download__item:disabled { color: #8aa0ba; cursor: default; }

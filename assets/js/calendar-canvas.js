@@ -1274,6 +1274,7 @@ function geometry(state, holidayCount) {
     let footerH = state.footerText
         ? Math.round(38 * Math.max(0.8, Math.min(1.9, typo.footer.size / 100))) : 0;
     const naturalListH = listH;
+    let baseScale = 1;
     const sections = (headerH ? 1 : 0) + (legendH ? 1 : 0) + (listH ? 1 : 0) + (footerH ? 1 : 0);
     let h = pad + (headerH ? 0 : pad) + headerH + monthsH + legendH + listH + footerH + sections * gap;
     if (size.height) {
@@ -1295,26 +1296,31 @@ function geometry(state, holidayCount) {
             }
             if (legendH) {
                 legendH = Math.round(Math.min(legendH,
-                    Math.max(Math.min(22, contentH * 0.08),
+                    Math.max(Math.min(28, contentH * 0.08),
                         legendH * share)));
             }
             if (footerH) {
                 footerH = Math.round(Math.min(footerH,
-                    Math.max(Math.min(24, contentH * 0.08),
+                    Math.max(Math.min(30, contentH * 0.08),
                         footerH * share)));
             }
             const remaining = Math.max(36,
                 contentH - headerH - legendH - footerH);
             const monthsShare = monthsH / Math.max(1, monthsH + listH);
+            /* The list keeps a readable floor; the month cells
+             * give up the space, they have far more of it. */
+            const listFloor = Math.min(naturalListH,
+                Math.max(72, remaining * 0.12));
             const listAlloc = listH
                 ? Math.min(remaining * 0.42,
-                    Math.max(Math.min(36, remaining * 0.25),
+                    Math.max(listFloor,
                         remaining * (1 - monthsShare))) : 0;
             const monthsAlloc = remaining - listAlloc;
             if (listH) listH = Math.round(listAlloc);
             const blockAlloc = Math.max(12,
                 (monthsAlloc - (rows - 1) * gap) / rows);
             const monthScale = Math.min(1, blockAlloc / Math.max(1, blockH));
+            baseScale = monthScale;
             titleH = Math.min(titleH * monthScale, blockAlloc * 0.2);
             weekdayH = Math.min(weekdayH * monthScale, blockAlloc * 0.16);
             cellH = Math.max(1, (blockAlloc - titleH - weekdayH) / 6);
@@ -1325,9 +1331,12 @@ function geometry(state, holidayCount) {
         titleH, weekdayH, headerH, legendH,
         listH, listCols, footerH, months,
         listScale: naturalListH ? Math.min(1, listH / naturalListH) : 1,
-        baseCellH: spec.cellH * widthScale,
-        baseTitleH: spec.titleH * widthScale,
-        baseWeekdayH: spec.weekdayH * widthScale };
+        /* Base sizes drive the month, weekday, and day fonts.
+         * They shrink with the sheet, or the month title font
+         * stays at natural size and overlaps the header. */
+        baseCellH: spec.cellH * widthScale * baseScale,
+        baseTitleH: spec.titleH * widthScale * baseScale,
+        baseWeekdayH: spec.weekdayH * widthScale * baseScale };
 }
 
 /* Multi-page designs: each page keeps its own full design state. */
@@ -2193,7 +2202,7 @@ function setupTool(root) {
             drawMonth(ctx, x, y, colW, year, month, scaled);
         });
         if (g.legendH) {
-            drawLegend(ctx, el.x, el.y + el.h - g.legendH, g.legendH);
+            drawLegend(ctx, el.x, el.y + el.h - g.legendH, g.legendH, el.w);
         }
     }
 
@@ -2361,28 +2370,37 @@ function setupTool(root) {
             ctx.fillStyle = c.accent;
             ctx.fillRect(x, y + g.titleH * 0.82, 42, 4);
         }
-        ctx.fillStyle = style === 'classicid' ? '#ffffff' : c.text;
-        ctx.font = font(monthTypo.bold ? '800' : '400', monthSize);
-        ctx.letterSpacing = monthTypo.letterSpacing + 'px';
         const monthLabel = !['numerals', 'hero', 'editorial', 'pastel',
                 'botanical', 'ocean'].includes(style)
             ? names[month - 1].toUpperCase()
             : names[month - 1] + ' ' + year;
-        let labelSize = monthSize;
-        while (labelSize > 9
-            && ctx.measureText(monthLabel).width > w - (monthX - x)) {
-            labelSize *= 0.92;
-            ctx.font = font(monthTypo.bold ? '800' : '400', labelSize);
-        }
-        ctx.fillText(monthLabel, monthX, y + g.titleH * 0.72);
         const note = monthNote(year, month);
+        let noteSize = Math.max(10, monthSize * 0.46);
+        let noteW = 0;
         if (note) {
-            let noteSize = Math.max(10, monthSize * 0.46);
             ctx.font = font('600', noteSize);
+            ctx.letterSpacing = '0px';
             while (noteSize > 8 && ctx.measureText(note).width > w * 0.52) {
                 noteSize *= 0.92;
                 ctx.font = font('600', noteSize);
             }
+            noteW = ctx.measureText(note).width;
+        }
+        ctx.fillStyle = style === 'classicid' ? '#ffffff' : c.text;
+        ctx.font = font(monthTypo.bold ? '800' : '400', monthSize);
+        ctx.letterSpacing = monthTypo.letterSpacing + 'px';
+        let labelSize = monthSize;
+        const labelRoom = w - (monthX - x)
+            - (note ? noteW + 16 + (style === 'classicid' ? 12 : 0) : 0);
+        while (labelSize > 9
+            && ctx.measureText(monthLabel).width > labelRoom) {
+            labelSize *= 0.92;
+            ctx.font = font(monthTypo.bold ? '800' : '400', labelSize);
+        }
+        ctx.fillText(monthLabel, monthX, y + g.titleH * 0.72);
+        if (note) {
+            ctx.font = font('600', noteSize);
+            ctx.letterSpacing = '0px';
             ctx.fillStyle = style === 'classicid' ? '#d7e0ec' : c.accent;
             ctx.textAlign = 'right';
             ctx.fillText(note, x + w - (style === 'classicid' ? 12 : 0),
@@ -2471,12 +2489,19 @@ function setupTool(root) {
         ctx.letterSpacing = '0px';
     }
 
-    function drawLegend(ctx, x, y, height) {
+    function drawLegend(ctx, x, y, height, width) {
         const c = state.colors;
         const entries = legendEntries(config.legend, state.language,
             state.country, c, config.labels);
         const typo = typoFor(state, 'list');
-        const scale = Math.min(1, Math.max(0.45, (height || 36) / 36));
+        let scale = Math.min(1, Math.max(0.45, (height || 36) / 36));
+        if (width) {
+            ctx.font = font(typo.bold ? '700' : '500',
+                typoSize(16, typo));
+            const natural = entries.reduce((sum, entry) =>
+                sum + 34 + ctx.measureText(entry[1]).width + 26, -26);
+            if (natural * scale > width) scale = Math.max(0.3, width / natural);
+        }
         const size = typoSize(16 * scale, typo);
         ctx.font = font(typo.bold ? '700' : '500', size);
         ctx.letterSpacing = typo.letterSpacing + 'px';
@@ -2527,7 +2552,7 @@ function setupTool(root) {
                 tallest = Math.max(tallest, entries.reduce((sum, entry) =>
                     sum + entry.lines.length * lineHeight + lineHeight * 0.28, 0));
             }
-            const headingH = 42 * scale * typo.size / 100;
+            const headingH = 48 * scale * typo.size / 100;
             if (!items.length || headingH + tallest <= el.h || scale <= 0.12) break;
             scale *= 0.94;
         }
@@ -6477,6 +6502,10 @@ function setupTool(root) {
             btn.disabled = true;
             download.disabled = true;
             opener.disabled = true;
+            const landingBtns = root.querySelectorAll(
+                '[data-pkcal-landing-export],'
+                + ' [data-pkcal-download-trigger]');
+            landingBtns.forEach((item) => { item.disabled = true; });
             btn.setAttribute('aria-busy', 'true');
             btn.innerHTML = '<span class="pkcal-btn__spinner"'
                 + ' aria-hidden="true"></span> ' + config.labels.preparing;
@@ -6577,6 +6606,7 @@ function setupTool(root) {
                 btn.disabled = false;
                 download.disabled = false;
                 opener.disabled = false;
+                landingBtns.forEach((item) => { item.disabled = false; });
                 btn.removeAttribute('aria-busy');
                 btn.innerHTML = original;
             });
@@ -6588,7 +6618,10 @@ function setupTool(root) {
         root.querySelectorAll('[data-pkcal-landing-export]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 opts.format = btn.getAttribute('data-pkcal-landing-export');
-                run(btn);
+                if (state.printSize) opts.pageSize = state.printSize;
+                const trigger = root.querySelector(
+                    '[data-pkcal-download-trigger]');
+                run(trigger || btn);
             });
         });
     }
@@ -6923,31 +6956,64 @@ function setupTool(root) {
                 }
             });
         });
-        const gear = root.querySelector('[data-pkcal-text-gear]');
-        const popover = root.querySelector('[data-pkcal-text-popover]');
-        if (!gear || !popover) return;
-        function setPopover(open, focus) {
-            popover.hidden = !open;
-            gear.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (open) {
-                const first = popover.querySelector('input');
-                if (first) first.focus({ preventScroll: true });
-            } else if (focus) {
-                gear.focus({ preventScroll: true });
+        const gear = root.querySelector('[data-pkcal-settings-gear]');
+        const panel = root.querySelector('[data-pkcal-settings-panel]');
+        if (gear && panel) {
+            gear.addEventListener('click', () => {
+                panel.hidden = !panel.hidden;
+                gear.setAttribute('aria-expanded',
+                    panel.hidden ? 'false' : 'true');
+            });
+            panel.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    panel.hidden = true;
+                    gear.setAttribute('aria-expanded', 'false');
+                    gear.focus({ preventScroll: true });
+                }
+            });
+        }
+        const downloadBox = root.querySelector('[data-pkcal-download]');
+        const trigger = root.querySelector('[data-pkcal-download-trigger]');
+        const menu = root.querySelector('[data-pkcal-download-menu]');
+        if (!downloadBox || !trigger || !menu) return;
+        const items = Array.from(menu.querySelectorAll(
+            '[data-pkcal-landing-export]'));
+        function setMenu(open, focusItem) {
+            menu.hidden = !open;
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open && focusItem !== undefined && items.length) {
+                const index = focusItem < 0 ? items.length - 1 : focusItem;
+                items[index].focus({ preventScroll: true });
             }
         }
-        gear.addEventListener('click', (event) => {
-            event.stopPropagation();
-            setPopover(popover.hidden, false);
+        trigger.addEventListener('click', () => setMenu(menu.hidden));
+        trigger.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                setMenu(true, event.key === 'ArrowDown' ? 0 : -1);
+            } else if (event.key === 'Escape' && !menu.hidden) {
+                setMenu(false);
+            }
         });
-        popover.addEventListener('click', (event) =>
-            event.stopPropagation());
-        document.addEventListener('click', () => {
-            if (!popover.hidden) setPopover(false, false);
+        items.forEach((item, index) => {
+            item.addEventListener('click', () => setMenu(false));
+            item.addEventListener('keydown', (event) => {
+                const next = dropdownNextIndex(index, event.key, items.length);
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setMenu(false);
+                    trigger.focus({ preventScroll: true });
+                } else if (event.key === 'Tab') {
+                    setMenu(false);
+                } else if (next !== index) {
+                    event.preventDefault();
+                    items[next].focus({ preventScroll: true });
+                }
+            });
         });
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && !popover.hidden) {
-                setPopover(false, true);
+        document.addEventListener('click', (event) => {
+            if (!menu.hidden && !downloadBox.contains(event.target)) {
+                setMenu(false);
             }
         });
     }

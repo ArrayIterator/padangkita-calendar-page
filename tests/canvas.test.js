@@ -2,6 +2,7 @@
 
 const assert = require('assert');
 const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geometry, SPECS,
+    defaultElements: auditElements,
     pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages,
     normalizeOptionDefaults, legendEntries } =
     require('../assets/js/calendar-canvas.js');
@@ -52,6 +53,98 @@ const noHeader = geometry({ ...base, layout: 'month', months: 1, showHeader: fal
 const header = geometry({ ...base, layout: 'month', months: 1 }, 2);
 assert.ok(header.h > noHeader.h);
 
+
+
+// Every template: header, months, legend, holiday list, and footer
+// stay inside the sheet with consistent margins, even with every
+// toggle on and long title, subtitle, and footer text.
+{
+    const { execFileSync } = require('child_process');
+    const php = "define('ABSPATH', '/tmp/');"
+        + ' function __($t, $d = null) { return $t; }'
+        + " require 'inc/Renderer.php';"
+        + ' echo json_encode([Padangkita\\CalendarPage\\Renderer::templates(),'
+        + ' Padangkita\\CalendarPage\\Renderer::MONTH_COUNTS]);';
+    const [templates, monthCounts] = JSON.parse(execFileSync(
+        'php', ['-r', php], { cwd: __dirname + '/..' }));
+    assert.strictEqual(templates.length, 70, 'template count');
+    const holidayCounts = { 'month': 4, 'month-side': 4, 'two-months': 6,
+        'three-months': 8, 'six-months': 14, 'twelve-grid': 30,
+        'twelve-poster': 30, 'descending': 6 };
+    const overlaps = (a, b) => a.x < b.x + b.w - 0.5
+        && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5
+        && b.y < a.y + a.h - 0.5;
+    templates.forEach((template) => {
+        [false, true].forEach((adversarial) => {
+            const base = { year: 2026, startMonth: 1, months: 12,
+                layout: 'twelve-grid', country: 'id', language: 'id',
+                showHolidays: true, showList: false, showLegend: true,
+                showHeader: true, headerTitle: 'Padangkita',
+                subtitle: adversarial
+                    ? 'Hari libur nasional dan cuti bersama resmi pemerintah'
+                    : '',
+                footerText: adversarial ? 'padangkita.com' : '',
+                colors: { text: '#111111' }, typography: {} };
+            const state = applyTemplate(base,
+                JSON.parse(JSON.stringify(template)),
+                monthCounts, [2026, 2027],
+                { headerTitle: 'Padangkita', subtitle: '' });
+            if (adversarial) {
+                state.showList = true;
+                state.showLegend = true;
+                state.showHolidayLabel = true;
+                state.showHijri = true;
+                state.showWeton = true;
+            }
+            const g = geometry(state, holidayCounts[state.layout]);
+            const elements = auditElements(state, g);
+            const byId = {};
+            elements.forEach((el) => { byId[el.id] = el; });
+            const tag = template.id + (adversarial ? ' adversarial' : '');
+            elements.filter((el) => !el.hidden && el.id !== 'background')
+                .forEach((el) => {
+                    assert.ok(el.w > 0 && el.h > 0, tag + ' ' + el.id);
+                    assert.ok(el.x >= -0.5 && el.y >= -0.5
+                        && el.x + el.w <= g.w + 0.5
+                        && el.y + el.h <= g.h + 0.5,
+                        tag + ' ' + el.id + ' inside sheet');
+                });
+            [['title', 'subtitle'], ['subtitle', 'calendar'],
+                ['calendar', 'list'], ['list', 'footer'],
+                ['calendar', 'footer']].forEach(([a, b]) => {
+                if (!byId[a].hidden && !byId[b].hidden) {
+                    assert.ok(!overlaps(byId[a], byId[b]),
+                        tag + ' ' + a + '/' + b + ' overlap');
+                }
+            });
+            assert.ok(Math.abs(byId.calendar.x - g.pad) <= 1,
+                tag + ' left margin');
+            const bottom = !byId.footer.hidden ? byId.footer
+                : !byId.list.hidden ? byId.list : byId.calendar;
+            assert.ok(Math.abs(g.h - (bottom.y + bottom.h) - g.pad) <= 2,
+                tag + ' bottom margin');
+            if (state.layout !== 'month-side') {
+                assert.ok(byId.subtitle.y + byId.subtitle.h <= g.headerH - 4,
+                    tag + ' subtitle inside header');
+                assert.ok(Math.abs(g.w
+                    - (byId.calendar.x + byId.calendar.w) - g.pad) <= 2,
+                    tag + ' right margin');
+            }
+            // Month title font fits its band after sheet shrink.
+            const monthFont = Math.max(17, g.baseTitleH * 0.62) * 1.12;
+            assert.ok(monthFont <= g.titleH * 0.95,
+                tag + ' month font ' + monthFont.toFixed(1)
+                + ' vs titleH ' + g.titleH.toFixed(1));
+            const dayFont = Math.min(30,
+                Math.max(13, g.baseCellH * 0.36)) * 1.12;
+            assert.ok(dayFont * 1.15 <= g.cellH - 2, tag + ' day font');
+            if (state.showList) {
+                assert.ok(g.listH >= 48, tag + ' list height ' + g.listH);
+            }
+            assert.ok(g.legendH >= 20, tag + ' legend height');
+        });
+    });
+}
 
 // Editor element model.
 const { defaultElements, hitTest, moveElement, resizeElement, compressPlan,

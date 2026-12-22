@@ -838,6 +838,10 @@ final class Renderer
             $countryOptions[$code] = $name;
         }
         $t = 'padangkita-calendar-page';
+        $gearIcon = self::icon('<circle cx="12" cy="12" r="3.2"/>'
+            . '<path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21'
+            . 'M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8'
+            . 'M7.4 16.6l-1.8 1.8"/>', 17);
         $html .= '<aside class="pkcal-action-panel" aria-label="'
             . esc_attr__('Download and edit', $t) . '">'
             . '<section class="pkcal-side-section" data-pkcal-side-section="options">'
@@ -845,20 +849,8 @@ final class Renderer
             . '<button type="button" class="pkcal-side-section__toggle"'
             . ' data-pkcal-side-toggle="options" aria-expanded="true">'
             . '<span>' . esc_html__('Options', $t) . '</span>'
-            . '<span class="pkcal-side-section__chev" aria-hidden="true"></span></button>'
-            . '<button type="button" class="pkcal-side-gear" data-pkcal-text-gear'
-            . ' aria-haspopup="dialog" aria-expanded="false" aria-label="'
-            . esc_attr__('Settings', $t) . '">'
-            . self::icon('<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/>'
-                . '<circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/>', 17)
+            . '<span class="pkcal-side-section__chev" aria-hidden="true"></span>'
             . '</button></div>'
-            . '<div class="pkcal-text-popover" data-pkcal-text-popover role="dialog"'
-            . ' aria-label="' . esc_attr__('Settings', $t) . '" hidden>'
-            . '<h3>' . esc_html__('Settings', $t) . '</h3>'
-            . self::text('headerTitle', __('Title', $t), $defaults['headerTitle'])
-            . self::text('subtitle', __('Subtitle', $t), $defaults['subtitle'])
-            . self::text('footerText', __('Footer text', $t), $defaults['footerText'])
-            . '</div>'
             . '<div class="pkcal-side-section__body" data-pkcal-side-body="options">'
             . '<div class="pkcal-landing-options">'
             . self::select('country', __('Country', 'padangkita-calendar-page'),
@@ -883,6 +875,15 @@ final class Renderer
             . ' data-pkcal-year-next aria-label="'
             . esc_attr__('Next year', 'padangkita-calendar-page')
             . '">&rsaquo;</button></div>'
+            . '<button type="button" class="pkcal-settings-toggle"'
+            . ' data-pkcal-settings-gear aria-expanded="false"'
+            . ' aria-controls="pkcal-settings-panel">'
+            . $gearIcon
+            . '<span>' . esc_html__('Settings', $t) . '</span>'
+            . '<span class="pkcal-side-section__chev" aria-hidden="true"></span>'
+            . '</button>'
+            . '<div class="pkcal-settings-panel" id="pkcal-settings-panel"'
+            . ' data-pkcal-settings-panel hidden>'
             . '<div class="pkcal-side-toggles">'
             . self::check('showHolidayLabel', __('Holiday label on date', $t),
                 $defaults['showHolidayLabel'])
@@ -894,17 +895,41 @@ final class Renderer
                 $defaults['showHijri'])
             . self::check('showWeton', __('Show weton', $t),
                 $defaults['showWeton'])
+            . '</div>'
+            . self::text('headerTitle', __('Title', $t), $defaults['headerTitle'])
+            . self::text('subtitle', __('Subtitle', $t), $defaults['subtitle'])
+            . self::text('footerText', __('Footer text', $t), $defaults['footerText'])
             . '</div></div></section>'
-            . '<button type="button" class="pkcal-btn pkcal-action pkcal-action--primary"'
+            . '<div class="pkcal-download" data-pkcal-download>'
+            . '<button type="button"'
+            . ' class="pkcal-btn pkcal-action pkcal-action--primary'
+            . ' pkcal-download__trigger" data-pkcal-download-trigger'
+            . ' aria-haspopup="menu" aria-expanded="false"'
+            . ' aria-controls="pkcal-download-menu">'
+            . self::icon('<path d="M12 4v11m0 0 4-4m-4 4-4-4"/>'
+                . '<path d="M5 20h14"/>', 17)
+            . '<span>' . esc_html__('Download', $t) . '</span>'
+            . '<span class="pkcal-download__chev" aria-hidden="true"></span>'
+            . '</button>'
+            . '<div class="pkcal-download__menu" id="pkcal-download-menu"'
+            . ' data-pkcal-download-menu role="menu" hidden>'
+            . '<button type="button" class="pkcal-download__item" role="menuitem"'
             . ' data-pkcal-landing-export="pdf">'
-            . esc_html__('Download PDF', $t) . '</button>'
-            . '<div class="pkcal-action-row">'
-            . '<button type="button" class="pkcal-btn pkcal-action"'
-            . ' data-pkcal-landing-export="print">'
-            . esc_html__('Print', $t) . '</button>'
-            . '<button type="button" class="pkcal-btn pkcal-action"'
+            . self::icon('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>', 17)
+            . '<span>' . esc_html__('Download PDF', $t) . '</span></button>'
+            . '<button type="button" class="pkcal-download__item" role="menuitem"'
             . ' data-pkcal-landing-export="png">'
-            . esc_html__('Download PNG image', $t) . '</button></div>'
+            . self::icon('<rect x="3" y="5" width="18" height="14"/>'
+                . '<circle cx="8.5" cy="10" r="1.6"/>'
+                . '<path d="m4 18 5-5 3 3 3-3 5 5"/>', 17)
+            . '<span>' . esc_html__('Download PNG image', $t) . '</span></button>'
+            . '<button type="button" class="pkcal-download__item" role="menuitem"'
+            . ' data-pkcal-landing-export="print">'
+            . self::icon('<path d="M7 8V3h10v5"/>'
+                . '<path d="M5 8h14v8h-3M5 16H2V8h3"/>'
+                . '<path d="M7 13h10v8H7z"/>', 17)
+            . '<span>' . esc_html__('Print', $t) . '</span></button>'
+            . '</div></div>'
             . '<button type="button" class="pkcal-btn pkcal-action pkcal-open-editor"'
             . ' data-pkcal-open-editor aria-expanded="false">'
             . esc_html__('Make your own version', 'padangkita-calendar-page')

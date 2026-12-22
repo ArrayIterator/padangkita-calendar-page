@@ -729,10 +729,10 @@ check('font helper translated once, not concatenated',
     substr_count($po, 'Pilih font, atau ketik nama font Google Fonts lalu tekan Enter.') === 1
     && !str_contains($po, 'ambil langsung.Pilih font'));
 
-check('no header group in settings, header edited on canvas or gear popover',
+check('no header group in settings, header edited on canvas or gear panel',
     !str_contains($html, 'data-pkcal-group="header"')
     && substr_count($html, 'data-pkcal-setting="headerTitle"') === 1
-    && str_contains($html, 'data-pkcal-text-popover')
+    && str_contains($html, 'data-pkcal-settings-panel')
     && !str_contains($html, 'data-pkcal-setting="showHeader"')
     && !str_contains($html, 'data-pkcal-file="headerImage"')
     && ($defaults['showHeader'] ?? false) === true
@@ -939,13 +939,27 @@ check('sidebar compact collapsible, not full height',
     && str_contains($html, 'data-pkcal-side-body="templates" hidden')
     && str_contains($css, '.pkcal-action-panel { position: static; max-height: none;')
     && str_contains($canvasJs, 'function bindSidebar()'));
-check('landing buttons compact, gear text popover',
+check('one download dropdown, gear settings collapsible closed',
     str_contains($css, '.pkcal-action { min-height: 42px;')
-    && str_contains($html, 'pkcal-action-row')
-    && str_contains($html, 'data-pkcal-text-gear')
+    && substr_count($html, 'data-pkcal-download-trigger') === 1
+    && str_contains($html, 'aria-haspopup="menu" aria-expanded="false"')
+    && str_contains($html, 'data-pkcal-download-menu role="menu" hidden')
+    && substr_count($html, 'role="menuitem"') === 3
+    && str_contains($html, 'Download PDF')
+    && str_contains($html, 'Download PNG image')
+    && str_contains($html, 'data-pkcal-settings-gear aria-expanded="false"')
+    && str_contains($html, 'data-pkcal-settings-panel hidden')
+    && !str_contains($html, 'pkcal-text-popover')
     && substr_count($html, 'data-pkcal-setting="subtitle"') === 1
     && substr_count($html, 'data-pkcal-setting="footerText"') === 1
-    && str_contains($css, '.pkcal-text-popover { top: 46px; }'));
+    && str_contains($css, '.pkcal-download__menu[hidden] { display: none; }')
+    && str_contains($css, '.pkcal-settings-panel[hidden] { display: none; }')
+    && str_contains($canvasJs, 'dropdownNextIndex(index, event.key, items.length)')
+    && str_contains($canvasJs, "event.key === 'Escape'"));
+check('download export loading disables trigger and items',
+    str_contains($canvasJs, '[data-pkcal-download-trigger]')
+    && str_contains($canvasJs, 'landingBtns.forEach')
+    && str_contains($canvasJs, 'run(trigger || btn)'));
 check('button contrast and year control narrow width',
     str_contains($css, '.pkcal-action-panel .pkcal-btn { background: #fff; color: #052962;')
     && str_contains($css, '.pkcal-action-panel .pkcal-open-editor { background: #052962; color: #fff;')
