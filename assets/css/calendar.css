@@ -1084,3 +1084,38 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-uploads__delete { position: absolute; top: 6px; right: 6px; width: 24px;
     height: 24px; border: none; border-radius: 50%; background: rgba(20,20,24,0.85);
     color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+
+/* Settings fields: labels stay horizontal, never one letter per line. */
+.pkcal-group__fields { grid-template-columns: repeat(2, minmax(132px, 1fr)); }
+.pkcal-field > span, .pkcal-field--check > span,
+.pkcal-field--color > span, .pkcal-typo__row > span {
+    min-width: 0; overflow-wrap: normal; word-break: normal;
+    hyphens: none; line-height: 1.35; }
+.pkcal-field--color { display: grid; grid-template-columns: minmax(0, 1fr);
+    align-items: start; justify-content: stretch; gap: 7px;
+    padding: 10px; box-sizing: border-box; }
+.pkcal-field--color > span { display: block; }
+.pkcal-field--color .pkcal-swatch { width: 100%; box-sizing: border-box;
+    justify-content: space-between; }
+.pkcal-field--check > span { flex: 1 1 auto; }
+.pkcal-file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 520px) {
+    .pkcal-group__fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Selected dropdown option: visible check, not DOM-only state. */
+.pkcal-dropdown__option.is-selected { background: #eef3fa; color: #052962;
+    font-weight: 800; }
+.pkcal-dropdown__option.is-selected .pkcal-dropdown__check { opacity: 1; }
+
+/* Font popup: list and upload footer keep their own space in the
+   scrolling card, so the footer never covers the last font row. */
+.pkcal-popup__card:has(.pkcal-font-list) > * { flex: none; }
+.pkcal-font-list { padding-bottom: 4px; }
+.pkcal-font-dropzone { position: static; margin-top: 16px; }
+
+/* Segmented font filter labels always readable on the light track. */
+.pkcal-font-cat { color: #33445e; opacity: 1;
+    -webkit-text-fill-color: #33445e; }
+.pkcal-font-cat.is-active { color: #052962;
+    -webkit-text-fill-color: #052962; }

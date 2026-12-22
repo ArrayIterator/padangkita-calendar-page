@@ -427,6 +427,12 @@ final class Renderer
             'images_selected' => __('%d images selected', 'padangkita-calendar-page'),
             'add_text' => __('Add text', 'padangkita-calendar-page'),
             'add_image' => __('Add image', 'padangkita-calendar-page'),
+            'add_rectangle' => __('Add rectangle', 'padangkita-calendar-page'),
+            'add_circle' => __('Add circle', 'padangkita-calendar-page'),
+            'add_line' => __('Add line', 'padangkita-calendar-page'),
+            'add_calendar' => __('Add calendar widget', 'padangkita-calendar-page'),
+            'blank_canvas' => __('Blank canvas', 'padangkita-calendar-page'),
+            'thickness' => __('Thickness', 'padangkita-calendar-page'),
             'templates' => __('Templates', 'padangkita-calendar-page'),
             'reset_view' => __('Reset view', 'padangkita-calendar-page'),
             'year' => __('Year', 'padangkita-calendar-page'),
@@ -485,6 +491,8 @@ final class Renderer
                 'footer' => __('Footer text', 'padangkita-calendar-page'),
                 'image' => __('Image', 'padangkita-calendar-page'),
                 'text' => __('Text', 'padangkita-calendar-page'),
+                'shape' => __('Shape', 'padangkita-calendar-page'),
+                'line' => __('Line', 'padangkita-calendar-page'),
             ],
         ];
     }
@@ -873,6 +881,16 @@ final class Renderer
             . $action('data-pkcal-add-text', __('Add text', $t), $textPath)
             . $action('data-pkcal-add-image', __('Add image', $t), $imagePath)
             . $action('data-pkcal-upload-open', __('Upload image', $t), $uploadPath)
+            . $action('data-pkcal-add-shape="rectangle"', __('Add rectangle', $t),
+                '<rect x="4" y="6" width="16" height="12"/>')
+            . $action('data-pkcal-add-shape="circle"', __('Add circle', $t),
+                '<circle cx="12" cy="12" r="8"/>')
+            . $action('data-pkcal-add-shape="line"', __('Add line', $t),
+                '<path d="M4 18 20 6"/>')
+            . $action('data-pkcal-add-calendar', __('Add calendar widget', $t),
+                '<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>')
+            . $action('data-pkcal-blank-canvas', __('Blank canvas', $t),
+                '<rect x="4" y="4" width="16" height="16"/>')
             . '<p class="pkcal-field__hint">'
             . esc_html__('Images are independent elements. Drag and drop or paste them onto the canvas, then layer them freely.', $t)
             . '</p></div>'
@@ -985,14 +1003,6 @@ final class Renderer
             . self::check('showHolidays', __('Show holidays', $t), true)
             . self::check('showList', __('Show holiday list', $t), true)
             . self::check('showToday', __('Mark today', $t), true));
-
-        $html .= self::group(__('Header', $t), false, 'header',
-            self::check('showHeader', __('Show header', $t), true)
-            . self::text('headerTitle', __('Title', $t), $d['headerTitle'])
-            . self::text('subtitle', __('Subtitle', $t), $d['subtitle'])
-            . self::text('footerText', __('Footer text', $t), '')
-            . self::file('headerImage', __('Header image', $t))
-            . self::color('headerBg', __('Header background', $t), $d['colors']['headerBg']));
 
         $bgPresets = '<div class="pkcal-bg-presets" role="group" aria-label="'
             . esc_attr__('Layout background', $t) . '">';

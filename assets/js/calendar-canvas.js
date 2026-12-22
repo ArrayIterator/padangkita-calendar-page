@@ -267,7 +267,7 @@ function defaultElements(state, g) {
             w: sideW || g.w - pad * 2, h: headerBoxH,
             hidden: !state.showHeader },
         { ...base, id: 'calendar', type: 'calendar', x: pad, y: calendarY,
-            w: gridW, h: calendarH, z: 2 },
+            w: gridW, h: calendarH, z: 2, hidden: !!state.blank },
         { ...base, id: 'list', type: 'list', x: pad, y: listY,
             w: g.w - pad * 2, h: Math.max(g.listH, 60), z: 3,
             hidden: !(state.showHolidays && state.showList && state.country !== 'none') },
@@ -954,6 +954,35 @@ function setupTool(root) {
     }
 
     function fitStage() {
+        root.querySelectorAll('[data-pkcal-add-calendar]').forEach((btn) =>
+            btn.addEventListener('click', () => {
+                const id = 'calendar-' + Date.now();
+                state.elements.push({ id, type: 'calendar',
+                    x: design.w / 2 - 280, y: design.h / 2 - 260,
+                    w: 560, h: 520, z: nextLayerZ(state.elements),
+                    hidden: false, dirty: true, fit: 'cover',
+                    settings: { layout: 'month', year: state.year,
+                        startMonth: 1, months: 1 } });
+                selectElement(id);
+                render();
+            }));
+        root.querySelectorAll('[data-pkcal-blank-canvas]').forEach((btn) =>
+            btn.addEventListener('click', () => {
+                state.blank = true;
+                state.showHeader = false;
+                state.showList = false;
+                state.footerText = '';
+                state.sizePreset = 'custom';
+                state.designWidth = 1080;
+                state.designHeight = 1080;
+                state.elements = state.elements.filter((el) =>
+                    ['background'].indexOf(el.id) !== -1
+                    || ['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
+                    || (el.type === 'calendar' && el.id !== 'calendar'));
+                selectedId = null;
+                syncPanel();
+                render();
+            }));
         const viewport = root.querySelector('[data-pkcal-viewport]');
         if (!viewport || !viewport.clientWidth || !viewport.clientHeight) return;
         const topbar = root.querySelector('.pkcal-topbar');
@@ -1168,9 +1197,35 @@ function setupTool(root) {
                 }
             }
         } else if (el.type === 'calendar') {
-            drawCalendarBox(ctx, el, g, months);
+            if (el.settings) {
+                const spec = SPECS[el.settings.layout] || SPECS.month;
+                const widgetMonths = monthSequence(el.settings.year,
+                    el.settings.startMonth, el.settings.months);
+                drawCalendarBox(ctx, el, { cols: spec.cols, gap: 16,
+                    titleH: 44, weekdayH: 28, cellH: 64, legendH: 0 },
+                    widgetMonths);
+            } else {
+                drawCalendarBox(ctx, el, g, months);
+            }
         } else if (el.type === 'list') {
             drawList(ctx, g, el, months, items);
+        } else if (el.type === 'shape') {
+            ctx.fillStyle = el.color || c.accent;
+            if (el.shape === 'circle') {
+                ctx.beginPath();
+                ctx.ellipse(el.x + el.w / 2, el.y + el.h / 2,
+                    Math.abs(el.w / 2), Math.abs(el.h / 2), 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillRect(el.x, el.y, el.w, el.h);
+            }
+        } else if (el.type === 'line') {
+            ctx.strokeStyle = el.color || c.accent;
+            ctx.lineWidth = el.thickness || 6;
+            ctx.beginPath();
+            ctx.moveTo(el.x, el.y + el.h);
+            ctx.lineTo(el.x + el.w, el.y);
+            ctx.stroke();
         } else if (el.type === 'image') {
             if (img) {
                 ctx.save();
@@ -2275,10 +2330,14 @@ function setupTool(root) {
     }
 
     function positionOverlay(div, el, scale) {
-        div.style.left = el.x * scale + 'px';
-        div.style.top = el.y * scale + 'px';
-        div.style.width = el.w * scale + 'px';
-        div.style.height = el.h * scale + 'px';
+        const x = Math.max(0, Math.min(el.x, design.w));
+        const y = Math.max(0, Math.min(el.y, design.h));
+        const right = Math.max(x, Math.min(el.x + el.w, design.w));
+        const bottom = Math.max(y, Math.min(el.y + el.h, design.h));
+        div.style.left = x * scale + 'px';
+        div.style.top = y * scale + 'px';
+        div.style.width = (right - x) * scale + 'px';
+        div.style.height = (bottom - y) * scale + 'px';
     }
 
     function isTextElement(el) {
@@ -2474,6 +2533,15 @@ function setupTool(root) {
                     '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>');
             }
         }
+        if (el.type === 'shape' || el.type === 'line') {
+            controls += '<span data-tb-swatch="color"></span>';
+            if (el.type === 'line') {
+                controls += '<input type="number" class="pkcal-toolbar__num"'
+                    + ' data-tb="thickness" title="' + L.thickness
+                    + '" aria-label="' + L.thickness + '" value="'
+                    + (el.thickness || 6) + '" min="1" max="80">';
+            }
+        }
         if (el.type === 'calendar') {
             controls += '<span data-tb-dropdown="layout"></span>'
                 + '<span data-tb-dropdown="year"></span>'
@@ -2538,8 +2606,15 @@ function setupTool(root) {
                 dropdown = createDropdown(
                     Object.keys(config.monthCounts).map((layout) =>
                         [layout, (config.layouts && config.layouts[layout]) || layout]),
-                    state.layout,
+                    el.settings ? el.settings.layout : state.layout,
                     (value) => {
+                        if (el.settings) {
+                            el.settings.layout = value;
+                            el.settings.months = config.monthCounts[value] || 1;
+                            el.dirty = true;
+                            render();
+                            return;
+                        }
                         state.layout = value;
                         state.months = config.monthCounts[state.layout] || 1;
                         clampToYears(state, config.years);
@@ -2555,8 +2630,18 @@ function setupTool(root) {
                 dropdown = createDropdown(
                     (config.years || [state.year]).map((year) =>
                         [String(year), String(year)]),
-                    String(state.year),
+                    String(el.settings ? el.settings.year : state.year),
                     (value) => {
+                        if (el.settings) {
+                            el.settings.year = Number(value);
+                            el.dirty = true;
+                            if (state.country !== 'none') {
+                                fetchHolidays(state.country).then(render);
+                                return;
+                            }
+                            render();
+                            return;
+                        }
                         state.year = Number(value);
                         clampToYears(state, config.years);
                         syncPanel();
@@ -2596,6 +2681,7 @@ function setupTool(root) {
                 if (action === 'fontSize') el.fontSize = Number(control.value) || el.fontSize;
                 else if (action === 'lineHeight') el.lineHeight = Number(control.value);
                 else if (action === 'letterSpacing') el.letterSpacing = Number(control.value);
+                else if (action === 'thickness') el.thickness = Number(control.value) || el.thickness;
                 else if (action === 'bold' && control.type === 'checkbox') {
                     el.bold = control.checked;
                     const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
@@ -3402,6 +3488,19 @@ function setupTool(root) {
             }));
         root.querySelectorAll('[data-pkcal-add-image]').forEach((addImage) =>
             addImage.addEventListener('click', openUploadsPanel));
+        root.querySelectorAll('[data-pkcal-add-shape]').forEach((addShape) =>
+            addShape.addEventListener('click', () => {
+                const kind = addShape.getAttribute('data-pkcal-add-shape');
+                const id = kind + '-' + Date.now();
+                const el = { id, type: kind === 'line' ? 'line' : 'shape',
+                    shape: kind, x: design.w / 2 - 140, y: design.h / 2 - 90,
+                    w: 280, h: kind === 'line' ? 120 : 180,
+                    z: nextLayerZ(state.elements), hidden: false, dirty: true,
+                    color: state.colors.accent, thickness: 6, fit: 'cover' };
+                state.elements.push(el);
+                selectElement(id);
+                render();
+            }));
         const viewport = root.querySelector('[data-pkcal-viewport]');
         if (viewport) {
             viewport.addEventListener('dragover', (event) => {
@@ -3467,7 +3566,8 @@ function setupTool(root) {
                     design);
                 render();
             } else if (event.key === 'Delete' || event.key === 'Backspace') {
-                if (['text', 'image'].indexOf(el.type) !== -1) {
+                if (['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
+                || (el.type === 'calendar' && el.id !== 'calendar')) {
                     state.elements = state.elements.filter((item) => item.id !== el.id);
                     delete images[el.id];
                 } else if (el.type !== 'background' && el.type !== 'calendar') {
@@ -4085,7 +4185,8 @@ function setupTool(root) {
         }
 
         function remove(el) {
-            if (['text', 'image'].indexOf(el.type) !== -1) {
+            if (['text', 'image', 'shape', 'line'].indexOf(el.type) !== -1
+                || (el.type === 'calendar' && el.id !== 'calendar')) {
                 state.elements = state.elements.filter((item) => item.id !== el.id);
                 delete images[el.id];
             } else {
@@ -4178,6 +4279,17 @@ function setupTool(root) {
                     item(L.delete, () => remove(el), true)
                 ];
             }
+            if (el.type === 'shape' || el.type === 'line') {
+                return [
+                    item(L.color, toolbarSwatch),
+                    sep(),
+                    item(L.copy, () => copyElement(el), false, 'copy', 'Ctrl+C'),
+                    item(L.duplicate, () => duplicate(el)),
+                    ...layer,
+                    sep(),
+                    item(L.delete, () => remove(el), true)
+                ];
+            }
             if (el.type === 'calendar') {
                 return [
                     item(L.layout_model, openPanel),
@@ -4186,7 +4298,11 @@ function setupTool(root) {
                     item(L.year, openPanel),
                     item(L.country, openPanel),
                     sep(),
-                    ...layer
+                    item(L.copy, () => copyElement(el), false, 'copy', 'Ctrl+C'),
+                    item(L.duplicate, () => duplicate(el)),
+                    ...layer,
+                    ...(el.id !== 'calendar' ? [sep(),
+                        item(L.delete, () => remove(el), true)] : [])
                 ];
             }
             if (el.type === 'list') {

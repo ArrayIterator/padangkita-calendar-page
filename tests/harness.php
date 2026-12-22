@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.3');
+define('PKCAL_VERSION', '0.6.4');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -391,7 +391,7 @@ check('document title clean no Array', $parts === ['title' => 'Kalender', 'site'
 $html = Renderer::render('Kalender');
 foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting="country"',
     'data-pkcal-setting="language"', 'data-pkcal-color="saturday"',
-    'data-pkcal-file="headerImage"', 'data-pkcal-file="bgImage"',
+    'data-pkcal-file="bgImage"',
     'data-pkcal-day-name="0"', 'data-pkcal-export-open', 'data-pkcal-export-panel', 'data-pkcal-reset', '<canvas', 'role="img"',
     'data-pkcal-setting="year"', 'data-pkcal-templates-open', 'data-pkcal-templates',
     'data-pkcal-template="swiss-grid"', 'data-pkcal-template-preview',
@@ -671,6 +671,47 @@ check('uploads left panel grid recent indexeddb',
     && str_contains($canvasJs, 'recordRecentUploads(results)')
     && str_contains($canvasJs, 'openUploadsPanel')
     && str_contains($css, '.pkcal-uploads__grid'));
+
+check('color labels horizontal above full width swatch',
+    str_contains($css, 'grid-template-columns: repeat(2, minmax(132px, 1fr))')
+    && str_contains($css, '.pkcal-field--color { display: grid;')
+    && str_contains($css, '.pkcal-field--color .pkcal-swatch { width: 100%;')
+    && str_contains($css, 'overflow-wrap: normal; word-break: normal;'));
+check('dropdown selected check visible, font footer clear of list',
+    str_contains($css, '.pkcal-dropdown__option.is-selected .pkcal-dropdown__check { opacity: 1; }')
+    && str_contains($css, '.pkcal-popup__card:has(.pkcal-font-list) > * { flex: none; }')
+    && str_contains($css, '.pkcal-font-dropzone { position: static;'));
+$po = file_get_contents(PKCAL_DIR . 'languages/padangkita-calendar-page-id_ID.po');
+check('font helper translated once, not concatenated',
+    substr_count($po, 'Pilih font, atau ketik nama font Google Fonts lalu tekan Enter.') === 1
+    && !str_contains($po, 'ambil langsung.Pilih font'));
+
+check('no header group in settings, header edited on canvas',
+    !str_contains($html, 'data-pkcal-group="header"')
+    && !str_contains($html, 'data-pkcal-setting="headerTitle"')
+    && !str_contains($html, 'data-pkcal-setting="showHeader"')
+    && !str_contains($html, 'data-pkcal-file="headerImage"')
+    && ($defaults['showHeader'] ?? false) === true
+    && str_contains($canvasJs, "id: 'headerImage'")
+    && str_contains($canvasJs, "el.type === 'headerImage'"));
+
+check('shape line rectangle elements generic editor',
+    str_contains($html, 'data-pkcal-add-shape="rectangle"')
+    && str_contains($html, 'data-pkcal-add-shape="circle"')
+    && str_contains($html, 'data-pkcal-add-shape="line"')
+    && str_contains($canvasJs, "el.type === 'shape'")
+    && str_contains($canvasJs, "el.type === 'line'")
+    && str_contains($canvasJs, "['text', 'image', 'shape', 'line']"));
+check('segmented labels readable, selection clamped to sheet',
+    str_contains($css, '-webkit-text-fill-color: #33445e;')
+    && str_contains($canvasJs, 'Math.min(el.x + el.w, design.w)'));
+
+check('image editor blank canvas and calendar widgets',
+    str_contains($html, 'data-pkcal-add-calendar')
+    && str_contains($html, 'data-pkcal-blank-canvas')
+    && str_contains($canvasJs, 'el.settings')
+    && str_contains($canvasJs, 'widgetMonths')
+    && str_contains($canvasJs, 'state.blank = true'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

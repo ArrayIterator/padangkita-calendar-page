@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.6.3\n"
+"Project-Id-Version: padangkita-calendar-page 0.6.4\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 06:29+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -993,4 +993,28 @@ msgid "No uploads yet. Upload an image and it will appear here."
 msgstr ""
 
 msgid "or click to choose from your device"
+msgstr ""
+
+msgid "Add rectangle"
+msgstr ""
+
+msgid "Add circle"
+msgstr ""
+
+msgid "Add line"
+msgstr ""
+
+msgid "Thickness"
+msgstr ""
+
+msgid "Shape"
+msgstr ""
+
+msgid "Line"
+msgstr ""
+
+msgid "Add calendar widget"
+msgstr ""
+
+msgid "Blank canvas"
 msgstr ""

@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.6.3\n"
+"Project-Id-Version: padangkita-calendar-page 0.6.4\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 06:29+0000\n"
 "PO-Revision-Date: 2026-12-22 05:27+0000\n"
@@ -729,11 +729,7 @@ msgstr "Simpan snapshot"
 
 #: inc/Renderer.php:688
 msgid "Pick a font, or type a Google Fonts name and press Enter."
-msgstr ""
-"Pilih font, atau ketik nama font Google Fonts lalu tekan Enter.Pilih font, "
-"atau ketik nama keluarga Google Fonts apa pun dan ambil langsung.Pilih font, "
-"atau ketik nama keluarga Google Fonts apa pun dan ambil langsung.Pilih font, "
-"atau ketik nama keluarga Google Fonts apa pun dan ambil langsung."
+msgstr "Pilih font, atau ketik nama font Google Fonts lalu tekan Enter."
 
 #: inc/Renderer.php:707
 msgid "Drag and drop a font file here"
@@ -1008,3 +1004,27 @@ msgstr "Belum ada unggahan. Unggah gambar dan gambar akan muncul di sini."
 
 msgid "or click to choose from your device"
 msgstr "atau klik untuk memilih dari perangkat Anda"
+
+msgid "Add rectangle"
+msgstr "Tambah persegi panjang"
+
+msgid "Add circle"
+msgstr "Tambah lingkaran"
+
+msgid "Add line"
+msgstr "Tambah garis"
+
+msgid "Thickness"
+msgstr "Ketebalan"
+
+msgid "Shape"
+msgstr "Bentuk"
+
+msgid "Line"
+msgstr "Garis"
+
+msgid "Add calendar widget"
+msgstr "Tambah widget kalender"
+
+msgid "Blank canvas"
+msgstr "Kanvas kosong"
