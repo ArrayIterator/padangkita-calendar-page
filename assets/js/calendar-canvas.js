@@ -812,6 +812,7 @@ function setupTool(root) {
     let fontQuery = '';
     let fontCategory = 'all';
     let fontFetching = false;
+    let recentUploads = [];
 
     function freshState() {
         const s = JSON.parse(JSON.stringify(defaults));
@@ -1185,6 +1186,10 @@ function setupTool(root) {
     }
 
     function drawImageFit(ctx, img, el) {
+        ctx.save();
+        ctx.translate(el.x + el.w / 2, el.y + el.h / 2);
+        ctx.scale(el.flipH ? -1 : 1, el.flipV ? -1 : 1);
+        ctx.translate(-el.x - el.w / 2, -el.y - el.h / 2);
         if (el.fit === 'contain') {
             const scale = Math.min(el.w / img.naturalWidth, el.h / img.naturalHeight);
             const dw = img.naturalWidth * scale;
@@ -1193,6 +1198,7 @@ function setupTool(root) {
         } else {
             cover(ctx, img, el.x, el.y, el.w, el.h);
         }
+        ctx.restore();
     }
 
     function drawCalendarBox(ctx, el, g, months) {
@@ -1219,10 +1225,12 @@ function setupTool(root) {
         const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
         const typo = typoFor(state, role);
         const size = typoSize(el.fontSize || 24, typo);
-        const lineHeight = size * typo.lineHeight / 100;
+        const lineHeight = size * (el.lineHeight || typo.lineHeight) / 100;
         ctx.fillStyle = el.color || state.colors.text;
-        ctx.font = font(typo.bold || el.bold ? '800' : '400', size, el.font);
-        ctx.letterSpacing = typo.letterSpacing + 'px';
+        ctx.font = (el.italic ? 'italic ' : '')
+            + font(typo.bold || el.bold ? '800' : '400', size, el.font);
+        ctx.letterSpacing = (el.letterSpacing != null
+            ? el.letterSpacing : typo.letterSpacing) + 'px';
         const lines = [];
         String(text).split('\n').forEach((paragraph) => {
             let line = '';
@@ -1242,7 +1250,16 @@ function setupTool(root) {
         const x = el.align === 'center' ? el.x + el.w / 2
             : el.align === 'right' ? el.x + el.w : el.x;
         lines.slice(0, maxLines).forEach((line, i) => {
-            ctx.fillText(truncate(ctx, line, el.w), x, el.y + size + i * lineHeight);
+            const shown = truncate(ctx, line, el.w);
+            const y = el.y + size + i * lineHeight;
+            ctx.fillText(shown, x, y);
+            if (el.underline) {
+                const w = Math.min(ctx.measureText(shown).width, el.w);
+                const ux = el.align === 'center' ? x - w / 2
+                    : el.align === 'right' ? x - w : x;
+                ctx.fillRect(ux, y + Math.max(3, size * 0.12),
+                    w, Math.max(2, size * 0.06));
+            }
         });
         ctx.textAlign = 'left';
         ctx.letterSpacing = '0px';
@@ -2409,7 +2426,30 @@ function setupTool(root) {
                 + ' title="' + L.bold + '" aria-label="' + L.bold + '"'
                 + ' aria-pressed="' + (el.bold ? 'true' : 'false') + '">'
                 + '<strong aria-hidden="true">B</strong></button>'
-                + '<span data-tb-dropdown="align"></span>';
+                + '<button type="button" class="pkcal-toolbar__icon'
+                + (el.italic ? ' is-active' : '') + '" data-tb="italic"'
+                + ' title="' + L.italic + '" aria-label="' + L.italic + '"'
+                + ' aria-pressed="' + (el.italic ? 'true' : 'false') + '">'
+                + '<em aria-hidden="true">I</em></button>'
+                + '<button type="button" class="pkcal-toolbar__icon'
+                + (el.underline ? ' is-active' : '') + '" data-tb="underline"'
+                + ' title="' + L.underline + '" aria-label="' + L.underline + '"'
+                + ' aria-pressed="' + (el.underline ? 'true' : 'false') + '">'
+                + '<u aria-hidden="true">U</u></button>'
+                + '<span data-tb-dropdown="align"></span>'
+                + '<span class="pkcal-toolbar__spacing">'
+                + '<label title="' + L.line_height + '">'
+                + '<span aria-hidden="true">LH</span>'
+                + '<input type="range" min="80" max="220" step="5"'
+                + ' data-tb="lineHeight" aria-label="' + L.line_height + '"'
+                + ' value="' + (el.lineHeight || 118) + '"></label>'
+                + '<label title="' + L.letter_spacing + '">'
+                + '<span aria-hidden="true">LS</span>'
+                + '<input type="range" min="-3" max="14" step="1"'
+                + ' data-tb="letterSpacing" aria-label="'
+                + L.letter_spacing + '" value="'
+                + (el.letterSpacing != null ? el.letterSpacing : 0) + '">'
+                + '</label></span>';
         }
         if (el.type === 'background' || el.type === 'headerImage' || el.type === 'image') {
             if (el.type !== 'image') {
@@ -2424,14 +2464,22 @@ function setupTool(root) {
             controls += tbButton('upload', L.upload_replace,
                     '<path d="M12 16V4m0 0 4 4m-4-4L8 8"/>'
                     + '<path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>')
-                + '<span data-tb-dropdown="fit"></span>';
+                + '<span data-tb-dropdown="fit"></span>'
+                + tbButton('flipH', L.flip_horizontal,
+                    '<path d="M12 3v18M7 8l-4 4 4 4M17 8l4 4-4 4"/>')
+                + tbButton('flipV', L.flip_vertical,
+                    '<path d="M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4"/>');
             if (images[el.id]) {
                 controls += tbButton('removeImage', L.remove_image,
                     '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>');
             }
         }
         if (el.type === 'calendar') {
-            controls += '<span data-tb-dropdown="layout"></span>';
+            controls += '<span data-tb-dropdown="layout"></span>'
+                + '<span data-tb-dropdown="year"></span>'
+                + tbButton('calendarSettings', L.calendar_settings,
+                    '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/>'
+                    + '<circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>');
         }
         if (controls.indexOf('data-tb') === -1) {
             toolbar.hidden = true;
@@ -2503,6 +2551,22 @@ function setupTool(root) {
                         render();
                     },
                     L.layout_model);
+            } else if (action === 'year') {
+                dropdown = createDropdown(
+                    (config.years || [state.year]).map((year) =>
+                        [String(year), String(year)]),
+                    String(state.year),
+                    (value) => {
+                        state.year = Number(value);
+                        clampToYears(state, config.years);
+                        syncPanel();
+                        if (state.country !== 'none') {
+                            fetchHolidays(state.country).then(render);
+                            return;
+                        }
+                        render();
+                    },
+                    L.year);
             }
             if (dropdown) slot.replaceWith(dropdown);
         });
@@ -2530,6 +2594,8 @@ function setupTool(root) {
             const action = control.getAttribute('data-tb');
             control.addEventListener('input', () => {
                 if (action === 'fontSize') el.fontSize = Number(control.value) || el.fontSize;
+                else if (action === 'lineHeight') el.lineHeight = Number(control.value);
+                else if (action === 'letterSpacing') el.letterSpacing = Number(control.value);
                 else if (action === 'bold' && control.type === 'checkbox') {
                     el.bold = control.checked;
                     const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
@@ -2550,6 +2616,17 @@ function setupTool(root) {
                     syncTypographyInputs();
                     el.dirty = true;
                     render();
+                } else if (action === 'italic' || action === 'underline') {
+                    el[action] = !el[action];
+                    el.dirty = true;
+                    render();
+                } else if (action === 'flipH' || action === 'flipV') {
+                    el[action] = !el[action];
+                    el.dirty = true;
+                    render();
+                } else if (action === 'calendarSettings') {
+                    const btn = root.querySelector('[data-pkcal-rail="settings"]');
+                    if (btn) btn.click();
                 } else if (action === 'edit') openTextEdit(el);
                 else if (action === 'font') openFontPicker(el.id);
                 else if (action === 'upload') openUpload(el.id);
@@ -2604,6 +2681,8 @@ function setupTool(root) {
         inlineEditor.style.lineHeight = '1.18';
         inlineEditor.style.color = el.color || state.colors.text;
         inlineEditor.style.textAlign = el.align || 'left';
+        inlineEditor.style.fontStyle = el.italic ? 'italic' : 'normal';
+        inlineEditor.style.textDecoration = el.underline ? 'underline' : 'none';
         inlineEditor.hidden = false;
         draw(canvas, Math.max(2, window.devicePixelRatio || 1));
         renderOverlay();
@@ -3173,6 +3252,7 @@ function setupTool(root) {
         if (!files.length) return;
         setStatus(config.labels.preparing);
         Promise.all(files.map(compressImageFile)).then((results) => {
+            recordRecentUploads(results);
             addImageResults(results, point);
             setStatus('');
             render();
@@ -3189,6 +3269,124 @@ function setupTool(root) {
         };
     }
 
+    function recordRecentUploads(results) {
+        results.forEach((result) => {
+            recentUploads.unshift({
+                id: 'upload-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                blob: result.blob, img: result.img,
+                width: result.width, height: result.height
+            });
+        });
+        recentUploads = recentUploads.slice(0, 24);
+        renderUploads();
+        if (store) {
+            store.put('uploads', recentUploads.map((entry) => ({
+                id: entry.id, blob: entry.blob,
+                width: entry.width, height: entry.height
+            }))).catch(() => {});
+        }
+    }
+
+    function renderUploads() {
+        const grid = root.querySelector('[data-pkcal-uploads-grid]');
+        const empty = root.querySelector('[data-pkcal-uploads-empty]');
+        if (!grid) return;
+        grid.innerHTML = '';
+        if (empty) empty.hidden = recentUploads.length > 0;
+        recentUploads.forEach((entry) => {
+            const item = document.createElement('div');
+            item.className = 'pkcal-uploads__item';
+            const pick = document.createElement('button');
+            pick.type = 'button';
+            pick.className = 'pkcal-uploads__pick';
+            pick.setAttribute('aria-label', config.labels.add_image);
+            const thumb = document.createElement('img');
+            thumb.alt = '';
+            thumb.src = entry.url || (entry.url = URL.createObjectURL(entry.blob));
+            pick.appendChild(thumb);
+            pick.addEventListener('click', () => {
+                addImageResults([entry], null);
+                render();
+            });
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'pkcal-uploads__delete';
+            del.setAttribute('aria-label', config.labels.delete);
+            del.textContent = '\u00d7';
+            del.addEventListener('click', () => {
+                recentUploads = recentUploads.filter((item2) => item2.id !== entry.id);
+                renderUploads();
+                if (store) {
+                    store.put('uploads', recentUploads.map((item2) => ({
+                        id: item2.id, blob: item2.blob,
+                        width: item2.width, height: item2.height
+                    }))).catch(() => {});
+                }
+            });
+            item.appendChild(pick);
+            item.appendChild(del);
+            grid.appendChild(item);
+        });
+    }
+
+    function loadRecentUploads() {
+        if (!store) return Promise.resolve();
+        return store.get('uploads').then((saved) => {
+            if (!Array.isArray(saved)) return null;
+            return Promise.all(saved.slice(0, 24).map((entry) =>
+                loadImageFromBlob(entry.blob).then((img) => ({
+                    id: entry.id, blob: entry.blob, img,
+                    width: entry.width || img.naturalWidth,
+                    height: entry.height || img.naturalHeight
+                })).catch(() => null))).then((entries) => {
+                recentUploads = entries.filter(Boolean);
+                renderUploads();
+            });
+        }).catch(() => {});
+    }
+
+    function openUploadsPanel() {
+        const btn = root.querySelector('[data-pkcal-rail="uploads"]');
+        const drawer = root.querySelector('[data-pkcal-drawer]');
+        const view = root.querySelector('[data-pkcal-drawer-view="uploads"]');
+        if (btn && (!drawer || drawer.hidden || (view && view.hidden))) btn.click();
+        renderUploads();
+    }
+
+    function bindUploadsPanel() {
+        const input = root.querySelector('[data-pkcal-uploads-input]');
+        const drop = root.querySelector('[data-pkcal-uploads-drop]');
+        const pick = root.querySelector('[data-pkcal-uploads-pick]');
+        if (!input || !drop) return;
+        if (pick) pick.addEventListener('click', () => input.click());
+        drop.addEventListener('click', () => input.click());
+        drop.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                input.click();
+            }
+        });
+        input.addEventListener('change', () => {
+            if (input.files.length) addImageFiles(input.files, null);
+            input.value = '';
+        });
+        ['dragover', 'dragenter'].forEach((name) =>
+            drop.addEventListener(name, (event) => {
+                event.preventDefault();
+                drop.classList.add('is-over');
+            }));
+        ['dragleave', 'drop'].forEach((name) =>
+            drop.addEventListener(name, (event) => {
+                event.preventDefault();
+                drop.classList.remove('is-over');
+            }));
+        drop.addEventListener('drop', (event) => {
+            if (event.dataTransfer.files.length) {
+                addImageFiles(event.dataTransfer.files, null);
+            }
+        });
+    }
+
     function bindEditor() {
         root.querySelectorAll('[data-pkcal-add-text]').forEach((addText) =>
             addText.addEventListener('click', () => {
@@ -3203,9 +3401,7 @@ function setupTool(root) {
             openTextEdit(el);
             }));
         root.querySelectorAll('[data-pkcal-add-image]').forEach((addImage) =>
-            addImage.addEventListener('click', () => {
-                openUpload('image-' + Date.now(), true);
-            }));
+            addImage.addEventListener('click', openUploadsPanel));
         const viewport = root.querySelector('[data-pkcal-viewport]');
         if (viewport) {
             viewport.addEventListener('dragover', (event) => {
@@ -3645,9 +3841,7 @@ function setupTool(root) {
         } catch (error) { /* storage may be unavailable */ }
 
         root.querySelectorAll('[data-pkcal-upload-open]').forEach((uploadOpen) =>
-            uploadOpen.addEventListener('click', () => {
-                openUpload('image-' + Date.now(), true);
-            }));
+            uploadOpen.addEventListener('click', openUploadsPanel));
         const undoBtn = root.querySelector('[data-pkcal-undo]');
         const redoBtn = root.querySelector('[data-pkcal-redo]');
         if (undoBtn) undoBtn.addEventListener('click', undo);
@@ -4334,6 +4528,8 @@ function setupTool(root) {
     bindContextMenu();
     bindStage();
     bindExport();
+    bindUploadsPanel();
+    loadRecentUploads();
     render();
     const fontsReady = document.fonts && document.fonts.ready
         ? document.fonts.ready : Promise.resolve();

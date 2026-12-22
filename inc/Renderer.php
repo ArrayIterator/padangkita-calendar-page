@@ -397,6 +397,11 @@ final class Renderer
             ],
             'color' => __('Color', 'padangkita-calendar-page'),
             'bold' => __('Bold', 'padangkita-calendar-page'),
+            'italic' => __('Italic', 'padangkita-calendar-page'),
+            'underline' => __('Underline', 'padangkita-calendar-page'),
+            'flip_horizontal' => __('Flip horizontal', 'padangkita-calendar-page'),
+            'flip_vertical' => __('Flip vertical', 'padangkita-calendar-page'),
+            'calendar_settings' => __('Calendar settings', 'padangkita-calendar-page'),
             'align' => __('Align', 'padangkita-calendar-page'),
             'left' => __('Left', 'padangkita-calendar-page'),
             'center' => __('Center', 'padangkita-calendar-page'),
@@ -465,6 +470,8 @@ final class Renderer
             'output_size' => __('Output size', 'padangkita-calendar-page'),
             'elements' => __('Elements', 'padangkita-calendar-page'),
             'uploads' => __('Uploads', 'padangkita-calendar-page'),
+            'recent_uploads' => __('Recent uploads', 'padangkita-calendar-page'),
+            'no_uploads' => __('No uploads yet. Upload an image and it will appear here.', 'padangkita-calendar-page'),
             'text_label' => __('Text', 'padangkita-calendar-page'),
             'copy' => __('Copy', 'padangkita-calendar-page'),
             'paste' => __('Paste', 'padangkita-calendar-page'),
@@ -879,8 +886,26 @@ final class Renderer
             . esc_html__('Double-click any text on the canvas to edit it inline.', $t)
             . '</p></div>'
             . '<div data-pkcal-drawer-view="uploads" hidden>'
-            . $action('data-pkcal-upload-open', __('Upload image', $t), $uploadPath)
-            . $action('data-pkcal-add-image', __('Add image', $t), $imagePath)
+            . '<button type="button" class="pkcal-uploads__button"'
+            . ' data-pkcal-uploads-pick>'
+            . self::icon($uploadPath, 18) . '<span>'
+            . esc_html__('Upload image', $t) . '</span></button>'
+            . '<input type="file" accept="image/*" multiple hidden'
+            . ' data-pkcal-uploads-input>'
+            . '<div class="pkcal-uploads__drop" data-pkcal-uploads-drop'
+            . ' tabindex="0" role="button" aria-label="'
+            . esc_attr__('Upload image', $t) . '">'
+            . self::icon($imagePath, 28)
+            . '<strong>' . esc_html__('Drag and drop an image here', $t)
+            . '</strong><span>'
+            . esc_html__('or click to choose from your device', $t)
+            . '</span></div>'
+            . '<h3 class="pkcal-uploads__title">'
+            . esc_html__('Recent uploads', $t) . '</h3>'
+            . '<div class="pkcal-uploads__grid" data-pkcal-uploads-grid></div>'
+            . '<p class="pkcal-field__hint" data-pkcal-uploads-empty>'
+            . esc_html__('No uploads yet. Upload an image and it will appear here.', $t)
+            . '</p>'
             . '<p class="pkcal-field__hint">'
             . esc_html__('Large images are compressed in your browser before use. Nothing is uploaded to the server.', $t)
             . '</p></div>'

@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.6.2\n"
+"Project-Id-Version: padangkita-calendar-page 0.6.3\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 06:29+0000\n"
 "PO-Revision-Date: 2026-12-22 05:27+0000\n"
@@ -984,3 +984,27 @@ msgstr "Hari libur bulan ini"
 #: templates/calendar-page.php:36
 msgid "About this calendar"
 msgstr "Tentang kalender ini"
+
+msgid "Italic"
+msgstr "Miring"
+
+msgid "Underline"
+msgstr "Garis bawah"
+
+msgid "Flip horizontal"
+msgstr "Balik horizontal"
+
+msgid "Flip vertical"
+msgstr "Balik vertikal"
+
+msgid "Calendar settings"
+msgstr "Pengaturan kalender"
+
+msgid "Recent uploads"
+msgstr "Unggahan terbaru"
+
+msgid "No uploads yet. Upload an image and it will appear here."
+msgstr "Belum ada unggahan. Unggah gambar dan gambar akan muncul di sini."
+
+msgid "or click to choose from your device"
+msgstr "atau klik untuk memilih dari perangkat Anda"

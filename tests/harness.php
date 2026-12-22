@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.2');
+define('PKCAL_VERSION', '0.6.3');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -543,7 +543,7 @@ check('empty image never drawn on canvas',
     !str_contains($canvasJs, 'hexA(c.accent, 0.10)')
     && str_contains($canvasJs, 'pruneEmptyImages')
     && str_contains($canvasJs, 'pkcal-element__empty')
-    && str_contains($canvasJs, "openUpload('image-' + Date.now(), true)"));
+    && str_contains($canvasJs, 'openUploadsPanel'));
 check('settings panel groups do not clip',
     str_contains($css, '.pkcal-panel__body { display: block; }')
     && str_contains($css, '.pkcal-group { overflow: visible;'));
@@ -578,7 +578,7 @@ check('free images independent of background',
     && str_contains($canvasJs, 'addImageFiles(event.dataTransfer.files, stagePoint(event))')
     && str_contains($canvasJs, "document.addEventListener('paste'")
     && str_contains($canvasJs, 'pendingUpload.create ? files : files.slice(0, 1)')
-    && substr_count($canvasJs, "openUpload('image-' + Date.now(), true)") >= 2
+    && substr_count($canvasJs, 'openUploadsPanel') >= 2
     && !str_contains($canvasJs, "? el.id : 'background'"));
 check('layer controls context keyboard only, not toolbar',
     !str_contains($canvasJs, 'data-tb="layer-front"')
@@ -654,6 +654,23 @@ foreach ($templates as $template) {
     }
 }
 check('templates flat readable typography', $templatesFlatReadable);
+
+check('canva toolbar text image calendar, segmented font filter',
+    str_contains($canvasJs, "data-tb=\"italic\"")
+    && str_contains($canvasJs, "data-tb=\"underline\"")
+    && str_contains($canvasJs, "data-tb=\"lineHeight\"")
+    && str_contains($canvasJs, "tbButton('flipH'")
+    && str_contains($canvasJs, "action === 'year'")
+    && str_contains($css, '.pkcal-font-cats { display: flex; flex-wrap: nowrap;')
+    && str_contains($css, '.pkcal-font-cat.is-active { background: #fff;'));
+check('uploads left panel grid recent indexeddb',
+    str_contains($html, 'data-pkcal-uploads-grid')
+    && str_contains($html, 'data-pkcal-uploads-drop')
+    && str_contains($html, 'data-pkcal-uploads-pick')
+    && str_contains($canvasJs, "store.put('uploads'")
+    && str_contains($canvasJs, 'recordRecentUploads(results)')
+    && str_contains($canvasJs, 'openUploadsPanel')
+    && str_contains($css, '.pkcal-uploads__grid'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

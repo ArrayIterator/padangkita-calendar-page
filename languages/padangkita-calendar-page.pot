@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: padangkita-calendar-page 0.6.2\n"
+"Project-Id-Version: padangkita-calendar-page 0.6.3\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 06:29+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -969,4 +969,28 @@ msgstr ""
 
 #: templates/calendar-page.php:36
 msgid "About this calendar"
+msgstr ""
+
+msgid "Italic"
+msgstr ""
+
+msgid "Underline"
+msgstr ""
+
+msgid "Flip horizontal"
+msgstr ""
+
+msgid "Flip vertical"
+msgstr ""
+
+msgid "Calendar settings"
+msgstr ""
+
+msgid "Recent uploads"
+msgstr ""
+
+msgid "No uploads yet. Upload an image and it will appear here."
+msgstr ""
+
+msgid "or click to choose from your device"
 msgstr ""

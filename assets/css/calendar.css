@@ -1009,15 +1009,23 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     .pkcal-zoombar__slider { width: 72px; }
 }
 
-/* Font picker: one search field, wrapping category chips. */
-.pkcal-font-cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
-.pkcal-font-cat { flex: none; min-height: 36px; padding: 7px 14px;
-    border: 1px solid #d7e0ec; border-radius: 999px; background: #fff;
-    color: #43506a; font: inherit; font-size: 13px; font-weight: 700;
-    cursor: pointer; transition: background-color 150ms ease, color 150ms ease,
-        border-color 150ms ease; }
-.pkcal-font-cat:hover { background: #eef3fa; }
-.pkcal-font-cat.is-active { background: #052962; border-color: #052962; color: #fff; }
+/* Font picker: premium segmented category filter. */
+.pkcal-font-cats { display: flex; flex-wrap: nowrap; gap: 2px; margin: 14px 0 4px;
+    padding: 4px; border-radius: 12px; background: #e9eef5;
+    overflow-x: auto; scrollbar-width: none; }
+.pkcal-font-cats::-webkit-scrollbar { display: none; }
+.pkcal-font-cat { flex: 1 0 auto; min-height: 34px; padding: 7px 14px;
+    border: none; border-radius: 9px; background: transparent;
+    color: #5b6a82; font: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+    transition: background-color 150ms ease, color 150ms ease; }
+.pkcal-font-cat:hover { color: #052962; }
+.pkcal-font-cat.is-active { background: #fff; color: #052962;
+    box-shadow: 0 1px 3px rgba(3, 29, 70, 0.12); }
+.pkcal-toolbar__spacing { display: inline-flex; align-items: center; gap: 10px; }
+.pkcal-toolbar__spacing label { display: inline-flex; align-items: center; gap: 5px;
+    color: #a7abb8; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; }
+.pkcal-toolbar__spacing input[type="range"] { width: 64px; accent-color: #f4b942; }
 .pkcal-font-fetch-row { display: flex; align-items: center; gap: 12px;
     width: 100%; box-sizing: border-box; margin: 8px 0; padding: 12px 14px;
     border: 1px solid #d7e0ec; border-radius: 12px; background: #f8fafc;
@@ -1052,3 +1060,27 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-font-item__check::after { content: ""; position: absolute; left: 5px; top: 2px;
     width: 6px; height: 11px; border-right: 2.5px solid #052962;
     border-bottom: 2.5px solid #052962; transform: rotate(45deg); }
+
+/* Uploads panel: Canva-style left drawer. */
+.pkcal-uploads__button { width: 100%; min-height: 44px; display: flex;
+    align-items: center; justify-content: center; gap: 9px; border: none;
+    border-radius: 10px; background: #f4b942; color: #202b3c; font: inherit;
+    font-size: 14px; font-weight: 800; cursor: pointer; }
+.pkcal-uploads__button:hover { background: #ffc95e; }
+.pkcal-uploads__drop { margin-top: 14px; padding: 26px 16px; display: grid;
+    justify-items: center; gap: 6px; text-align: center; cursor: pointer;
+    border: 1.5px solid #4a4b55; border-radius: 12px; color: #fff; }
+.pkcal-uploads__drop span { color: #a7abb8; font-size: 12.5px; }
+.pkcal-uploads__drop:hover, .pkcal-uploads__drop.is-over {
+    border-color: #f4b942; background: #33343c; }
+.pkcal-uploads__title { margin: 20px 0 10px; color: #fff; font-size: 14px; }
+.pkcal-uploads__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pkcal-uploads__item { position: relative; }
+.pkcal-uploads__pick { width: 100%; padding: 0; border: 1px solid #3a3b44;
+    border-radius: 10px; overflow: hidden; background: #33343c; cursor: pointer; }
+.pkcal-uploads__pick:hover { border-color: #f4b942; }
+.pkcal-uploads__pick img { display: block; width: 100%; height: 92px;
+    object-fit: cover; }
+.pkcal-uploads__delete { position: absolute; top: 6px; right: 6px; width: 24px;
+    height: 24px; border: none; border-radius: 50%; background: rgba(20,20,24,0.85);
+    color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
