@@ -1309,7 +1309,6 @@ function geometry(state, holidayCount) {
             }
             const remaining = Math.max(36,
                 contentH - headerH - legendH - footerH);
-            const monthsShare = monthsH / Math.max(1, monthsH + listH);
             /* Holiday list text stays at full readable size:
              * it gets its natural height and the month cells
              * give up the space, they have far more of it. */
