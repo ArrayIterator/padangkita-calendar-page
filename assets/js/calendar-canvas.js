@@ -255,6 +255,8 @@ function applyTemplate(state, preset, monthCounts, years, defaults) {
     state.designWidth = settings.designWidth || 0;
     state.designHeight = settings.designHeight || 0;
     state.months = (monthCounts && monthCounts[state.layout]) || state.months || 1;
+    state.startMonth = 1;
+    state.gridStyle = 'none';
     if (defaults) {
         if (!String(state.headerTitle || '').trim()) {
             state.headerTitle = defaults.headerTitle || '';
@@ -1489,7 +1491,7 @@ function setupTool(root) {
             bg.w = g.w;
             bg.h = g.h;
         }
-        design = { w: g.w, h: g.h };
+        if (target === canvas) design = { w: g.w, h: g.h };
         target.width = g.w * scale;
         target.height = g.h * scale;
         const ctx = target.getContext('2d');
@@ -1855,7 +1857,9 @@ function setupTool(root) {
             ctx.fillStyle = hexA(c.text, 0.14);
             for (let gx = el.x + 24; gx < el.x + el.w - 12; gx += 28) {
                 for (let gy = el.y + 20; gy < el.y + el.h - 12; gy += 28) {
-                    ctx.fillRect(gx, gy, 5, 5);
+                    ctx.beginPath();
+                    ctx.arc(gx, gy, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
                 }
             }
             ctx.fillStyle = c.accent;
@@ -1875,9 +1879,6 @@ function setupTool(root) {
             ctx.fillStyle = c.accent;
             ctx.fillRect(el.x + 36, el.y + 26, 60, 6);
         } else if (style === 'redframe') {
-            ctx.strokeStyle = c.accent;
-            ctx.lineWidth = 10;
-            ctx.strokeRect(el.x + 5, el.y + 5, el.w - 10, el.h - 10);
             ctx.fillStyle = c.accent;
             ctx.fillRect(el.x + el.w * 0.58, el.y, 10, el.h);
             ctx.font = font('800', Math.min(el.h * 0.44, el.w * 0.11));
@@ -2107,10 +2108,6 @@ function setupTool(root) {
             ctx.font = font(monthTypo.bold ? '800' : '400', labelSize);
         }
         ctx.fillText(monthLabel, monthX, y + g.titleH * 0.72);
-        if (style === 'modular' || style === 'redframe') {
-            ctx.fillStyle = c.accent;
-            ctx.fillRect(x, y + g.titleH * 0.86, w, style === 'redframe' ? 3 : 1.5);
-        }
         if (style === 'numerals') {
             ctx.fillStyle = hexA(c.accent, 0.16);
             ctx.font = font('800', g.titleH * 1.5);
@@ -2133,27 +2130,6 @@ function setupTool(root) {
                 y + g.titleH + g.weekdayH * 0.7);
         });
         ctx.textAlign = 'left';
-        if (state.gridStyle === 'lines' || state.gridStyle === 'cells') {
-            ctx.strokeStyle = hexA(c.text, 0.16);
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x, y + g.titleH + g.weekdayH);
-            ctx.lineTo(x + w, y + g.titleH + g.weekdayH);
-            for (let row = 1; row <= 6; row++) {
-                const ly = y + g.titleH + g.weekdayH + row * g.cellH;
-                ctx.moveTo(x, ly);
-                ctx.lineTo(x + w, ly);
-            }
-            if (state.gridStyle === 'cells') {
-                for (let col = 0; col <= 7; col++) {
-                    ctx.moveTo(x + col * cellW, y + g.titleH + g.weekdayH);
-                    ctx.lineTo(x + col * cellW,
-                        y + g.titleH + g.weekdayH + 6 * g.cellH);
-                }
-            }
-            ctx.stroke();
-        }
-
         const first = new Date(Date.UTC(year, month - 1, 1));
         const lead = state.weekStart === 'sunday'
             ? first.getUTCDay() : (first.getUTCDay() + 6) % 7;
@@ -2168,11 +2144,6 @@ function setupTool(root) {
             const iso = isoDate(year, month, day);
             const holiday = state.showHolidays && state.country !== 'none'
                 ? holidays[iso] : null;
-            if (holiday && state.holidayStyle !== 'dot'
-                && state.holidayStyle !== 'ring') {
-                ctx.fillStyle = hexA(dayColor(isoWeekday, holiday), 0.12);
-                ctx.fillRect(cx + 2, cy + 2, cellW - 4, g.cellH - 4);
-            }
             const isToday = state.showToday && iso === config.today;
             ctx.fillStyle = isToday ? c.accent : dayColor(isoWeekday, holiday);
             ctx.font = font(dayTypo.bold || holiday || isToday ? '800' : '600', numSize);
@@ -2188,14 +2159,18 @@ function setupTool(root) {
             ctx.textAlign = 'left';
             if (holiday && state.holidayStyle === 'dot') {
                 ctx.fillStyle = dayColor(isoWeekday, holiday);
-                ctx.fillRect(cx + cellW / 2 - cellLayout.markerSize / 2,
-                    cy + cellLayout.markerY,
-                    cellLayout.markerSize, cellLayout.markerSize);
+                ctx.beginPath();
+                ctx.arc(cx + cellW / 2,
+                    cy + cellLayout.markerY + cellLayout.markerSize / 2,
+                    cellLayout.markerSize / 2, 0, Math.PI * 2);
+                ctx.fill();
             } else if (holiday && state.holidayStyle === 'ring') {
                 ctx.strokeStyle = dayColor(isoWeekday, holiday);
                 ctx.lineWidth = 1.6;
-                ctx.strokeRect(cx + cellW / 2 - numSize * 0.72,
-                    cy + numSize * 0.1, numSize * 1.44, numSize * 1.44);
+                ctx.beginPath();
+                ctx.arc(cx + cellW / 2, cy + numSize * 0.82,
+                    numSize * 0.72, 0, Math.PI * 2);
+                ctx.stroke();
             }
             if (holiday && cellLayout.maxLines > 0) {
                 ctx.font = font(holidayTypo.bold ? '700' : '500', labelSize);
@@ -2230,7 +2205,10 @@ function setupTool(root) {
         let lx = x;
         entries.forEach(([color, label]) => {
             ctx.fillStyle = color;
-            ctx.fillRect(lx + 1, y + 8 * scale, 12 * scale, 12 * scale);
+            ctx.beginPath();
+            ctx.arc(lx + 7 * scale, y + 14 * scale, 6 * scale,
+                0, Math.PI * 2);
+            ctx.fill();
             ctx.fillStyle = c.text;
             ctx.fillText(label, lx + 20 * scale, y + 20 * scale);
             lx += (34 + ctx.measureText(label).width / scale + 26) * scale;
@@ -4468,7 +4446,7 @@ function setupTool(root) {
             state = { ...freshState(), ...saved.state };
             ensurePages(state);
             const coreOnly = (state.elements || []).every((el) =>
-                ['background','header','title','subtitle','calendar','list','footer'].includes(el.id));
+                ['background','headerImage','title','subtitle','calendar','list','footer'].includes(el.id));
             if (state.pages.length === 1 && state.months === 1
                 && (state.layout === 'month' || state.layout === 'month-side')
                 && state.startMonth === 12 && coreOnly) {
@@ -5912,7 +5890,7 @@ function setupTool(root) {
         const copy = pageSnapshot(state);
         copy.startMonth = (copy.startMonth % 12) + 1;
         copy.elements = (copy.elements || []).filter((el) =>
-            ['background','header','title','subtitle','calendar','list','footer'].includes(el.id));
+            ['background','headerImage','title','subtitle','calendar','list','footer'].includes(el.id));
         state.pages.push({ id: uniqueElementId('page'), name: 'Page', state: copy });
         switchPage(state.pages.length - 1);
     }

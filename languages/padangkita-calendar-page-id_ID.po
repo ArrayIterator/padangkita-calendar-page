@@ -809,8 +809,8 @@ msgid "Recent uploads"
 msgstr "Unggahan terbaru"
 
 #: inc/Renderer.php:269
-msgid "Red Frame"
-msgstr "Bingkai Merah"
+msgid "Red Split"
+msgstr "Merah Terbelah"
 
 #: inc/Renderer.php:844
 msgid "Redo"

@@ -516,8 +516,8 @@ check('previous template sets deleted', !str_contains(json_encode($templates),
     && count($templates) === 6);
 check('templates carry typography defaults', isset(
     $templates[0]['settings']['typography']['holiday']['size']));
-check('defaults modern dot marker lines grid',
-    $defaults['holidayStyle'] === 'dot' && $defaults['gridStyle'] === 'lines'
+check('defaults modern dot marker no grid boxes',
+    $defaults['holidayStyle'] === 'dot' && $defaults['gridStyle'] === 'none'
     && $defaults['font'] === 'g:Inter'
     && $defaults['layout'] === 'twelve-grid');
 check('typography panel controls', str_contains($html, 'data-pkcal-typo="holiday.size"')
@@ -658,6 +658,13 @@ foreach ($templates as $template) {
     }
 }
 check('templates flat readable typography', $templatesFlatReadable);
+check('templates no boxes or borders',
+    array_unique(array_column(array_column($templates, 'settings'),
+        'gridStyle')) === ['none']
+    && !str_contains($canvasJs, 'strokeRect')
+    && !str_contains($canvasJs, "gridStyle === 'cells'")
+    && str_contains($css, '.pkcal-gallery__card, .pkcal-gallery__canvas,')
+    && str_contains($css, 'border: none; box-shadow: none;'));
 
 check('canva toolbar text image calendar, segmented font filter',
     str_contains($canvasJs, "data-tb=\"italic\"")

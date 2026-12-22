@@ -29,7 +29,8 @@ const applied = applyTemplate(
         colors: { accent: '#f00', headerBg: '#123456' } } },
     { 'twelve-grid': 12 }, [2026, 2027]);
 assert.strictEqual(applied.layout, 'twelve-grid');
-assert.strictEqual(applied.months, 2);
+assert.strictEqual(applied.startMonth, 1);
+assert.strictEqual(applied.months, 12);
 assert.strictEqual(applied.country, 'us');
 assert.strictEqual(applied.colors.bg, '#fff');
 assert.strictEqual(applied.colors.accent, '#f00');
@@ -770,3 +771,16 @@ loadedPage.colors = { text: '#ff0000' };
 applyStyleToPages(loadedPage);
 assert.strictEqual(loadedPage.pages[0].state.colors.text, '#ff0000');
 console.log('MULTI PAGE TESTS PASSED');
+
+// 0.7.3 December single-month state applying a 12-month template
+// must land on the full January-December sheet, with no grid boxes.
+const yearSheet = applyTemplate(
+    { year: 2027, startMonth: 12, months: 1, layout: 'month',
+        gridStyle: 'cells', headerTitle: 'Kalender', subtitle: '',
+        colors: {} },
+    { settings: { layout: 'twelve-grid', gridStyle: 'cells', colors: {} } },
+    { 'twelve-grid': 12 }, [2026, 2027], null);
+assert.deepStrictEqual(
+    [yearSheet.startMonth, yearSheet.months, yearSheet.gridStyle],
+    [1, 12, 'none'], 'full 12-month sheet, no grid boxes');
+console.log('NO BOX TEMPLATE TESTS PASSED');

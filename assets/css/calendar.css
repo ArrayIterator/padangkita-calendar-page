@@ -1305,3 +1305,18 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     cursor: pointer; display: block; }
 .pkcal-stack-page canvas { display: block; }
 .pkcal-preview-card { overflow: visible; }
+
+/* Templates carry no boxes or borders: preview cards, picker rows,
+ * and the landing preview sit flat on the page. Selection is shown
+ * by background only; keyboard focus keeps its outline. */
+.pkcal-gallery__card, .pkcal-gallery__canvas,
+.pkcal-tpl__row, .pkcal-tpl__swatch, .pkcal-tpl__stage,
+.pkcal-tpl__canvas, .pkcal-preview-card {
+    border: none; box-shadow: none; }
+.pkcal-gallery__card:hover, .pkcal-gallery__card.is-active,
+.pkcal-tpl__row:hover, .pkcal-tpl__row.is-selected {
+    border: none; outline: none; background: #eef3fa; }
+.pkcal-tpl__stage { background: transparent; padding: 0; }
+.pkcal-preview-card { background: transparent; padding: 0; }
+.pkcal-app:not(.is-editor-open) .pkcal-overflow-badge { display: none; }
+.pkcal-app:not(.is-editor-open) .pkcal-element { outline: none; }
