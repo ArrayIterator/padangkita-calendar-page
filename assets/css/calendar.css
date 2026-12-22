@@ -1708,3 +1708,20 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 /* Flat design: focus is an outline, never a shadow ring. */
 .pkcal-tool :focus-visible { outline: 2px solid #f4b942;
     outline-offset: 2px; box-shadow: none; }
+
+/* Page strip hide/show: flat icon toggle centered at the bottom. */
+.pkcal-pages-toggle { display: none; }
+.pkcal-app.is-editor-open .pkcal-pages-toggle { position: absolute;
+    left: 50%; bottom: 156px; z-index: 35; display: inline-flex;
+    align-items: center; justify-content: center; width: 44px;
+    height: 28px; padding: 0; border: none; border-radius: 999px;
+    background: rgba(23,24,28,0.96); color: #eceef4; cursor: pointer;
+    transform: translateX(-50%); }
+.pkcal-app.is-editor-open .pkcal-pages-toggle:hover { background: #052962;
+    color: #ffffff; }
+.pkcal-app.is-editor-open.is-pages-hidden .pkcal-pages { display: none; }
+.pkcal-app.is-editor-open.is-pages-hidden .pkcal-pages-toggle {
+    bottom: 14px; }
+.pkcal-app.is-editor-open.is-pages-hidden .pkcal-pages-toggle svg {
+    transform: rotate(180deg); }
+.pkcal-app.is-preview .pkcal-pages-toggle { display: none !important; }

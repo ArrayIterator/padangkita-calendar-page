@@ -990,6 +990,11 @@ check('joint leave marker distinct from national holiday',
     $jointDistinct && count(Renderer::templates()) === 70
     && Renderer::defaults('Kalender')['colors']['joint']
         !== Renderer::defaults('Kalender')['colors']['holiday']);
+check('page strip bottom hide show toggle remembered',
+    str_contains($html, 'data-pkcal-pages-toggle')
+    && str_contains($html, 'aria-expanded="true"')
+    && str_contains($css, '.pkcal-app.is-editor-open.is-pages-hidden .pkcal-pages')
+    && str_contains($canvasJs, "localStorage.setItem('pkcal-pages'"));
 check('center hover actions and full page gallery pagination',
     str_contains($html, 'data-pkcal-fullscreen-center')
     && str_contains($html, 'data-pkcal-fullpage')

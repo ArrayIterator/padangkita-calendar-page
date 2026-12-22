@@ -819,6 +819,18 @@ final class Renderer
             . '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"'
             . ' stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
             . '<div class="pkcal-pages" data-pkcal-pages></div>'
+            . '<button type="button" class="pkcal-pages-toggle"'
+            . ' data-pkcal-pages-toggle aria-expanded="true"'
+            . ' data-hide-label="'
+            . esc_attr__('Hide pages', 'padangkita-calendar-page')
+            . '" data-show-label="'
+            . esc_attr__('Show pages', 'padangkita-calendar-page')
+            . '" aria-label="'
+            . esc_attr__('Hide pages', 'padangkita-calendar-page')
+            . '" title="' . esc_attr__('Hide pages', 'padangkita-calendar-page')
+            . '">'
+            . self::icon('<path d="m6 9 6 6 6-6"/>', 18)
+            . '</button>'
             . self::zoombarHtml()
             . '<button type="button" class="pkcal-fullscreen-btn" data-pkcal-fullscreen'
             . ' aria-pressed="false" aria-label="'

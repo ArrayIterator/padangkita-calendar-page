@@ -5764,6 +5764,28 @@ function setupTool(root) {
             if (localStorage.getItem('pkcal-topbar') === 'collapsed') setTopbarCollapsed(true);
         } catch (error) { /* storage may be unavailable */ }
 
+        const pagesToggle = root.querySelector('[data-pkcal-pages-toggle]');
+        function setPagesHidden(hidden) {
+            if (app) app.classList.toggle('is-pages-hidden', hidden);
+            if (pagesToggle) {
+                const label = hidden ? pagesToggle.dataset.showLabel
+                    : pagesToggle.dataset.hideLabel;
+                pagesToggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+                pagesToggle.setAttribute('aria-label', label || '');
+                pagesToggle.title = label || '';
+            }
+            try {
+                localStorage.setItem('pkcal-pages', hidden ? 'hidden' : 'open');
+            } catch (error) { /* storage may be unavailable */ }
+        }
+        if (pagesToggle) {
+            pagesToggle.addEventListener('click', () => setPagesHidden(
+                !(app && app.classList.contains('is-pages-hidden'))));
+        }
+        try {
+            if (localStorage.getItem('pkcal-pages') === 'hidden') setPagesHidden(true);
+        } catch (error) { /* storage may be unavailable */ }
+
         root.querySelectorAll('[data-pkcal-upload-open]').forEach((uploadOpen) =>
             uploadOpen.addEventListener('click', openUploadsPanel));
         const undoBtn = root.querySelector('[data-pkcal-undo]');

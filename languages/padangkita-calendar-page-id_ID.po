@@ -1563,3 +1563,9 @@ msgstr "Layar Penuh"
 #: inc/Renderer.php
 msgid "Full Page"
 msgstr "Halaman Penuh"
+
+msgid "Hide pages"
+msgstr "Sembunyikan halaman"
+
+msgid "Show pages"
+msgstr "Tampilkan halaman"

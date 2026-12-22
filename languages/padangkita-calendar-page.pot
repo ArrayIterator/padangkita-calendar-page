@@ -1550,3 +1550,9 @@ msgstr ""
 #: inc/Renderer.php
 msgid "Full Page"
 msgstr ""
+
+msgid "Hide pages"
+msgstr ""
+
+msgid "Show pages"
+msgstr ""
