@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /*
  * Server shell for the client-side calendar tool: builder panel markup,
  * canvas element, JSON payload with built-in defaults and the initial
- * country's holidays, plus real HTML heading and holiday list around
+ * country's holidays, plus real HTML heading around
  * the canvas for search engines and no-JS visitors. All customization
  * after that happens in the browser (assets/js/calendar-canvas.js);
  * nothing is stored server-side.
@@ -573,7 +573,6 @@ final class Renderer
                 . '<span>' . esc_html($template['name']) . '</span></button>';
         }
         $html .= '</div></section>';
-        $html .= self::holidayListHtml($defaults, $holidays);
         $html .= self::templatesPopupHtml();
         $html .= self::editorPopupsHtml();
         $html .= '</div>';
@@ -1405,52 +1404,4 @@ final class Renderer
         return $html . '</div></section>';
     }
 
-    /**
-     * @param array<string, mixed> $defaults
-     * @param array<string, array{name:string, type:string}> $holidays
-     */
-    private static function holidayListHtml(array $defaults, array $holidays): string
-    {
-        $today = Frontend::today();
-        $prefix = $today->format('Y-m-');
-        $html = '<div class="pkcal-seo-list"><h2>'
-            . esc_html__('Public holidays this month', 'padangkita-calendar-page') . '</h2><ul>';
-        $found = false;
-        foreach ($holidays as $iso => $holiday) {
-            if (!str_starts_with($iso, $prefix)) {
-                continue;
-            }
-            $found = true;
-            $html .= '<li>' . esc_html(self::humanDate($iso)) . ' - '
-                . esc_html($holiday['name']) . ' ('
-                . esc_html($holiday['type'] === 'joint_leave'
-                    ? __('Joint leave', 'padangkita-calendar-page')
-                    : __('National holiday', 'padangkita-calendar-page'))
-                . ')</li>';
-        }
-        if (!$found) {
-            $html .= '<li>' . esc_html__('No public holidays in this period.', 'padangkita-calendar-page') . '</li>';
-        }
-        $html .= '</ul>';
-        $decree = Holidays::decree($defaults['country'], (int) $today->format('Y'));
-        if ($decree !== null && $decree['decree'] !== '') {
-            $html .= '<p>' . esc_html($decree['decree']);
-            if ($decree['source'] !== '') {
-                $html .= ' - <a href="' . esc_url($decree['source'])
-                    . '" target="_blank" rel="noopener">'
-                    . esc_html__('Source', 'padangkita-calendar-page') . '</a>';
-            }
-            $html .= '</p>';
-        }
-        return $html . '</div>';
-    }
-
-    public static function humanDate(string $iso): string
-    {
-        $parts = explode('-', $iso);
-        if (count($parts) !== 3) {
-            return $iso;
-        }
-        return (int) $parts[2] . ' ' . self::monthNames('id')[(int) $parts[1] - 1] . ' ' . $parts[0];
-    }
 }

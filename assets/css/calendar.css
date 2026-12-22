@@ -42,9 +42,6 @@
 .pkcal-canvas { display: block; width: 100%; height: auto; }
 .pkcal-fallback { display: none; }
 .pkcal-fallback__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.pkcal-seo-list { margin-top: 22px; background: #fff; border: 1px solid #dce2ea;
-    border-radius: 14px; padding: 16px 20px; }
-.pkcal-seo-list h2 { margin-top: 0; color: #052962; font-size: 20px; }
 .pkcal-content { margin-top: 22px; background: #fff; border: 1px solid #dce2ea;
     border-radius: 14px; padding: 16px 20px; line-height: 1.65; }
 .pkcal-footer { text-align: center; margin-top: 24px; }
@@ -275,7 +272,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-shell { position: fixed; left: 0; right: 0; bottom: 0;
     top: var(--pkcal-admin-bar, 0px); max-width: none; padding: 0; margin: 0; }
 .pkcal-tool { height: 100%; position: relative; }
-.pkcal-tool__head, .pkcal-seo-list, .pkcal-content, .pkcal-footer {
+.pkcal-tool__head, .pkcal-content, .pkcal-footer {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .pkcal-app { position: relative; height: 100%; border-radius: 0; box-shadow: none; }
@@ -1150,7 +1147,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-inline-editor { overflow-wrap: anywhere; word-break: break-word;
     transform-origin: center center; }
 
-/* Page first: article, preview, and holiday list scroll normally;
+/* Page first: article and preview scroll normally;
  * the editor opens as a fullscreen overlay on demand. */
 html:has(body.pkcal-body), body.pkcal-body { height: auto; overflow: auto;
     overscroll-behavior: auto; }
@@ -1158,7 +1155,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-shell { position: static; max-width: 1120px; margin: 0 auto;
     padding: 28px 20px 48px; }
 .pkcal-tool { height: auto; }
-.pkcal-tool__head, .pkcal-seo-list, .pkcal-content, .pkcal-footer {
+.pkcal-tool__head, .pkcal-content, .pkcal-footer {
     position: static; width: auto; height: auto; overflow: visible;
     clip: auto; clip-path: none; white-space: normal; }
 .pkcal-tool__head { display: grid; gap: 10px; justify-items: start;
@@ -1179,7 +1176,6 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app:not(.is-editor-open) .pkcal-overlay { pointer-events: none; }
 .pkcal-app.is-editor-open { position: fixed; inset: 0; z-index: 9999;
     height: auto; min-height: 0; border-radius: 0; }
-.pkcal-seo-list { margin-top: 32px; color: #202b3c; line-height: 1.7; }
 .pkcal-content { margin-top: 32px; color: #202b3c; line-height: 1.75; }
 .pkcal-footer { margin-top: 40px; padding-top: 18px;
     border-top: 1px solid #d7e0ec; }
@@ -1207,4 +1203,15 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-toolbar { max-width: calc(100% - 88px); overflow-x: auto;
     scrollbar-width: none; }
 .pkcal-toolbar::-webkit-scrollbar { display: none; }
-.pkcal-seo-list p { font-size: 13px; color: #687386; }
+
+/* Landing preview is the clean design alone; the dark dotted
+ * editor stage exists only inside the opened editor. */
+.pkcal-app:not(.is-editor-open) { background: transparent;
+    border-radius: 0; box-shadow: none; overflow: visible;
+    min-height: 0; }
+.pkcal-app:not(.is-editor-open) .pkcal-viewport { background: transparent; }
+.pkcal-app:not(.is-editor-open) .pkcal-viewport::before { content: none; }
+.pkcal-app:not(.is-editor-open) .pkcal-canvas-box { border-radius: 0;
+    box-shadow: none; background: transparent; }
+.pkcal-app:not(.is-editor-open) .pkcal-canvas { border-radius: 0; }
+.pkcal-app:not(.is-editor-open) .pkcal-stage__status { display: none; }

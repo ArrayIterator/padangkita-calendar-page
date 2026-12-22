@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.9');
+define('PKCAL_VERSION', '0.7.0');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -418,8 +418,8 @@ foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting
     check('render contains ' . $needle, str_contains($html, $needle));
 }
 check('render H1 page title', str_contains($html, '<h1 class="pkcal-tool__title">Kalender</h1>'));
-check('render SEO holiday list localized', str_contains($html, '25 Desember 2026')
-    && str_contains($html, 'Kelahiran Yesus Kristus'));
+check('render has no monthly holiday section', !str_contains($html, '25 Desember 2026')
+    && !str_contains($html, 'Public holidays this month'));
 check('render landmarks', str_contains($html, '<aside') && str_contains($html, '<section class="pkcal-app"'));
 check('render all 8 layouts offered', substr_count($html, 'pkcal-dropdown__option') >= 8
     && str_contains($html, 'data-value="twelve-poster"')
@@ -483,7 +483,6 @@ check('font labels in payload', isset($payload['labels']['upload_custom_font'],
     $payload['labels']['font_load_failed'], $payload['fontLabels']['sans'],
     $payload['labels']['font_search'], $payload['labels']['font_fetch'],
     $payload['labels']['font_not_found'], $payload['layouts']['month']));
-check('human date localized', Renderer::humanDate('2026-12-24') === '24 Desember 2026');
 check('year dropdown options are supported years',
     str_contains($html, 'data-pkcal-setting="year"')
     && str_contains($html, 'data-value="2026"')
@@ -508,7 +507,8 @@ check('template wp_head and wp_footer run', str_contains($template, '<!--wp-head
 check('template main landmark + H1', str_contains($template, '<main') && str_contains($template, '<h1'));
 check('template editor content SEO section', str_contains($template, 'pkcal-content')
     && str_contains($template, 'SEO copy about the calendar.'));
-check('template holiday list present', str_contains($template, 'pkcal-seo-list'));
+check('template has no monthly holiday section', !str_contains($template, 'pkcal-seo-list')
+    && !str_contains($template, 'Public holidays this month'));
 
 check('previous template sets deleted', !str_contains(json_encode($templates),
     'bauhaus-grid') && !str_contains(json_encode($templates), 'koran-pagi')
@@ -778,6 +778,10 @@ check('page first preview, editor overlay on demand',
     && str_contains($canvasJs, 'setEditorOpen(false)')
     && str_contains($css, '.pkcal-app.is-editor-open { position: fixed;')
     && str_contains($css, 'body.pkcal-body { margin: 0; overflow: auto;'));
+check('landing preview clean, editor stage only when open',
+    str_contains($css, '.pkcal-app:not(.is-editor-open) { background: transparent;')
+    && str_contains($css, '.pkcal-app:not(.is-editor-open) .pkcal-viewport::before { content: none; }')
+    && str_contains($canvasJs, 'app.style.height'));
 check('landing template gallery opens editor applied',
     str_contains($html, 'pkcal-gallery__grid')
     && str_contains($html, 'data-pkcal-gallery-template="year-grid"')
@@ -789,7 +793,8 @@ check('print wraps full, no decree or ellipsis in design',
     !str_contains($canvasJs, 'truncate(')
     && !str_contains($canvasJs, 'decrees')
     && str_contains($canvasJs, 'textLines(ctx, label, colW)')
-    && str_contains($html, 'pkcal-seo-list'));
+    && !str_contains($html, 'pkcal-seo-list')
+    && !str_contains($html, 'Public holidays this month'));
 check('blank subtitle default and legacy migration',
     str_contains($canvasJs, 'legacySubtitles')
     && !str_contains($html, 'official decree'));

@@ -136,8 +136,9 @@ IndexedDB the design lives for the visit only and the tool says so.
   Core and other plugin assets stay.
 - H1 is the page title, document title stays clean, semantic
   landmarks, canvas has `role="img"` and an aria-label, and a
-  server-rendered holiday list plus month grid fallback give search
-  engines and no-JS visitors real text.
+  a server-rendered month grid fallback gives search engines and
+  no-JS visitors real text. The landing page itself is title,
+  editor button, preview, template gallery, and article content.
 
 ## Holiday data
 

@@ -1516,8 +1516,18 @@ function setupTool(root) {
                 rightInset += exportPanel.offsetWidth + 12;
             }
         }
-        view = fitView(viewport.clientWidth, viewport.clientHeight,
-            design.w, design.h, topInset, bottomInset, leftInset, rightInset);
+        if (!editorOpen && app) {
+            /* Landing preview: whole design, no stage frame. */
+            const scale = Math.min(viewport.clientWidth / design.w,
+                760 / design.h);
+            view = { scale,
+                x: (viewport.clientWidth - design.w * scale) / 2, y: 0 };
+            app.style.height = Math.ceil(design.h * scale) + 'px';
+        } else {
+            if (app) app.style.height = '';
+            view = fitView(viewport.clientWidth, viewport.clientHeight,
+                design.w, design.h, topInset, bottomInset, leftInset, rightInset);
+        }
         viewTouched = false;
         applyView();
     }
