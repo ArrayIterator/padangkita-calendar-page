@@ -7488,9 +7488,7 @@ function setupTool(root) {
             btn.addEventListener('click', () => {
                 opts.format = btn.getAttribute('data-pkcal-landing-export');
                 if (state.printSize) opts.pageSize = state.printSize;
-                const trigger = root.querySelector(
-                    '[data-pkcal-download-trigger]');
-                run(trigger || btn);
+                run(btn);
             });
         });
     }

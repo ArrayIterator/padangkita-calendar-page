@@ -891,6 +891,9 @@ msgstr "Ekspor"
 msgid "Download"
 msgstr "Unduh"
 
+msgid "Download options"
+msgstr "Pilihan unduhan"
+
 #: inc/Renderer.php:711
 msgid "Page"
 msgstr "Halaman"

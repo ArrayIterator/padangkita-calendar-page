@@ -959,9 +959,13 @@ check('sidebar compact collapsible, not full height',
     && str_contains($html, 'data-pkcal-side-body="templates" hidden')
     && str_contains($css, '.pkcal-action-panel { position: static; max-height: none;')
     && str_contains($canvasJs, 'function bindSidebar()'));
-check('one download dropdown, gear settings collapsible closed',
+check('download split button, gear settings collapsible closed',
     str_contains($css, '.pkcal-action { min-height: 42px;')
     && substr_count($html, 'data-pkcal-download-trigger') === 1
+    && substr_count($html, 'data-pkcal-download-main') === 1
+    && str_contains($html, 'pkcal-download__split')
+    && str_contains($css, '.pkcal-download__main { flex: 1;')
+    && str_contains($css, 'border-left: 1px solid rgba(255,255,255,0.35);')
     && str_contains($html, 'aria-haspopup="menu" aria-expanded="false"')
     && str_contains($html, 'data-pkcal-download-menu role="menu" hidden')
     && substr_count($html, 'role="menuitem"') === 3
@@ -1066,7 +1070,7 @@ check('title editable in gear settings panel',
 check('download export loading disables trigger and items',
     str_contains($canvasJs, '[data-pkcal-download-trigger]')
     && str_contains($canvasJs, 'landingBtns.forEach')
-    && str_contains($canvasJs, 'run(trigger || btn)'));
+    && str_contains($canvasJs, 'run(btn)'));
 check('button contrast and year control narrow width',
     str_contains($css, '.pkcal-action-panel .pkcal-btn { background: #fff; color: #052962;')
     && str_contains($css, '.pkcal-action-panel .pkcal-open-editor { background: #052962; color: #fff;')
