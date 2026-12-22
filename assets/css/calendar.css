@@ -1817,3 +1817,21 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-action-panel .pkcal-download__main:disabled,
 .pkcal-action-panel .pkcal-download__trigger:disabled {
     background: #d9e1ec; color: #33445e; border-color: #c3cedd; }
+
+/* Page strip height is fixed so the zoom cluster always sits
+ * clear above it instead of sliding underneath. */
+.pkcal-app.is-editor-open .pkcal-pages { height: 184px;
+    box-sizing: border-box; }
+.pkcal-pages__row { flex: none; height: 112px; box-sizing: border-box; }
+.pkcal-page__thumb span { height: 16px; line-height: 16px; }
+.pkcal-page__add { height: 112px; min-height: 0; box-sizing: border-box; }
+.pkcal-pages__global { flex: none; height: 32px; box-sizing: border-box;
+    padding-top: 0; padding-bottom: 0; }
+.pkcal-app.is-editor-open .pkcal-pages-toggle { bottom: 184px; }
+.pkcal-app.is-editor-open .pkcal-zoombar { bottom: 212px; z-index: 36; }
+.pkcal-app.is-editor-open.is-pages-hidden .pkcal-zoombar {
+    bottom: 14px; }
+@media (max-width: 760px) {
+    .pkcal-app.is-editor-open.is-pages-hidden .pkcal-zoombar {
+        bottom: 54px; }
+}
