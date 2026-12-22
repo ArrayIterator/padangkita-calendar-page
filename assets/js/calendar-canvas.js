@@ -119,6 +119,78 @@ function drawBgPattern(ctx, w, h, pattern, color, base) {
     void base;
 }
 
+/*
+ * Typography per text role: size is a percentage of the layout
+ * base size, so every layout keeps its proportions while the
+ * visitor scales title, month, weekday, day, holiday label, list,
+ * footer, and added text independently.
+ */
+const TYPO_ROLES = ['title', 'subtitle', 'month', 'weekday', 'day',
+    'holiday', 'list', 'footer', 'text'];
+const TYPO_DEFAULTS = {
+    title: { size: 100, lineHeight: 110, letterSpacing: 0, bold: true },
+    subtitle: { size: 100, lineHeight: 130, letterSpacing: 0, bold: false },
+    month: { size: 100, lineHeight: 115, letterSpacing: 0, bold: true },
+    weekday: { size: 100, lineHeight: 115, letterSpacing: 1, bold: true },
+    day: { size: 100, lineHeight: 115, letterSpacing: 0, bold: false },
+    holiday: { size: 100, lineHeight: 120, letterSpacing: 0, bold: false },
+    list: { size: 100, lineHeight: 130, letterSpacing: 0, bold: false },
+    footer: { size: 100, lineHeight: 130, letterSpacing: 0, bold: false },
+    text: { size: 100, lineHeight: 118, letterSpacing: 0, bold: false }
+};
+
+function clampNumber(value, min, max, fallback) {
+    const number = Number(value);
+    return Number.isFinite(number)
+        ? Math.max(min, Math.min(max, number)) : fallback;
+}
+
+function normalizeTypography(input) {
+    const source = input || {};
+    const out = {};
+    TYPO_ROLES.forEach((role) => {
+        const base = TYPO_DEFAULTS[role];
+        const value = source[role] || {};
+        out[role] = {
+            size: clampNumber(value.size, 50, 220, base.size),
+            lineHeight: clampNumber(value.lineHeight, 80, 220, base.lineHeight),
+            letterSpacing: clampNumber(value.letterSpacing, -3, 14,
+                base.letterSpacing),
+            bold: value.bold === undefined ? base.bold : !!value.bold
+        };
+    });
+    return out;
+}
+
+function typoFor(state, role) {
+    return normalizeTypography(state && state.typography)[role]
+        || TYPO_DEFAULTS.text;
+}
+
+function typoSize(base, typo) {
+    return Math.max(6, base * typo.size / 100);
+}
+
+const SIZE_PRESETS = {
+    'a4-portrait': [1240, 1754],
+    'a4-landscape': [1754, 1240],
+    'a3-portrait': [1754, 2480],
+    'a3-landscape': [2480, 1754],
+    'square': [1080, 1080],
+    'story': [1080, 1920]
+};
+
+function normalizeDesignSize(state) {
+    const preset = SIZE_PRESETS[state && state.sizePreset];
+    if (preset) return { preset: state.sizePreset, width: preset[0], height: preset[1] };
+    if (state && state.sizePreset === 'custom') {
+        return { preset: 'custom',
+            width: Math.round(clampNumber(state.designWidth, 320, 6000, 0)),
+            height: Math.round(clampNumber(state.designHeight, 320, 6000, 0)) };
+    }
+    return { preset: 'auto', width: 0, height: 0 };
+}
+
 function monthSequence(year, startMonth, count) {
     const months = [];
     for (let i = 0; i < count; i++) {
@@ -155,6 +227,7 @@ function applyTemplate(state, preset, monthCounts, years) {
         if (key !== 'colors') state[key] = settings[key];
     });
     state.colors = { ...state.colors, ...(settings.colors || {}) };
+    state.typography = normalizeTypography(settings.typography);
     if (!settings.bgMode) state.bgMode = 'color';
     if (!settings.bgPattern) state.bgPattern = 'plain';
     state.months = (monthCounts && monthCounts[state.layout]) || state.months || 1;
@@ -594,31 +667,61 @@ function dropdownNextIndex(current, key, count) {
 
 function geometry(state, holidayCount) {
     const spec = SPECS[state.layout] || SPECS.month;
+    const typo = normalizeTypography(state.typography);
+    const size = normalizeDesignSize(state);
+    const designW = size.width || spec.w;
+    const widthScale = designW / spec.w;
     const months = monthSequence(state.year, state.startMonth, state.months);
-    const pad = Math.round(spec.w * 0.035);
-    const gap = Math.round(spec.w * 0.018);
+    const pad = Math.round(designW * 0.035);
+    const gap = Math.round(designW * 0.018);
     const rows = Math.ceil(months.length / spec.cols);
-    const blockH = spec.titleH + spec.weekdayH + 6 * spec.cellH;
+    const titleH = Math.round(spec.titleH * widthScale
+        * Math.max(0.7, Math.min(1.9, typo.month.size / 100)));
+    const weekdayH = Math.round(spec.weekdayH * widthScale
+        * Math.max(0.7, Math.min(1.9, typo.weekday.size / 100)));
+    const cellFactor = Math.max(typo.day.size, typo.holiday.size) / 100;
+    let cellH = Math.round(spec.cellH * widthScale
+        * Math.max(0.75, Math.min(1.7, cellFactor)));
+    const blockH = titleH + weekdayH + 6 * cellH;
     const monthsH = rows * blockH + (rows - 1) * gap;
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
-        headerH = state.layout === 'twelve-poster'
+        const baseHeader = widthScale * (state.layout === 'twelve-poster'
             ? (state.headerImage ? 480 : 272)
-            : (state.headerImage ? 336 : 236);
+            : (state.headerImage ? 336 : 236));
+        const titleExtra = Math.max(0, typo.title.size - 100) * 0.9
+            + Math.max(0, typo.subtitle.size - 100) * 0.35;
+        headerH = Math.round(baseHeader + titleExtra);
     }
-    const legendH = state.showHolidays && state.country !== 'none' ? 36 : 0;
-    const listCols = spec.w >= 1200 ? 3 : 2;
+    const legendH = state.showHolidays && state.country !== 'none'
+        ? Math.round(36 * Math.max(0.8, Math.min(1.8, typo.list.size / 100))) : 0;
+    const listCols = designW >= 1200 ? 3 : 2;
     let listH = 0;
     if (state.showHolidays && state.showList && state.country !== 'none') {
         const years = new Set(months.map((m) => m[0])).size;
-        listH = 40 + Math.ceil(Math.max(1, holidayCount) / listCols) * 25 + years * 22;
+        const rowH = 25 * typo.list.size / 100 * typo.list.lineHeight / 130;
+        listH = Math.round(40 * typo.list.size / 100
+            + Math.ceil(Math.max(1, holidayCount) / listCols) * rowH
+            + years * 22 * typo.list.size / 100);
     }
-    const footerH = state.footerText ? 38 : 0;
+    const footerH = state.footerText
+        ? Math.round(38 * Math.max(0.8, Math.min(1.9, typo.footer.size / 100))) : 0;
     const sections = (headerH ? 1 : 0) + (legendH ? 1 : 0) + (listH ? 1 : 0) + (footerH ? 1 : 0);
-    const h = pad * 2 + headerH + monthsH + legendH + listH + footerH + sections * gap;
-    return { w: spec.w, h, pad, gap, cols: spec.cols, cellH: spec.cellH,
-        titleH: spec.titleH, weekdayH: spec.weekdayH, headerH, legendH,
-        listH, listCols, footerH, months };
+    let h = pad * 2 + headerH + monthsH + legendH + listH + footerH + sections * gap;
+    if (size.height) {
+        const fixed = h - monthsH;
+        const available = Math.max(rows * (titleH + weekdayH + 6 * 24),
+            size.height - fixed);
+        cellH = Math.max(24, Math.floor(
+            (available - (rows - 1) * gap) / rows - titleH - weekdayH) / 6);
+        h = size.height;
+    }
+    return { w: designW, h: Math.round(h), pad, gap, cols: spec.cols, cellH,
+        titleH, weekdayH, headerH, legendH,
+        listH, listCols, footerH, months,
+        baseCellH: spec.cellH * widthScale,
+        baseTitleH: spec.titleH * widthScale,
+        baseWeekdayH: spec.weekdayH * widthScale };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -631,7 +734,9 @@ if (typeof module !== 'undefined' && module.exports) {
         customFontDisplayName, CUSTOM_FONT_MAX_BYTES,
         normalizeGoogleFamily, googleFontFetchUrl, filterGoogleFonts,
         normalizeHex, hexToHsl, hslToHex, dropdownNextIndex,
-        normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS };
+        normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
+        TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
+        SIZE_PRESETS, normalizeDesignSize };
 }
 
 function ready(fn) {
@@ -688,6 +793,7 @@ function setupTool(root) {
         s.headerImage = false;
         s.bgImage = false;
         s.elements = [];
+        s.typography = normalizeTypography(s.typography);
         return clampToYears(s, config.years);
     }
 
@@ -785,6 +891,10 @@ function setupTool(root) {
             requestAnimationFrame(() => { if (!viewTouched) fitStage(); });
         }
         applyView();
+        const sizeLabel = root.querySelector('[data-pkcal-design-size]');
+        if (sizeLabel) {
+            sizeLabel.textContent = design.w + ' x ' + design.h + ' px';
+        }
         updateNote();
         renderOverlay();
         scheduleSave();
@@ -980,11 +1090,11 @@ function setupTool(root) {
             if (img) drawImageFit(ctx, img, el);
         } else if (el.type === 'headerImage') {
             ctx.fillStyle = headerFill(ctx, el.x, el.y, el.w, el.h);
-            roundRect(ctx, el.x, el.y, el.w, el.h, 18);
-            ctx.fill();
+            ctx.fillRect(el.x, el.y, el.w, el.h);
             if (img) {
                 ctx.save();
-                roundRect(ctx, el.x, el.y, el.w, el.h, 18);
+                ctx.beginPath();
+                ctx.rect(el.x, el.y, el.w, el.h);
                 ctx.clip();
                 drawImageFit(ctx, img, el);
                 ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -1000,11 +1110,9 @@ function setupTool(root) {
                     ctx.fillRect(el.x + 36, barY + 2, el.w - 72, 2);
                 } else if (state.titleAlign === 'center'
                     && state.layout !== 'month-side') {
-                    roundRect(ctx, el.x + el.w / 2 - 36, barY, 72, 5, 3);
-                    ctx.fill();
+                    ctx.fillRect(el.x + el.w / 2 - 36, barY, 72, 5);
                 } else {
-                    roundRect(ctx, el.x + 36, barY, 72, 5, 3);
-                    ctx.fill();
+                    ctx.fillRect(el.x + 36, barY, 72, 5);
                 }
             }
         } else if (el.type === 'calendar') {
@@ -1014,7 +1122,8 @@ function setupTool(root) {
         } else if (el.type === 'image') {
             if (img) {
                 ctx.save();
-                roundRect(ctx, el.x, el.y, el.w, el.h, 12);
+                ctx.beginPath();
+                ctx.rect(el.x, el.y, el.w, el.h);
                 ctx.clip();
                 drawImageFit(ctx, img, el);
                 ctx.restore();
@@ -1056,9 +1165,13 @@ function setupTool(root) {
         if (el.editing) return;
         const text = el.text || (el.type === 'title' ? String(state.year) : '');
         if (!text) return;
-        const size = el.fontSize || 24;
+        const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
+        const typo = typoFor(state, role);
+        const size = typoSize(el.fontSize || 24, typo);
+        const lineHeight = size * typo.lineHeight / 100;
         ctx.fillStyle = el.color || state.colors.text;
-        ctx.font = font(el.bold ? '800' : '400', size, el.font);
+        ctx.font = font(typo.bold || el.bold ? '800' : '400', size, el.font);
+        ctx.letterSpacing = typo.letterSpacing + 'px';
         const lines = [];
         String(text).split('\n').forEach((paragraph) => {
             let line = '';
@@ -1073,14 +1186,15 @@ function setupTool(root) {
             });
             if (line) lines.push(line);
         });
-        const maxLines = Math.max(1, Math.floor(el.h / (size * 1.18)));
+        const maxLines = Math.max(1, Math.floor(el.h / lineHeight));
         ctx.textAlign = el.align || 'left';
         const x = el.align === 'center' ? el.x + el.w / 2
             : el.align === 'right' ? el.x + el.w : el.x;
         lines.slice(0, maxLines).forEach((line, i) => {
-            ctx.fillText(truncate(ctx, line, el.w), x, el.y + size + i * size * 1.18);
+            ctx.fillText(truncate(ctx, line, el.w), x, el.y + size + i * lineHeight);
         });
         ctx.textAlign = 'left';
+        ctx.letterSpacing = '0px';
     }
 
     function cover(ctx, img, x, y, w, h) {
@@ -1116,14 +1230,22 @@ function setupTool(root) {
     function drawMonth(ctx, x, y, w, year, month, g) {
         const c = state.colors;
         const names = monthNames();
+        const monthTypo = typoFor(state, 'month');
+        const weekdayTypo = typoFor(state, 'weekday');
+        const dayTypo = typoFor(state, 'day');
+        const holidayTypo = typoFor(state, 'holiday');
         ctx.fillStyle = c.text;
-        ctx.font = font('800', Math.max(17, g.titleH * 0.62));
+        ctx.font = font(monthTypo.bold ? '800' : '400',
+            typoSize(Math.max(17, (g.baseTitleH || g.titleH) * 0.62), monthTypo));
+        ctx.letterSpacing = monthTypo.letterSpacing + 'px';
         ctx.fillText(truncate(ctx, names[month - 1] + ' ' + year, w), x, y + g.titleH * 0.72);
 
         const order = state.weekStart === 'sunday' ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7];
         const labels = dayNames();
         const cellW = w / 7;
-        ctx.font = font('700', Math.max(11, g.weekdayH * 0.52));
+        ctx.font = font(weekdayTypo.bold ? '700' : '400',
+            typoSize(Math.max(11, (g.baseWeekdayH || g.weekdayH) * 0.52), weekdayTypo));
+        ctx.letterSpacing = weekdayTypo.letterSpacing + 'px';
         ctx.textAlign = 'center';
         order.forEach((isoWeekday, i) => {
             ctx.fillStyle = dayColor(isoWeekday, null);
@@ -1156,7 +1278,7 @@ function setupTool(root) {
         const lead = state.weekStart === 'sunday'
             ? first.getUTCDay() : (first.getUTCDay() + 6) % 7;
         const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
-        const numSize = Math.max(13, Math.min(30, g.cellH * 0.36));
+        const numSize = typoSize(Math.max(13, Math.min(30, (g.baseCellH || g.cellH) * 0.36)), dayTypo);
         for (let day = 1; day <= days; day++) {
             const cell = lead + day - 1;
             const cx = x + (cell % 7) * cellW;
@@ -1169,35 +1291,38 @@ function setupTool(root) {
             if (holiday && state.holidayStyle !== 'dot'
                 && state.holidayStyle !== 'ring') {
                 ctx.fillStyle = hexA(dayColor(isoWeekday, holiday), 0.12);
-                roundRect(ctx, cx + 2, cy + 2, cellW - 4, g.cellH - 4, 8);
-                ctx.fill();
+                ctx.fillRect(cx + 2, cy + 2, cellW - 4, g.cellH - 4);
             }
             const isToday = state.showToday && iso === config.today;
             ctx.fillStyle = isToday ? c.accent : dayColor(isoWeekday, holiday);
-            ctx.font = font(holiday || isToday ? '800' : '600', numSize);
+            ctx.font = font(dayTypo.bold || holiday || isToday ? '800' : '600', numSize);
+            ctx.letterSpacing = dayTypo.letterSpacing + 'px';
             ctx.textAlign = 'center';
             ctx.fillText(String(day), cx + cellW / 2, cy + numSize * 1.15);
             ctx.textAlign = 'left';
             if (holiday && state.holidayStyle === 'dot') {
                 ctx.fillStyle = dayColor(isoWeekday, holiday);
-                ctx.beginPath();
-                ctx.arc(cx + cellW / 2, cy + numSize * 1.15 + 9, 3, 0,
-                    Math.PI * 2);
-                ctx.fill();
+                ctx.fillRect(cx + cellW / 2 - 3, cy + numSize * 1.15 + 6, 6, 6);
             } else if (holiday && state.holidayStyle === 'ring') {
                 ctx.strokeStyle = dayColor(isoWeekday, holiday);
                 ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.arc(cx + cellW / 2, cy + numSize * 0.82,
-                    numSize * 0.72, 0, Math.PI * 2);
-                ctx.stroke();
+                ctx.strokeRect(cx + cellW / 2 - numSize * 0.72,
+                    cy + numSize * 0.1, numSize * 1.44, numSize * 1.44);
             }
-            if (holiday && g.cellH >= 54) {
-                ctx.font = font('500', Math.max(10, g.cellH * 0.16));
+            if (holiday && g.cellH >= 44) {
+                const labelSize = typoSize(
+                    Math.max(10, (g.baseCellH || g.cellH) * 0.16), holidayTypo);
+                ctx.font = font(holidayTypo.bold ? '700' : '500', labelSize);
+                ctx.letterSpacing = holidayTypo.letterSpacing + 'px';
+                ctx.fillStyle = dayColor(isoWeekday, holiday);
+                const maxLines = Math.max(1, Math.floor(
+                    (g.cellH - numSize - 14) / (labelSize * holidayTypo.lineHeight / 100)));
                 wrapText(ctx, holiday.name, cx + 5, cy + numSize + 18,
-                    cellW - 10, Math.max(12, g.cellH * 0.19), 2, true);
+                    cellW - 10, labelSize * holidayTypo.lineHeight / 100,
+                    Math.min(3, maxLines), true);
             }
         }
+        ctx.letterSpacing = '0px';
     }
 
     function drawLegend(ctx, x, y) {
@@ -1207,31 +1332,33 @@ function setupTool(root) {
             [c.joint, config.labels.joint_leave],
             [c.accent, config.labels.today]
         ];
-        ctx.font = font('500', 16);
+        const typo = typoFor(state, 'list');
+        const size = typoSize(16, typo);
+        ctx.font = font(typo.bold ? '700' : '500', size);
+        ctx.letterSpacing = typo.letterSpacing + 'px';
         let lx = x;
-        entries.forEach(([color, label], i) => {
+        entries.forEach(([color, label]) => {
             ctx.fillStyle = color;
-            if (i === entries.length - 1) {
-                ctx.fillRect(lx + 1, y + 8, 12, 12);
-            } else {
-                ctx.beginPath();
-                ctx.arc(lx + 7, y + 14, 7, 0, Math.PI * 2);
-                ctx.fill();
-            }
+            ctx.fillRect(lx + 1, y + 8, 12, 12);
             ctx.fillStyle = c.text;
             ctx.fillText(label, lx + 20, y + 20);
             lx += 34 + ctx.measureText(label).width + 26;
         });
+        ctx.letterSpacing = '0px';
     }
 
     function drawList(ctx, g, el, months, items) {
         const c = state.colors;
         const names = monthNames();
+        const typo = typoFor(state, 'list');
+        const size = typoSize(16, typo);
+        const rowH = 25 * typo.size / 100 * typo.lineHeight / 130;
         ctx.fillStyle = c.text;
-        ctx.font = font('700', 19);
+        ctx.font = font('700', typoSize(19, typo));
+        ctx.letterSpacing = typo.letterSpacing + 'px';
         ctx.fillText(config.labels.showing.replace(/:$/, ''), el.x, el.y + 20);
         const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
-        ctx.font = font('500', 16);
+        ctx.font = font(typo.bold ? '700' : '500', size);
         if (!items.length) {
             ctx.fillText(config.labels.no_holidays, el.x, el.y + 48);
         }
@@ -1239,13 +1366,13 @@ function setupTool(root) {
             const col = Math.floor(i / Math.ceil(items.length / g.listCols || 1));
             const row = i % Math.ceil(items.length / g.listCols || 1);
             const x = el.x + col * (colW + g.gap);
-            const ly = el.y + 48 + row * 25;
+            const ly = el.y + 48 * typo.size / 100 + row * rowH;
             const label = Number(item.date.slice(8)) + ' '
                 + names[Number(item.date.slice(5, 7)) - 1] + ' - ' + item.name;
             ctx.fillStyle = item.type === 'joint_leave' ? c.joint : c.holiday;
             ctx.fillText(truncate(ctx, label, colW), x, ly);
         });
-        ctx.font = font('400', 14);
+        ctx.font = font('400', typoSize(14, typo));
         ctx.fillStyle = c.text;
         let sy = el.y + el.h - 6;
         [...new Set(months.map((m) => m[0]))].forEach((year) => {
@@ -1254,18 +1381,9 @@ function setupTool(root) {
                 ? decree.decree
                 : config.labels.not_decreed.replace('%d', year);
             ctx.fillText(truncate(ctx, text, el.w), el.x, sy);
-            sy += 20;
+            sy += 20 * typo.size / 100;
         });
-    }
-
-    function roundRect(ctx, x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
+        ctx.letterSpacing = '0px';
     }
 
     function hexA(hex, alpha) {
@@ -1358,6 +1476,9 @@ function setupTool(root) {
     function closeMenus(except) {
         if (openMenu && openMenu !== except) {
             openMenu.menu.hidden = true;
+            if (openMenu.home && openMenu.menu.parentNode !== openMenu.home) {
+                openMenu.home.appendChild(openMenu.menu);
+            }
             openMenu.trigger.setAttribute('aria-expanded', 'false');
             openMenu.wrapper.classList.remove('is-open');
             if (openMenu.popover) openMenu.popover.remove();
@@ -1405,10 +1526,14 @@ function setupTool(root) {
         const options = [...wrapper.querySelectorAll('.pkcal-dropdown__option')];
         function open() {
             closeMenus(wrapper);
+            /* Portal to root: the settings panel backdrop-filter makes
+             * it the containing block for fixed descendants and its
+             * overflow clips the menu, so the list never showed. */
+            root.appendChild(menu);
             positionMenu(trigger, menu, 190);
             wrapper.classList.add('is-open');
             trigger.setAttribute('aria-expanded', 'true');
-            openMenu = { wrapper, trigger, menu };
+            openMenu = { wrapper, trigger, menu, home: wrapper };
             const selected = options.find((option) =>
                 option.classList.contains('is-selected')) || options[0];
             if (selected) selected.focus({ preventScroll: true });
@@ -1619,6 +1744,94 @@ function setupTool(root) {
         positionMenu(openMenu.trigger, openMenu.menu, 190);
     }, true);
 
+    function setTypography(role, prop, value) {
+        state.typography = normalizeTypography(state.typography);
+        state.typography[role][prop] = value;
+        state.typography = normalizeTypography(state.typography);
+        const core = elementById(role);
+        if (core && prop === 'bold') core.bold = value;
+        syncTypographyInputs();
+        render();
+    }
+
+    function syncTypographyInputs() {
+        const typo = normalizeTypography(state.typography);
+        root.querySelectorAll('[data-pkcal-typo]').forEach((input) => {
+            const parts = input.getAttribute('data-pkcal-typo').split('.');
+            if (input.type === 'checkbox') input.checked = !!typo[parts[0]][parts[1]];
+            else input.value = typo[parts[0]][parts[1]];
+        });
+        root.querySelectorAll('[data-pkcal-typo-out]').forEach((out) => {
+            const parts = out.getAttribute('data-pkcal-typo-out').split('.');
+            out.textContent = typo[parts[0]][parts[1]]
+                + (parts[1] === 'letterSpacing' ? 'px' : '%');
+        });
+    }
+
+    function scaleElements(ratioX, ratioY) {
+        (state.elements || []).forEach((el) => {
+            if (!el.dirty) return;
+            el.x = Math.round(el.x * ratioX);
+            el.y = Math.round(el.y * ratioY);
+            el.w = Math.round(el.w * ratioX);
+            el.h = Math.round(el.h * ratioY);
+            if (el.fontSize) el.fontSize = Math.round(el.fontSize * ratioX);
+        });
+    }
+
+    function applySizePreset(preset) {
+        const oldW = design.w;
+        const oldH = design.h;
+        state.sizePreset = preset;
+        const dims = SIZE_PRESETS[preset];
+        if (dims) {
+            state.designWidth = dims[0];
+            state.designHeight = dims[1];
+        } else if (preset === 'custom') {
+            state.designWidth = state.designWidth || design.w;
+            state.designHeight = state.designHeight || design.h;
+        } else {
+            state.designWidth = 0;
+            state.designHeight = 0;
+        }
+        const next = normalizeDesignSize(state);
+        if (next.width && oldW) {
+            scaleElements(next.width / oldW,
+                next.height && oldH ? next.height / oldH : next.width / oldW);
+        }
+    }
+
+    function setDesignSize(key, value) {
+        const oldW = design.w;
+        const oldH = design.h;
+        const clamped = Math.round(clampNumber(value, 320, 6000, 0));
+        if (!clamped) return;
+        state.sizePreset = 'custom';
+        state.designWidth = state.designWidth || design.w;
+        state.designHeight = state.designHeight || design.h;
+        if (state.lockAspect && oldW && oldH) {
+            if (key === 'designWidth') {
+                state.designHeight = Math.round(clamped * oldH / oldW);
+            } else {
+                state.designWidth = Math.round(clamped * oldW / oldH);
+            }
+        }
+        state[key] = clamped;
+        scaleElements(state.designWidth / oldW, state.designHeight / oldH);
+        syncPanel();
+        render();
+    }
+
+    function syncSizeInputs() {
+        root.querySelectorAll('[data-pkcal-size]').forEach((input) => {
+            const key = input.getAttribute('data-pkcal-size');
+            input.value = state[key] || design[key === 'designWidth' ? 'w' : 'h'];
+        });
+        root.querySelectorAll('[data-pkcal-size-current]').forEach((el) => {
+            el.textContent = design.w + ' x ' + design.h + ' px';
+        });
+    }
+
     function bindPanel() {
         function applySetting(key, value, checked) {
             if (checked !== undefined) {
@@ -1646,6 +1859,12 @@ function setupTool(root) {
                 state.dayNames[Number(key.slice(7))] = String(value).trim();
             } else {
                 state[key] = value;
+            }
+            if (key === 'sizePreset') {
+                applySizePreset(value);
+                syncPanel();
+                render();
+                return;
             }
             if (key === 'layout') {
                 state.months = config.monthCounts[state.layout] || 1;
@@ -1726,6 +1945,19 @@ function setupTool(root) {
                 button.hidden = true;
             });
         });
+        root.querySelectorAll('[data-pkcal-typo]').forEach((input) => {
+            input.addEventListener('input', () => {
+                const parts = input.getAttribute('data-pkcal-typo').split('.');
+                setTypography(parts[0], parts[1],
+                    input.type === 'checkbox' ? input.checked : Number(input.value));
+            });
+        });
+        root.querySelectorAll('[data-pkcal-size]').forEach((input) => {
+            input.addEventListener('change', () => {
+                setDesignSize(input.getAttribute('data-pkcal-size'),
+                    Number(input.value));
+            });
+        });
         const reset = root.querySelector('[data-pkcal-reset]');
         if (reset) reset.addEventListener('click', openResetConfirm);
         const fontOpen = root.querySelector('[data-pkcal-font-open]');
@@ -1758,6 +1990,8 @@ function setupTool(root) {
             button.classList.toggle('is-selected', active);
             button.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        syncTypographyInputs();
+        syncSizeInputs();
         const current = root.querySelector('[data-pkcal-font-current]');
         if (current) {
             current.textContent = fontLabel(state.font);
@@ -2032,6 +2266,27 @@ function setupTool(root) {
         return (config.labels.elements && config.labels.elements[el.type]) || el.type;
     }
 
+    function typoToolbarControl(role, label) {
+        const typo = typoFor(state, role);
+        const L = config.labels;
+        return '<span class="pkcal-toolbar__control pkcal-toolbar__typo">'
+            + '<span>' + (label || L.font_size) + '</span>'
+            + '<input type="range" min="50" max="220" step="5"'
+            + ' data-tb-typo="' + role + '.size" value="' + typo.size + '">'
+            + '<output>' + typo.size + '%</output></span>'
+            + '<span class="pkcal-toolbar__control pkcal-toolbar__typo">'
+            + '<span>' + L.line_height + '</span>'
+            + '<input type="range" min="80" max="220" step="5"'
+            + ' data-tb-typo="' + role + '.lineHeight" value="'
+            + typo.lineHeight + '"><output>' + typo.lineHeight + '%</output></span>'
+            + '<span class="pkcal-toolbar__control pkcal-toolbar__typo">'
+            + '<span>' + L.letter_spacing + '</span>'
+            + '<input type="range" min="-3" max="14" step="1"'
+            + ' data-tb-typo="' + role + '.letterSpacing" value="'
+            + typo.letterSpacing + '"><output>' + typo.letterSpacing
+            + 'px</output></span>';
+    }
+
     function renderToolbar() {
         if (!toolbar) return;
         const el = elementById(selectedId);
@@ -2058,7 +2313,8 @@ function setupTool(root) {
                 + control(L.color, '<span data-tb-swatch="color"></span>')
                 + '<label><input type="checkbox" data-tb="bold"'
                 + (el.bold ? ' checked' : '') + '> ' + L.bold + '</label>'
-                + control(L.align, '<span data-tb-dropdown="align"></span>');
+                + control(L.align, '<span data-tb-dropdown="align"></span>')
+                + typoToolbarControl(el.type === 'text' ? 'text' : el.type);
         }
         if (el.type === 'background' || el.type === 'headerImage' || el.type === 'image') {
             if (el.type !== 'image') {
@@ -2081,7 +2337,13 @@ function setupTool(root) {
         }
         if (el.type === 'calendar') {
             controls += control(L.layout_model, '<span data-tb-dropdown="layout"></span>')
-                + '<span>' + L.calendar_hint + '</span>';
+                + typoToolbarControl('month', L.month_title)
+                + typoToolbarControl('weekday', L.weekday_names)
+                + typoToolbarControl('day', L.day_numbers)
+                + typoToolbarControl('holiday', L.holiday_label);
+        }
+        if (el.type === 'list') {
+            controls += typoToolbarControl('list', L.elements.list);
         }
         if (el.type !== 'background') {
             controls += '<button type="button" class="pkcal-btn" data-tb="layer-front"'
@@ -2193,11 +2455,23 @@ function setupTool(root) {
     }
 
     function bindToolbar(el) {
+        toolbar.querySelectorAll('[data-tb-typo]').forEach((input) => {
+            input.addEventListener('input', () => {
+                const parts = input.getAttribute('data-tb-typo').split('.');
+                setTypography(parts[0], parts[1], Number(input.value));
+            });
+        });
         toolbar.querySelectorAll('[data-tb]').forEach((control) => {
             const action = control.getAttribute('data-tb');
             control.addEventListener('input', () => {
                 if (action === 'fontSize') el.fontSize = Number(control.value) || el.fontSize;
-                else if (action === 'bold') el.bold = control.checked;
+                else if (action === 'bold') {
+                    el.bold = control.checked;
+                    const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
+                    state.typography = normalizeTypography(state.typography);
+                    state.typography[role].bold = control.checked;
+                    syncTypographyInputs();
+                }
                 else return;
                 el.dirty = true;
                 render();
@@ -3365,9 +3639,9 @@ function setupTool(root) {
         if (status) status.textContent = text || '';
     }
 
-    function exportCanvas(target) {
+    function exportCanvas(target, scale) {
         const off = document.createElement('canvas');
-        draw(off, 2, { target: target || 'png' });
+        draw(off, scale || 2, { target: target || 'png' });
         return off;
     }
 
@@ -3475,6 +3749,7 @@ function setupTool(root) {
                 return [
                     item(L.edit_text, () => openInlineEdit(el)),
                     item(L.font, () => openFontPicker(el.id)),
+                    item(L.typography, openPanel),
                     item(L.color, toolbarSwatch),
                     sep(),
                     item(L.duplicate, () => duplicate(el)),
@@ -3507,10 +3782,21 @@ function setupTool(root) {
             if (el.type === 'calendar') {
                 return [
                     item(L.layout_model, openPanel),
+                    item(L.holiday_label + ': ' + L.font_size, openPanel),
+                    item(L.typography, openPanel),
                     item(L.year, openPanel),
                     item(L.country, openPanel),
                     sep(),
                     ...layer
+                ];
+            }
+            if (el.type === 'list') {
+                return [
+                    item(L.typography, openPanel),
+                    sep(),
+                    ...layer,
+                    sep(),
+                    item(L.hide, () => remove(el), true)
                 ];
             }
             if (el.type === 'background') {
@@ -3609,84 +3895,150 @@ function setupTool(root) {
     }
 
     function bindExport() {
-        const buttons = ['[data-pkcal-print]', '[data-pkcal-export-png]',
-            '[data-pkcal-export-pdf]']
-            .map((selector) => root.querySelector(selector))
-            .filter(Boolean);
+        const panel = root.querySelector('[data-pkcal-export-panel]');
+        const opener = root.querySelector('[data-pkcal-export-open]');
+        const download = root.querySelector('[data-pkcal-export-download]');
+        if (!panel || !opener || !download) return;
+        const opts = { format: 'png', scale: 2, pageSize: 'a4',
+            orientation: 'auto', quality: 100 };
         let exporting = false;
 
-        /*
-         * One export at a time: every export button disables while
-         * processing, the clicked one shows a spinner and label, and
-         * all restore on success or failure. Repeat clicks no-op.
-         */
-        function runExport(button, task) {
-            if (exporting) return;
-            exporting = true;
-            const original = button.innerHTML;
-            buttons.forEach((btn) => { btn.disabled = true; });
-            button.setAttribute('aria-busy', 'true');
-            button.innerHTML = '<span class="pkcal-btn__spinner"'
-                + ' aria-hidden="true"></span> '
-                + config.labels.preparing;
-            setStatus(config.labels.preparing);
-            Promise.resolve().then(task).then(() => {
-                if (!status.textContent
-                    || status.textContent === config.labels.preparing) {
-                    setStatus('');
-                }
-            }).catch(() => {
-                setStatus(config.labels.export_failed);
-            }).then(() => {
-                exporting = false;
-                buttons.forEach((btn) => { btn.disabled = false; });
-                button.removeAttribute('aria-busy');
-                button.innerHTML = original;
+        function syncExport() {
+            panel.querySelectorAll('[data-pkcal-export-format]').forEach((btn) => {
+                const active = btn.getAttribute('data-pkcal-export-format') === opts.format;
+                btn.classList.toggle('is-selected', active);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
+            const pageFields = panel.querySelector('[data-pkcal-export-page-fields]');
+            if (pageFields) pageFields.hidden = opts.format === 'png';
+            const transparentRow = panel.querySelector(
+                '[data-pkcal-export-transparent-row]');
+            if (transparentRow) transparentRow.hidden = opts.format !== 'png';
+            const summary = panel.querySelector('[data-pkcal-export-summary]');
+            if (summary) {
+                summary.textContent = design.w + ' x ' + design.h + ' px';
+            }
+            const output = panel.querySelector('[data-pkcal-export-output]');
+            if (output) {
+                output.textContent = config.labels.output_size + ': '
+                    + Math.round(design.w * opts.scale) + ' x '
+                    + Math.round(design.h * opts.scale) + ' px';
+            }
+            syncSizeInputs();
         }
 
-        const png = root.querySelector('[data-pkcal-export-png]');
-        if (png) png.addEventListener('click', () => runExport(png, () =>
-            ensureDesignFonts().then(() => new Promise((resolve, reject) => {
-                exportCanvas('png').toBlob((blob) => {
-                    if (!blob) {
-                        reject(new Error('png'));
-                        return;
-                    }
-                    const a = document.createElement('a');
-                    a.href = URL.createObjectURL(blob);
-                    a.download = fileName('png');
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-                    resolve();
-                }, 'image/png');
-            }))));
+        function drawPreview() {
+            const preview = panel.querySelector('[data-pkcal-export-preview]');
+            if (!preview) return;
+            const scale = Math.min(720 / design.w, 520 / design.h);
+            draw(preview, scale, { target: opts.format === 'png' ? 'png' : 'pdf' });
+            renderOverlay();
+        }
 
-        const pdf = root.querySelector('[data-pkcal-export-pdf]');
-        if (pdf) pdf.addEventListener('click', () => runExport(pdf, () =>
-            Promise.all([loadPdf(), ensureDesignFonts()]).then(() => {
-                if (normalizeBg(state).mode === 'transparent') {
-                    setStatus(config.labels.transparent_white_note);
+        function setOpen(open) {
+            if (panel.hidden === !open) return;
+            panel.hidden = !open;
+            lockScroll(open);
+            if (open) {
+                guardScrollSurface(panel);
+                syncExport();
+                drawPreview();
+            }
+        }
+
+        opener.addEventListener('click', () => setOpen(panel.hidden));
+        const close = panel.querySelector('[data-pkcal-export-close]');
+        if (close) close.addEventListener('click', () => setOpen(false));
+        panel.querySelectorAll('[data-pkcal-export-format]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                opts.format = btn.getAttribute('data-pkcal-export-format');
+                download.textContent = opts.format === 'print'
+                    ? config.labels.download : config.labels.download;
+                syncExport();
+                drawPreview();
+            });
+        });
+        panel.querySelectorAll('[data-pkcal-export-dropdown]').forEach((dropdown) => {
+            const key = dropdown.getAttribute('data-pkcal-export-dropdown');
+            wireDropdown(dropdown, (value) => {
+                opts[key] = key === 'scale' ? Number(value) : value;
+                syncExport();
+            });
+        });
+        const quality = panel.querySelector('[data-pkcal-export-quality]');
+        if (quality) quality.addEventListener('input', () => {
+            opts.quality = Number(quality.value) || 100;
+        });
+        panel.querySelectorAll('[data-pkcal-size]').forEach((input) => {
+            input.addEventListener('change', () => {
+                syncExport();
+                drawPreview();
+            });
+        });
+
+        function exportWithOptions() {
+            const transparent = panel.querySelector(
+                '[data-pkcal-export-transparent]');
+            const previousMode = state.bgMode;
+            if (opts.format === 'png' && transparent) {
+                state.bgMode = transparent.checked ? 'transparent' : 'color';
+            }
+            try {
+                return exportCanvas(opts.format, opts.scale);
+            } finally {
+                state.bgMode = previousMode;
+            }
+        }
+
+        function run() {
+            if (exporting) return Promise.resolve();
+            exporting = true;
+            const original = download.innerHTML;
+            download.disabled = true;
+            opener.disabled = true;
+            download.setAttribute('aria-busy', 'true');
+            download.innerHTML = '<span class="pkcal-btn__spinner"'
+                + ' aria-hidden="true"></span> ' + config.labels.preparing;
+            setStatus(config.labels.preparing);
+            const task = ensureDesignFonts().then(() => {
+                if (opts.format === 'png') {
+                    return new Promise((resolve, reject) => {
+                        exportWithOptions().toBlob((blob) => {
+                            if (!blob) {
+                                reject(new Error('png'));
+                                return;
+                            }
+                            const a = document.createElement('a');
+                            a.href = URL.createObjectURL(blob);
+                            a.download = fileName('png');
+                            a.click();
+                            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                            resolve();
+                        }, 'image/png');
+                    });
                 }
-                const off = exportCanvas('pdf');
-                const landscape = off.width > off.height;
-                const doc = new window.jspdf.jsPDF({
-                    orientation: landscape ? 'landscape' : 'portrait',
-                    unit: 'mm', format: 'a4'
-                });
-                const pageW = doc.internal.pageSize.getWidth();
-                const pageH = doc.internal.pageSize.getHeight();
-                const scale = Math.min(pageW / off.width, pageH / off.height);
-                const w = off.width * scale;
-                const h = off.height * scale;
-                doc.addImage(off.toDataURL('image/png'), 'PNG',
-                    (pageW - w) / 2, (pageH - h) / 2, w, h);
-                doc.save(fileName('pdf'));
-            })));
-
-        const print = root.querySelector('[data-pkcal-print]');
-        if (print) print.addEventListener('click', () =>
-            runExport(print, () => ensureDesignFonts().then(() => {
+                if (opts.format === 'pdf') {
+                    return loadPdf().then(() => {
+                        if (normalizeBg(state).mode === 'transparent') {
+                            setStatus(config.labels.transparent_white_note);
+                        }
+                        const off = exportWithOptions();
+                        const orientation = opts.orientation === 'auto'
+                            ? (off.width > off.height ? 'landscape' : 'portrait')
+                            : opts.orientation;
+                        const doc = new window.jspdf.jsPDF({
+                            orientation, unit: 'mm', format: opts.pageSize
+                        });
+                        const pageW = doc.internal.pageSize.getWidth();
+                        const pageH = doc.internal.pageSize.getHeight();
+                        const scale = Math.min(pageW / off.width, pageH / off.height);
+                        const w = off.width * scale;
+                        const h = off.height * scale;
+                        doc.addImage(off.toDataURL('image/jpeg', opts.quality / 100),
+                            'JPEG', (pageW - w) / 2, (pageH - h) / 2, w, h);
+                        doc.save(fileName('pdf'));
+                    });
+                }
                 let area = document.querySelector('.pkcal-print-area');
                 if (!area) {
                     area = document.createElement('div');
@@ -3698,11 +4050,40 @@ function setupTool(root) {
                 if (normalizeBg(state).mode === 'transparent') {
                     setStatus(config.labels.transparent_white_note);
                 }
-                img.src = exportCanvas('print').toDataURL('image/png');
+                img.src = exportWithOptions().toDataURL('image/png');
                 img.alt = '';
                 area.appendChild(img);
+                let pageStyle = document.querySelector('[data-pkcal-page-style]');
+                if (!pageStyle) {
+                    pageStyle = document.createElement('style');
+                    pageStyle.setAttribute('data-pkcal-page-style', '');
+                    document.head.appendChild(pageStyle);
+                }
+                const orientation = opts.orientation === 'auto'
+                    ? (design.w > design.h ? 'landscape' : 'portrait')
+                    : opts.orientation;
+                pageStyle.textContent = '@page { size: '
+                    + opts.pageSize.toUpperCase() + ' ' + orientation
+                    + '; margin: 10mm; }';
                 window.print();
-            })));
+                return null;
+            });
+            return task.then(() => {
+                if (!status.textContent
+                    || status.textContent === config.labels.preparing) {
+                    setStatus('');
+                }
+            }).catch(() => {
+                setStatus(config.labels.export_failed);
+            }).then(() => {
+                exporting = false;
+                download.disabled = false;
+                opener.disabled = false;
+                download.removeAttribute('aria-busy');
+                download.innerHTML = original;
+            });
+        }
+        download.addEventListener('click', run);
     }
 
     function loadPdf() {

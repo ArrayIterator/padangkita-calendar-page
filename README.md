@@ -19,8 +19,8 @@ the front page itself and export it; nothing they change is stored.
 ## Front-page builder
 
 Full-canvas stage with a simple floating top toolbar (Templates,
-Upload, Add text/image, undo/redo, zoom out / percent / in / fit,
-Preview, History, gear settings, Print/PNG/PDF). The topbar
+Add text/image, undo/redo, zoom, Preview, History, gear settings,
+current design size in px, one Export button). The topbar
 collapses to a floating handle and remembers its state. Zoom with
 buttons, Ctrl+wheel, or pinch; pan by dragging the stage or plain
 wheel. Preview hides all chrome for a clean full-screen calendar
@@ -32,10 +32,12 @@ change:
 - Layout: single month, month with side panel, two / three / six
   months, twelve months grid, twelve months poster, descending.
 - **Templates** button opens a picker with a template list and a
-  large live preview (Wooden Desk, Grand Mosque Poster, White
-  Gallery, Corporate Archive, Dawn Rice Field, Coastal Panel,
-  Elegant Night, Nusantara Brick, Mono Studio). Applying one sets
-  layout, font, colors, and design style; keep customizing after.
+  large live preview (Bauhaus Grid, Morning Newspaper, City
+  Concrete, Train Ticket, Chalkboard, Blue Archive, Spice Garden,
+  Cinema Screen, Draft Paper). Applying one sets layout, font,
+  colors, typography, and design style; keep customizing after.
+  The design itself is square-cornered: no border radius on the
+  header, cells, holiday markers, images, or background.
 - Right-click any element for its context menu (edit, duplicate,
   layer order, delete). Ctrl/Cmd+0 fits the view, Ctrl/Cmd+plus and
   Ctrl/Cmd+minus zoom, Ctrl/Cmd+1 is 100%.
@@ -68,11 +70,21 @@ change:
 - Colors: text, accent, default day, Friday, Saturday (not red by
   default), Sunday, holiday, joint leave.
 - Toggles for holidays, holiday list, header, today mark. Reset button.
+- Typography: size, line height, letter spacing, and bold per role
+  (title, subtitle, month title, weekday names, day numbers,
+  holiday label, holiday list, footer, added text), in settings,
+  the element toolbar, and the right-click menu.
+- Design size: width x height in px with presets (A4/A3 portrait
+  and landscape, square 1080, story 1080x1920, custom), aspect
+  lock, shown in the topbar and export sidebar.
 
-Export buttons render only the calendar canvas, never the full page,
-so no browser URL or header appears: Print, Export PNG (2x), Export
-PDF (A4 fit, jsPDF bundled and lazy-loaded on click). Today is bold
-accent text only, never circled.
+One Export button opens a Canva-style export sidebar: preview
+thumbnail, format PNG/PDF/Print, scale 1x/2x/3x, transparent
+background toggle for PNG, quality, page size and orientation for
+PDF/print, design size fields, and a Download button with loading
+state that blocks double clicks. Export renders only the calendar
+canvas, never the full page, so no browser URL or header appears.
+Today is bold accent text only, never circled.
 
 ## Canvas editor
 

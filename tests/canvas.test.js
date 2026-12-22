@@ -393,3 +393,42 @@ const tall = newImageElement('image-y', { w: 900, h: 900 },
     400, 1600, null, 0);
 assert.ok(tall.h <= 405 && tall.w < tall.h);
 console.log('CANVAS TESTS PASSED');
+
+
+// 0.6.0 typography + design size geometry scaling.
+const { normalizeTypography, typoFor, typoSize, normalizeDesignSize,
+    SIZE_PRESETS } = require('../assets/js/calendar-canvas.js');
+const typo = normalizeTypography({ holiday: { size: 999, bold: true },
+    day: { size: 10, letterSpacing: 99 } });
+assert.strictEqual(typo.holiday.size, 220);
+assert.strictEqual(typo.holiday.bold, true);
+assert.strictEqual(typo.day.size, 50);
+assert.strictEqual(typo.day.letterSpacing, 14);
+assert.strictEqual(typo.title.bold, true);
+assert.strictEqual(typoSize(20, { size: 150 }), 30);
+assert.strictEqual(typoFor({}, 'holiday').size, 100);
+const geoBase = geometry({ ...base, layout: 'six-months', months: 6 }, 8);
+const geoBigHoliday = geometry({ ...base, layout: 'six-months', months: 6,
+    typography: { holiday: { size: 200 }, day: { size: 150 },
+        month: { size: 150 }, list: { size: 150 } } }, 8);
+assert.ok(geoBigHoliday.cellH > geoBase.cellH, 'holiday size grows cells');
+assert.ok(geoBigHoliday.titleH > geoBase.titleH, 'month size grows title row');
+assert.ok(geoBigHoliday.h > geoBase.h, 'typography grows design height');
+assert.deepStrictEqual(normalizeDesignSize({ sizePreset: 'a4-portrait' }),
+    { preset: 'a4-portrait', width: 1240, height: 1754 });
+assert.deepStrictEqual(SIZE_PRESETS.square, [1080, 1080]);
+const geoA4 = geometry({ ...base, layout: 'month', months: 1,
+    sizePreset: 'a4-portrait' }, 4);
+assert.deepStrictEqual([geoA4.w, geoA4.h], [1240, 1754]);
+const geoCustom = geometry({ ...base, layout: 'month', months: 1,
+    sizePreset: 'custom', designWidth: 1080, designHeight: 1080 }, 4);
+assert.deepStrictEqual([geoCustom.w, geoCustom.h], [1080, 1080]);
+const geoStory = geometry({ ...base, layout: 'month', months: 1,
+    sizePreset: 'story' }, 4);
+assert.deepStrictEqual([geoStory.w, geoStory.h], [1080, 1920]);
+const appliedTypo = applyTemplate(
+    { year: 2026, startMonth: 1, months: 1, layout: 'month', colors: {} },
+    { settings: { layout: 'month', typography: { holiday: { size: 130 } } } },
+    { month: 1 }, [2026, 2027]);
+assert.strictEqual(appliedTypo.typography.holiday.size, 130);
+assert.strictEqual(appliedTypo.typography.title.size, 100);

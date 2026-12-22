@@ -803,3 +803,49 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     border-color: transparent; color: #fff; }
 .pkcal-toolbar .pkcal-btn:disabled { background: rgba(255,255,255,0.14);
     border-color: rgba(255,255,255,0.22); color: #aebfd6; }
+
+/* Design itself is square: no radius on canvas or selection box */
+.pkcal-canvas-box, .pkcal-canvas, .pkcal-element,
+.pkcal-tpl__canvas { border-radius: 0; }
+.pkcal-topbar__size { color: #c9d6ea; font-size: 12.5px; font-weight: 700;
+    white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Typography controls */
+.pkcal-typo { grid-column: 1 / -1; border: 1px solid #e2eaf3;
+    border-radius: 12px; background: #f8fafc; padding: 10px 12px;
+    display: grid; gap: 7px; }
+.pkcal-typo__head { display: flex; align-items: center;
+    justify-content: space-between; gap: 10px; font-weight: 800;
+    color: #052962; font-size: 13.5px; }
+.pkcal-typo__bold { display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 700; color: #43506a; cursor: pointer; }
+.pkcal-typo__row { display: grid; grid-template-columns: 92px 1fr 46px;
+    align-items: center; gap: 8px; font-size: 12px; color: #687386;
+    font-weight: 700; }
+.pkcal-typo__row output { text-align: right; color: #052962;
+    font-variant-numeric: tabular-nums; }
+.pkcal-typo__row input[type="range"],
+.pkcal-export__body input[type="range"] { width: 100%; accent-color: #052962; }
+.pkcal-toolbar__typo input[type="range"] { width: 84px; accent-color: #f4b942; }
+.pkcal-toolbar__typo output { min-width: 38px; font-variant-numeric: tabular-nums; }
+
+/* Export sidebar */
+.pkcal-export__body { display: grid; gap: 14px; align-content: start; }
+.pkcal-export__preview { border: 1px solid #e2eaf3; border-radius: 12px;
+    background: #f8fafc; padding: 10px; display: flex;
+    align-items: center; justify-content: center; min-height: 180px; }
+.pkcal-export__preview canvas { max-width: 100%; height: auto;
+    box-shadow: 0 1px 3px rgba(3, 29, 70, 0.12); }
+.pkcal-export__formats { display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 8px; }
+.pkcal-export__format { min-height: 44px; border: 1px solid #d7e0ec;
+    border-radius: 12px; background: #fff; color: #202b3c; font: inherit;
+    font-weight: 800; cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease,
+        color 150ms ease; }
+.pkcal-export__format:hover { background: #eef3fa; }
+.pkcal-export__format.is-selected { background: #052962; color: #fff;
+    border-color: #052962; }
+.pkcal-export__size { display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; }
+.pkcal-export__size > .pkcal-field:first-child { grid-column: 1 / -1; }

@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.5.9');
+define('PKCAL_VERSION', '0.6.0');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -335,11 +335,11 @@ $templates = Renderer::templates();
 check('templates at least 8 presets', count($templates) >= 8);
 check('templates cover layouts', count(array_unique(array_column(
     array_column($templates, 'settings'), 'layout'))) >= 7);
-check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'meja-kayu'
+check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'bauhaus-grid'
     && isset($payload['templates'][0]['settings']['colors']['headerBg']));
 check('defaults language follows site', $defaults['language'] === 'id');
 check('defaults saturday not red, sunday red',
-    $defaults['colors']['saturday'] !== '#c62828' && $defaults['colors']['sunday'] === '#c62828');
+    $defaults['colors']['saturday'] === '#2563eb' && $defaults['colors']['sunday'] === '#e11d48');
 
 // AJAX: supported ok, unsupported and unknown rejected.
 $ok = Ajax::payload('us', 2026);
@@ -392,10 +392,9 @@ $html = Renderer::render('Kalender');
 foreach (['data-pkcal-panel', 'data-pkcal-setting="layout"', 'data-pkcal-setting="country"',
     'data-pkcal-setting="language"', 'data-pkcal-color="saturday"',
     'data-pkcal-file="headerImage"', 'data-pkcal-file="bgImage"',
-    'data-pkcal-day-name="0"', 'data-pkcal-export-png', 'data-pkcal-export-pdf',
-    'data-pkcal-print', 'data-pkcal-reset', '<canvas', 'role="img"',
+    'data-pkcal-day-name="0"', 'data-pkcal-export-open', 'data-pkcal-export-panel', 'data-pkcal-reset', '<canvas', 'role="img"',
     'data-pkcal-setting="year"', 'data-pkcal-templates-open', 'data-pkcal-templates',
-    'data-pkcal-template="meja-kayu"', 'data-pkcal-template-preview',
+    'data-pkcal-template="bauhaus-grid"', 'data-pkcal-template-preview',
     'role="dialog"', 'aria-modal="true"', 'data-pkcal-overlay',
     'data-pkcal-toolbar', 'data-pkcal-add-text', 'data-pkcal-add-image',
     'data-pkcal-upload', 'data-pkcal-dropzone', 'data-pkcal-inline-editor',
@@ -477,7 +476,7 @@ check('google fonts payload at least 20', count($payload['googleFonts'] ?? []) >
 check('google fonts cover categories', count(array_unique(array_column(
     $payload['googleFonts'], 'category'))) >= 5);
 check('templates may specify google fonts', str_contains(
-    json_encode($templates), 'g:Inter'));
+    json_encode($templates), 'g:Archivo Black'));
 check('font labels in payload', isset($payload['labels']['upload_custom_font'],
     $payload['labels']['font_load_failed'], $payload['fontLabels']['sans'],
     $payload['labels']['font_search'], $payload['labels']['font_fetch'],
@@ -509,9 +508,32 @@ check('template editor content SEO section', str_contains($template, 'pkcal-cont
     && str_contains($template, 'SEO copy about the calendar.'));
 check('template holiday list present', str_contains($template, 'pkcal-seo-list'));
 
-check('old templates deleted', !str_contains(json_encode($templates),
-    'corporate-navy') && !str_contains(json_encode($templates), 'eco-green')
+check('previous template sets deleted', !str_contains(json_encode($templates),
+    'meja-kayu') && !str_contains(json_encode($templates), 'masjid-agung')
+    && !str_contains(json_encode($templates), 'corporate-navy')
     && count($templates) === 9);
+check('templates carry typography defaults', isset(
+    $templates[0]['settings']['typography']['holiday']['size']));
+check('defaults modern dot marker lines grid',
+    $defaults['holidayStyle'] === 'dot' && $defaults['gridStyle'] === 'lines'
+    && $defaults['font'] === 'g:Plus Jakarta Sans');
+check('typography panel controls', str_contains($html, 'data-pkcal-typo="holiday.size"')
+    && str_contains($html, 'data-pkcal-typo="title.lineHeight"')
+    && str_contains($html, 'data-pkcal-typo="day.letterSpacing"'));
+check('design size controls', str_contains($html, 'data-pkcal-size="designWidth"')
+    && str_contains($html, 'data-pkcal-design-size')
+    && str_contains($html, 'a4-portrait'));
+check('one export button sidebar', substr_count($html, 'data-pkcal-export-open') === 1
+    && str_contains($html, 'data-pkcal-export-panel')
+    && str_contains($html, 'data-pkcal-export-download')
+    && str_contains($html, 'data-pkcal-export-transparent')
+    && !str_contains($html, 'data-pkcal-export-png')
+    && !str_contains($html, 'data-pkcal-export-pdf')
+    && !str_contains($html, 'data-pkcal-print'));
+check('square design no roundRect', !str_contains($canvasJs, 'roundRect')
+    && str_contains($css, '.pkcal-canvas-box, .pkcal-canvas'));
+check('dropdown menu portal above panel', str_contains($canvasJs,
+    'root.appendChild(menu)'));
 check('template picker list and preview', str_contains($html, 'pkcal-tpl__list')
     && str_contains($html, 'data-pkcal-template-preview')
     && str_contains($html, 'data-pkcal-template-apply')
@@ -539,8 +561,7 @@ check('layout background presets and patterns',
     && str_contains($html, 'data-pkcal-setting="bgPattern"')
     && str_contains($html, 'data-pkcal-color="bgPattern"')
     && str_contains($canvasJs, 'bgPaintPlan')
-    && str_contains($canvasJs, "exportCanvas('png')")
-    && str_contains($canvasJs, "exportCanvas('pdf')")
+    && str_contains($canvasJs, 'exportCanvas(opts.format, opts.scale)')
     && str_contains($css, '.pkcal-bg-preset__swatch--transparent'));
 
 check('popup buttons readable contrast', str_contains($css,
@@ -570,14 +591,12 @@ check('layer controls toolbar context keyboard',
     && str_contains($html, 'Send to back'));
 
 check('export loading state blocks double click',
-    str_contains($canvasJs, 'if (exporting) return;')
-    && str_contains($canvasJs, 'btn.disabled = true')
-    && str_contains($canvasJs, 'btn.disabled = false')
+    str_contains($canvasJs, 'if (exporting) return Promise.resolve();')
+    && str_contains($canvasJs, 'download.disabled = true')
+    && str_contains($canvasJs, 'download.disabled = false')
     && str_contains($canvasJs, "setAttribute('aria-busy', 'true')")
     && str_contains($canvasJs, 'pkcal-btn__spinner')
-    && str_contains($canvasJs, "runExport(png")
-    && str_contains($canvasJs, "runExport(pdf")
-    && str_contains($canvasJs, "runExport(print")
+    && str_contains($canvasJs, "download.addEventListener('click', run)")
     && str_contains($css, '.pkcal-btn__spinner'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
