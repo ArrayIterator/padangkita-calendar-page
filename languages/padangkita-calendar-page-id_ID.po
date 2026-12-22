@@ -477,6 +477,9 @@ msgstr "Keputusan hari libur tahun %d belum terbit."
 msgid "Showing holidays:"
 msgstr "Menampilkan hari libur:"
 
+msgid "Public holidays"
+msgstr "Hari Libur"
+
 #: inc/Renderer.php:598
 msgid "Show fewer templates"
 msgstr "Semua template"
@@ -626,6 +629,15 @@ msgstr "Membulat"
 #: inc/Renderer.php:635
 msgid "Color"
 msgstr "Warna"
+
+msgid "Text color"
+msgstr "Warna teks"
+
+msgid "Accent color"
+msgstr "Warna aksen"
+
+msgid "Holiday color"
+msgstr "Warna hari libur"
 
 #: inc/Renderer.php:636 inc/Renderer.php:1539
 msgid "Bold"

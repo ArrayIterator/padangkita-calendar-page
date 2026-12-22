@@ -522,13 +522,13 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-font-search input[type="search"].is-error {
     border-color: #c93a2e; box-shadow: none; }
 
-/* Custom dropdown: glass trigger, custom popup list */
+/* Custom dropdown: compact trigger, dark menu like the context menu */
 .pkcal-dropdown { position: relative; min-width: 0; }
 .pkcal-dropdown__trigger { width: 100%; box-sizing: border-box;
     display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; min-height: 44px; padding: 10px 12px; cursor: pointer;
-    border: 1px solid #d7e0ec; border-radius: 12px; font: inherit;
-    font-size: 14px; font-weight: 600; color: #202b3c; text-align: left;
+    gap: 8px; min-height: 38px; padding: 7px 10px; cursor: pointer;
+    border: 1px solid #d7e0ec; border-radius: 10px; font: inherit;
+    font-size: 13px; font-weight: 600; color: #202b3c; text-align: left;
     background: #fff;
     transition: border-color 160ms ease; }
 .pkcal-dropdown__trigger:hover { border-color: rgba(244,185,66,0.85); }
@@ -543,25 +543,25 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 .pkcal-dropdown.is-open .pkcal-dropdown__chev {
     transform: rotate(225deg); }
 .pkcal-dropdown__menu { position: fixed; z-index: 10001; box-sizing: border-box;
-    overflow-y: auto; padding: 6px; border-radius: 16px;
-    background: rgba(255,255,255,0.97); backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(5,41,98,0.14);
+    overflow-y: auto; padding: 6px; border-radius: 12px;
+    background: #26272e; color: #eceef4;
+    border: 1px solid #3a3b44;
     box-shadow: none;
-    scrollbar-width: thin; scrollbar-color: rgba(5,41,98,0.35) transparent; }
+    scrollbar-width: thin; scrollbar-color: #4a4b55 transparent; }
 .pkcal-dropdown__menu::-webkit-scrollbar { width: 6px; }
 .pkcal-dropdown__menu::-webkit-scrollbar-thumb {
-    background: rgba(5,41,98,0.30); border-radius: 999px; }
+    background: #4a4b55; border-radius: 999px; }
 .pkcal-dropdown__menu[hidden] { display: none; }
 .pkcal-dropdown__option { width: 100%; box-sizing: border-box;
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; padding: 10px 12px; border: none; border-radius: 11px;
-    background: none; font: inherit; font-size: 14px; font-weight: 600;
-    color: #202b3c; text-align: left; cursor: pointer; min-height: 42px;
+    gap: 10px; padding: 7px 10px; border: none; border-radius: 8px;
+    background: none; font: inherit; font-size: 13.5px; font-weight: 500;
+    line-height: 1.35; color: #eceef4; text-align: left; cursor: pointer;
+    min-height: 34px;
     transition: background 130ms ease, color 130ms ease; }
 .pkcal-dropdown__option:hover, .pkcal-dropdown__option:focus-visible {
-    outline: none; background: #eef3fa;
-    color: #052962; }
+    outline: none; background: #3a3b44;
+    color: #ffffff; }
 .pkcal-dropdown__check { flex: none; width: 16px; height: 16px;
     position: relative; opacity: 0; }
 .pkcal-dropdown__check::after { content: ""; position: absolute;
@@ -594,10 +594,9 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     border-color: rgba(255,255,255,0.22); border-radius: 11px; }
 .pkcal-swatch--toolbar .pkcal-swatch__hex { color: #e8eef7; }
 .pkcal-color-pop { position: fixed; z-index: 10001; box-sizing: border-box;
-    padding: 16px; border-radius: 18px;
-    background: rgba(255,255,255,0.97); backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(5,41,98,0.14);
+    padding: 12px; border-radius: 12px;
+    background: #26272e; color: #eceef4;
+    border: 1px solid #3a3b44;
     box-shadow: none; }
 .pkcal-color-pop__grid { display: grid; grid-template-columns: repeat(5, 1fr);
     gap: 8px; margin-bottom: 14px; }
@@ -608,7 +607,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     box-shadow: none; }
 .pkcal-color-pop__row { display: grid; grid-template-columns: 74px 1fr;
     align-items: center; gap: 10px; margin-top: 10px;
-    font-size: 12px; font-weight: 700; color: #687386; }
+    font-size: 12px; font-weight: 700; color: #a7abb8; }
 .pkcal-color-pop__row input[type="range"] { appearance: none;
     -webkit-appearance: none; width: 100%; height: 14px; border-radius: 999px;
     border: 1px solid rgba(5,41,98,0.16); cursor: pointer; }
@@ -622,9 +621,10 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
     width: 16px; height: 16px; border-radius: 50%; background: #fff;
     border: 2px solid #052962; box-shadow: none; }
 .pkcal-color-pop__hex input { box-sizing: border-box; width: 100%;
-    min-height: 38px; padding: 8px 11px; border: 1.5px solid #d7e0ec;
-    border-radius: 11px; font: inherit; font-weight: 700; letter-spacing: 0.05em;
-    text-transform: uppercase; color: #202b3c; }
+    min-height: 34px; padding: 6px 10px; border: 1px solid #3a3b44;
+    border-radius: 8px; background: #1e1f24; font: inherit;
+    font-weight: 700; letter-spacing: 0.05em;
+    text-transform: uppercase; color: #eceef4; }
 .pkcal-color-pop__hex input:focus { outline: none; border-color: #f4b942;
     box-shadow: none; }
 .pkcal-color-pop__hex input.is-error { border-color: #c93a2e; }
@@ -1101,8 +1101,8 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
 }
 
 /* Selected dropdown option: visible check, not DOM-only state. */
-.pkcal-dropdown__option.is-selected { background: #eef3fa; color: #052962;
-    font-weight: 800; }
+.pkcal-dropdown__option.is-selected { background: rgba(244,185,66,0.16);
+    color: #ffffff; font-weight: 700; }
 .pkcal-dropdown__option.is-selected .pkcal-dropdown__check { opacity: 1; }
 
 /* Font popup: list and upload footer keep their own space in the
@@ -1513,8 +1513,8 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     color: #33445e; border-color: #c3cedd; }
 .pkcal-side-section .pkcal-landing-options .pkcal-field {
     grid-column: auto; min-width: 0; }
-.pkcal-side-section .pkcal-dropdown__trigger { min-height: 40px;
-    padding: 8px 10px; font-size: 13px; }
+.pkcal-side-section .pkcal-dropdown__trigger { min-height: 36px;
+    padding: 6px 10px; font-size: 13px; }
 .pkcal-year-control { flex-wrap: nowrap; min-width: 0; }
 .pkcal-year-control__label { flex: 1; min-width: 0; }
 .pkcal-year-control__btn, .pkcal-year-control__value { flex: none; }
@@ -1580,16 +1580,18 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     box-shadow: none; }
 .pkcal-download__menu { position: absolute; top: calc(100% + 6px);
     left: 0; right: 0; z-index: 60; display: grid; gap: 2px;
-    padding: 6px; box-sizing: border-box; border: 1px solid #d7e0ec;
-    border-radius: 12px; background: #fff;
+    padding: 6px; box-sizing: border-box; border: 1px solid #3a3b44;
+    border-radius: 12px; background: #26272e; color: #eceef4;
     box-shadow: none; }
 .pkcal-download__menu[hidden] { display: none; }
 .pkcal-download__item { display: flex; align-items: center; gap: 10px;
-    min-height: 42px; padding: 8px 10px; border: none; border-radius: 8px;
-    background: transparent; font: inherit; font-size: 14px;
-    font-weight: 700; color: #052962; text-align: left; cursor: pointer; }
-.pkcal-download__item:hover { background: #eef3fa; }
-.pkcal-download__item:disabled { color: #8aa0ba; cursor: default; }
+    min-height: 34px; padding: 7px 10px; border: none; border-radius: 8px;
+    background: transparent; font: inherit; font-size: 13.5px;
+    font-weight: 500; line-height: 1.35; color: #eceef4;
+    text-align: left; cursor: pointer; }
+.pkcal-download__item:hover, .pkcal-download__item:focus-visible {
+    background: #3a3b44; color: #ffffff; }
+.pkcal-download__item:disabled { color: #8a8f9e; cursor: default; }
 
 /* All templates popup: search above the filter chips. */
 .pkcal-tpl__search { display: flex; align-items: center; gap: 10px;
@@ -1614,22 +1616,6 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app.is-preview .pkcal-viewport { cursor: grab;
     touch-action: none; }
 .pkcal-app.is-preview .pkcal-viewport:active { cursor: grabbing; }
-
-/* Editor dropdowns are dark and neat like the right-click menu;
- * landing dropdowns keep the white menu. */
-.pkcal-dropdown__menu--dark { background: #26272e;
-    border-color: #3a3b44; color: #eceef4; backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    scrollbar-color: #4a4b55 transparent; }
-.pkcal-dropdown__menu--dark .pkcal-dropdown__option { color: #eceef4;
-    min-height: 40px; padding: 8px 12px; border-radius: 8px; }
-.pkcal-dropdown__menu--dark .pkcal-dropdown__option:hover,
-.pkcal-dropdown__menu--dark .pkcal-dropdown__option:focus-visible {
-    background: #3a3b44; color: #ffffff; }
-.pkcal-dropdown__menu--dark .pkcal-dropdown__option.is-selected {
-    background: rgba(244,185,66,0.16); color: #ffffff; }
-.pkcal-dropdown__menu--dark::-webkit-scrollbar-thumb {
-    background: #4a4b55; }
 
 /* Rotate handle above the selection, below it near the sheet top. */
 .pkcal-rotate-handle { position: absolute; left: 50%; top: 0; z-index: 5;

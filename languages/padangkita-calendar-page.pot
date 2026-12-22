@@ -473,6 +473,9 @@ msgstr ""
 msgid "Showing holidays:"
 msgstr ""
 
+msgid "Public holidays"
+msgstr ""
+
 #: inc/Renderer.php:598
 msgid "Show fewer templates"
 msgstr ""
@@ -619,6 +622,15 @@ msgstr ""
 
 #: inc/Renderer.php:635
 msgid "Color"
+msgstr ""
+
+msgid "Text color"
+msgstr ""
+
+msgid "Accent color"
+msgstr ""
+
+msgid "Holiday color"
 msgstr ""
 
 #: inc/Renderer.php:636 inc/Renderer.php:1539

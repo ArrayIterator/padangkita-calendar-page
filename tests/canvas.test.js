@@ -686,6 +686,21 @@ assert.strictEqual(repairedCore.find((el) => el.id === 'title').color,
 assert.strictEqual(repairedCore.find((el) => el.id === 'calendar').w,
     shotDefaults.find((el) => el.id === 'calendar').w,
     'clipped calendar restored to complete default width');
+const placedCore = shotDefaults.map((el) => ({ ...el, dirty: true,
+    sheetW: shotGeometry.w, sheetH: shotGeometry.h }));
+Object.assign(placedCore.find((el) => el.id === 'calendar'),
+    { x: -80, y: 700, w: 1100, h: 420, text: 'Heading',
+        font: 'g:Lobster', color: '#123456' });
+const keptCore = repairCoreElements(placedCore, shotDefaults,
+    shotGeometry);
+assert.deepStrictEqual(
+    [keptCore.find((el) => el.id === 'calendar').x,
+        keptCore.find((el) => el.id === 'calendar').w],
+    [-80, 1100], 'user placement kept even outside sheet');
+const scaledCore = repairCoreElements(placedCore, shotDefaults,
+    { ...shotGeometry, w: shotGeometry.w * 2, h: shotGeometry.h * 2 });
+assert.strictEqual(scaledCore.find((el) => el.id === 'calendar').w,
+    2200, 'placement scales with sheet, never reset');
 const fittedWidget = fitElementToSheet(
     { id: 'calendar-1', type: 'calendar', x: 800, y: 900, w: 900, h: 800 },
     shotGeometry);

@@ -543,7 +543,9 @@ check('square design no roundRect', !str_contains($canvasJs, 'roundRect')
 check('dropdown menu portal above panel', str_contains($canvasJs,
     'document.body.appendChild(menu)')
     && str_contains($canvasJs, 'function dropdownPlacement')
-    && str_contains($css, '.pkcal-dropdown__menu--dark { background: #26272e;')
+    && str_contains($css, 'background: #26272e; color: #eceef4;')
+    && str_contains($css, 'min-height: 34px;')
+    && !str_contains($css, 'pkcal-dropdown__menu--dark')
     && str_contains($css, '.pkcal-rotate-handle { position: absolute;')
     && str_contains($css, '.pkcal-pages__row { display: flex;')
     && str_contains($canvasJs, "row.className = 'pkcal-pages__row'"));
@@ -563,6 +565,13 @@ check('settings panel groups do not clip',
 check('dropdown focus does not scroll panel shut',
     str_contains($canvasJs, 'focus({ preventScroll: true })')
     && str_contains($canvasJs, 'positionMenu(openMenu.trigger'));
+check('every element editable text font color', str_contains($canvasJs,
+    'function isCaptionElement')
+    && str_contains($canvasJs, 'function drawCaption')
+    && str_contains($canvasJs, 'data-tb-swatch="accent"')
+    && str_contains($canvasJs, 'data-tb-swatch="holiday"')
+    && str_contains($canvasJs, 'data-tb-swatch="textColor"')
+    && str_contains($canvasJs, 'item.sheetW = design.w'));
 check('context menu per element', str_contains($canvasJs, 'bindContextMenu')
     && str_contains($canvasJs, "'contextmenu'")
     && str_contains($css, '.pkcal-context__item'));
