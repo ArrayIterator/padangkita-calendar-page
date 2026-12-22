@@ -708,3 +708,30 @@ const tbClamp = toolbarPlacement({ x: 0, y: 400, w: 100, h: 100 },
     tbView, { w: 1200, h: 800 }, { w: 500, h: 48 }, { top: 60, left: 80 });
 assert.strictEqual(tbClamp.x, 80, 'toolbar clamped clear of rail');
 console.log('DELETE TOOLBAR CLICK TESTS PASSED');
+
+// 0.6.8 print text, header zones, sheet-clamped toolbar.
+const tbSheet = toolbarPlacement({ x: 1300, y: 400, w: 200, h: 80 },
+    { scale: 0.5, x: 100, y: 80 }, { w: 1200, h: 800 },
+    { w: 500, h: 48 }, { top: 60, left: 80 }, { w: 1600, h: 1200 });
+assert.ok(tbSheet.x + 500 <= 100 + 1600 * 0.5 - 8,
+    'title toolbar clamped inside sheet right edge');
+['yeargrid', 'modular', 'blackposter', 'redframe', 'numerals', 'hero']
+    .forEach((designStyle) => {
+        const st = { ...base, layout: designStyle === 'hero'
+                ? 'month-side' : 'six-months', months: designStyle === 'hero' ? 1 : 6,
+            designStyle, headerTitle: 'Kalender',
+            subtitle: 'Hari libur nasional dan cuti bersama yang panjang sekali',
+            colors: { text: '#111111', title: '#111111', subtitle: '#333333' } };
+        const g = geometry(st, 25);
+        const els = defaultElements(st, g);
+        const title = els.find((el) => el.id === 'title');
+        const sub = els.find((el) => el.id === 'subtitle');
+        const head = els.find((el) => el.id === 'headerImage');
+        const zoneRight = designStyle === 'hero' ? g.w : g.w * 0.62;
+        assert.ok(title.x + title.w <= zoneRight, designStyle + ' title clear of year');
+        assert.ok(sub.x + sub.w <= zoneRight, designStyle + ' subtitle clear of year');
+        assert.ok(sub.y + sub.h <= head.y + head.h + 1,
+            designStyle + ' subtitle inside header');
+        assert.ok(sub.h >= sub.fontSize * 1.3, designStyle + ' subtitle wrap height');
+    });
+console.log('PRINT HEADER TOOLBAR TESTS PASSED');

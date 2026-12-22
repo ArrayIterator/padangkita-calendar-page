@@ -93,7 +93,7 @@ final class Renderer
             'size' => 'standard',
             'weekStart' => 'monday',
             'headerTitle' => $pageTitle,
-            'subtitle' => __('Public holidays and joint leave, straight from the official decree.', 'padangkita-calendar-page'),
+            'subtitle' => '',
             'footerText' => '',
             'showHolidays' => true,
             'showList' => false,

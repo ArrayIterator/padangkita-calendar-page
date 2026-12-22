@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '0.6.7');
+define('PKCAL_VERSION', '0.6.8');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', 'https://example.test/wp-content/plugins/padangkita-calendar-page/');
@@ -784,6 +784,19 @@ check('landing template gallery opens editor applied',
     && str_contains($html, 'data-pkcal-gallery-preview=')
     && str_contains($canvasJs, 'drawGallery()')
     && str_contains($canvasJs, 'applyPreset(preset);'));
+
+check('print wraps full, no decree or ellipsis in design',
+    !str_contains($canvasJs, 'truncate(')
+    && !str_contains($canvasJs, 'decrees')
+    && str_contains($canvasJs, 'textLines(ctx, label, colW)')
+    && str_contains($html, 'pkcal-seo-list'));
+check('blank subtitle default and legacy migration',
+    str_contains($canvasJs, 'legacySubtitles')
+    && !str_contains($html, 'official decree'));
+check('editor below admin bar, drawer closed, preview refit',
+    str_contains($css, '.pkcal-app.is-editor-open { top: var(--pkcal-admin-bar, 0px); }')
+    && str_contains($canvasJs, "[data-pkcal-drawer], [data-pkcal-panel]")
+    && str_contains($canvasJs, 'requestAnimationFrame(() => requestAnimationFrame(fitStage))'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

@@ -291,9 +291,16 @@ function defaultElements(state, g) {
         : headerBoxH * 0.16);
     const subtitleY = titleY + titleSize
         + (headerBoxH >= 120 ? 36 : headerBoxH * 0.14);
+    const textZone = { yeargrid: 0.56, modular: 0.5, blackposter: 0.52,
+        redframe: 0.48, numerals: 0.56, hero: 0.56 }[state.designStyle] || 0.56;
     const textW = sideW ? headerBoxW - headerInset * 2
-        : headerBoxW * (state.designStyle === 'blackposter' ? 0.92
-            : state.designStyle === 'numerals' ? 0.62 : 0.56);
+        : headerBoxW * textZone;
+    const subtitleLines = Math.max(1, Math.min(3, Math.ceil(
+        String(state.subtitle || '').length * subtitleSize * 0.52
+        / Math.max(80, textW))));
+    const subtitleH = Math.max(subtitleSize + 4,
+        Math.min(headerBoxH - (subtitleY - headerY) - 10,
+            subtitleLines * subtitleSize * 1.3 + 6));
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
     const elements = [
         { ...base, id: 'background', type: 'background', x: 0, y: 0, w: g.w, h: g.h, z: 0 },
@@ -317,7 +324,7 @@ function defaultElements(state, g) {
         { ...base, id: 'subtitle', type: 'subtitle', z: 5,
             x: (sideW ? g.w - sideW : pad) + headerInset,
             y: subtitleY,
-            w: textW, h: subtitleSize + 4,
+            w: textW, h: Math.round(subtitleH),
             text: state.subtitle || '', fontSize: Math.round(subtitleSize),
             color: (state.colors && state.colors.subtitle) || '#e8eef7',
             align: state.titleAlign || 'left',
@@ -543,7 +550,7 @@ function resolveClickElement(elements, x, y) {
  * topbar leaves no room, clamped inside the viewport and clear of
  * the rail. Coordinates are viewport pixels.
  */
-function toolbarPlacement(bounds, view, viewport, toolbarSize, insets) {
+function toolbarPlacement(bounds, view, viewport, toolbarSize, insets, sheet) {
     const gap = 12;
     const minX = (insets && insets.left) || 8;
     const minY = (insets && insets.top) || 8;
@@ -554,11 +561,17 @@ function toolbarPlacement(bounds, view, viewport, toolbarSize, insets) {
     const aboveY = elY - toolbarSize.h - gap;
     const belowY = elY + elH + gap;
     const placement = aboveY >= minY ? 'above' : 'below';
-    const maxX = Math.max(minX, viewport.w - toolbarSize.w - 8);
+    const sheetLeft = sheet ? view.x + 8 : minX;
+    const sheetRight = sheet
+        ? view.x + sheet.w * view.scale - toolbarSize.w - 8 : Infinity;
+    const clampMinX = Math.max(minX, Math.min(sheetLeft,
+        viewport.w - toolbarSize.w - 8));
+    const maxX = Math.max(clampMinX, Math.min(
+        viewport.w - toolbarSize.w - 8, sheetRight));
     const maxY = Math.max(minY, viewport.h - toolbarSize.h - 8);
     return {
         placement,
-        x: Math.round(Math.max(minX,
+        x: Math.round(Math.max(clampMinX,
             Math.min(maxX, elX + elW / 2 - toolbarSize.w / 2))),
         y: Math.round(Math.max(minY,
             Math.min(maxY, placement === 'above' ? aboveY : belowY)))
@@ -1172,8 +1185,8 @@ function geometry(state, holidayCount) {
     const monthsH = rows * blockH + (rows - 1) * gap;
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
-        const styleHeader = { yeargrid: 150, modular: 190, blackposter: 240,
-            redframe: 210, numerals: 230, hero: 188 }[state.designStyle] || 188;
+        const styleHeader = { yeargrid: 190, modular: 220, blackposter: 250,
+            redframe: 240, numerals: 250, hero: 220 }[state.designStyle] || 188;
         const baseHeader = widthScale * (state.layout === 'twelve-poster'
             ? (state.headerImage ? 360 : 220)
             : (state.headerImage ? 260 : styleHeader));
@@ -1186,11 +1199,16 @@ function geometry(state, holidayCount) {
     const listCols = designW >= 1200 ? 3 : 2;
     let listH = 0;
     if (state.showHolidays && state.showList && state.country !== 'none') {
-        const years = new Set(months.map((m) => m[0])).size;
         const rowH = 25 * typo.list.size / 100 * typo.list.lineHeight / 130;
+        const listW = designW - pad * 2
+            - (state.layout === 'month-side'
+                ? Math.round(designW * 0.34) + gap : 0);
+        const colW = (listW - (listCols - 1) * gap) / listCols;
+        const chars = Math.max(12, colW / (8.2 * typo.list.size / 100));
+        const linesPerItem = Math.max(1, Math.ceil(40 / chars));
         listH = Math.round(40 * typo.list.size / 100
-            + Math.ceil(Math.max(1, holidayCount) / listCols) * rowH
-            + years * 22 * typo.list.size / 100);
+            + Math.ceil(Math.max(1, holidayCount) / listCols)
+            * rowH * linesPerItem + 8);
     }
     let footerH = state.footerText
         ? Math.round(38 * Math.max(0.8, Math.min(1.9, typo.footer.size / 100))) : 0;
@@ -1300,7 +1318,6 @@ function setupTool(root) {
     const defaults = JSON.parse(JSON.stringify(config.defaults));
     let state = freshState();
     let holidays = config.holidays || {};
-    let decrees = config.decrees || {};
     const images = {};
     const status = root.querySelector('[data-pkcal-status]');
     const note = root.querySelector('[data-pkcal-country-note]');
@@ -1471,13 +1488,15 @@ function setupTool(root) {
         const app = root.querySelector('[data-pkcal-app]');
         const collapsed = app && app.classList.contains('is-topbar-collapsed');
         const preview = app && app.classList.contains('is-preview');
-        const topInset = topbar && !collapsed && !preview
+        const editorOpen = app && app.classList.contains('is-editor-open');
+        const topInset = editorOpen && topbar && !collapsed && !preview
             ? topbar.offsetHeight + 18 : 12;
         const rect = viewport.getBoundingClientRect();
-        const bottomInset = Math.max(0, rect.bottom - window.innerHeight);
+        const bottomInset = editorOpen
+            ? Math.max(0, rect.bottom - window.innerHeight) : 12;
         let leftInset = 12;
         let rightInset = 12;
-        if (!preview) {
+        if (editorOpen && !preview) {
             const rail = root.querySelector('.pkcal-rail');
             if (rail && !collapsed) leftInset += rail.offsetWidth;
             const drawer = root.querySelector('[data-pkcal-drawer]');
@@ -1736,10 +1755,10 @@ function setupTool(root) {
         if (style === 'yeargrid') {
             ctx.fillStyle = c.accent;
             ctx.fillRect(el.x, el.y + el.h - 8, el.w, 8);
-            ctx.font = font('800', Math.min(el.h * 0.98, el.w * 0.23));
+            ctx.font = font('800', Math.min(el.h * 0.72, el.w * 0.2));
             ctx.textAlign = 'right';
             ctx.fillStyle = c.text;
-            ctx.fillText(year, el.x + el.w - 24, el.y + el.h * 0.84);
+            ctx.fillText(year, el.x + el.w - 24, el.y + el.h * 0.82);
             ctx.fillStyle = c.accent;
             ctx.fillRect(el.x + 36, el.y + 28, 54, 10);
         } else if (style === 'modular') {
@@ -1751,50 +1770,50 @@ function setupTool(root) {
             }
             ctx.fillStyle = c.accent;
             ctx.fillRect(el.x + el.w * 0.62, el.y, 14, el.h);
-            ctx.font = font('800', Math.min(el.h * 0.8, el.w * 0.2));
+            ctx.font = font('800', Math.min(el.h * 0.62, el.w * 0.17));
             ctx.textAlign = 'right';
             ctx.fillStyle = c.text;
             ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.82);
             ctx.fillStyle = c.text;
             ctx.fillRect(el.x, el.y + el.h - 4, el.w, 4);
         } else if (style === 'blackposter') {
-            ctx.font = font('800', Math.min(el.h * 1.25, el.w * 0.3));
-            ctx.textAlign = 'center';
+            ctx.font = font('800', Math.min(el.h * 0.68, el.w * 0.2));
+            ctx.textAlign = 'right';
             ctx.strokeStyle = hexA(c.accent, 0.65);
             ctx.lineWidth = 2;
-            ctx.strokeText(year, el.x + el.w / 2, el.y + el.h * 0.9);
+            ctx.strokeText(year, el.x + el.w - 28, el.y + el.h * 0.82);
             ctx.fillStyle = c.accent;
-            ctx.fillRect(el.x + el.w / 2 - 30, el.y + 26, 60, 6);
+            ctx.fillRect(el.x + 36, el.y + 26, 60, 6);
         } else if (style === 'redframe') {
             ctx.strokeStyle = c.accent;
             ctx.lineWidth = 10;
             ctx.strokeRect(el.x + 5, el.y + 5, el.w - 10, el.h - 10);
             ctx.fillStyle = c.accent;
             ctx.fillRect(el.x + el.w * 0.58, el.y, 10, el.h);
-            ctx.font = font('800', Math.min(el.h * 0.72, el.w * 0.16));
+            ctx.font = font('800', Math.min(el.h * 0.44, el.w * 0.11));
             ctx.textAlign = 'left';
             ctx.fillStyle = c.text;
             ctx.fillText(year.slice(0, 2), el.x + el.w * 0.62,
                 el.y + el.h * 0.52);
             ctx.fillStyle = c.accent;
             ctx.fillText(year.slice(2), el.x + el.w * 0.62,
-                el.y + el.h * 0.52 + Math.min(el.h * 0.72, el.w * 0.16));
+                el.y + el.h * 0.52 + Math.min(el.h * 0.44, el.w * 0.11));
         } else if (style === 'numerals') {
-            ctx.font = font('800', Math.min(el.h * 1.5, el.w * 0.34));
+            ctx.font = font('800', Math.min(el.h * 0.82, el.w * 0.2));
             ctx.textAlign = 'right';
             ctx.fillStyle = hexA(c.accent, 0.2);
-            ctx.fillText(year.slice(2), el.x + el.w - 10, el.y + el.h * 0.98);
-            ctx.font = font('800', Math.min(el.h * 0.42, el.w * 0.1));
+            ctx.fillText(year.slice(2), el.x + el.w - 18, el.y + el.h * 0.9);
+            ctx.font = font('800', Math.min(el.h * 0.3, el.w * 0.08));
             ctx.fillStyle = c.accent;
-            ctx.fillText(year, el.x + el.w - 36, el.y + el.h * 0.42);
+            ctx.fillText(year, el.x + el.w - 36, el.y + el.h * 0.34);
             ctx.fillRect(el.x + 36, el.y + el.h - 24, 120, 6);
         } else if (style === 'hero') {
             ctx.fillStyle = '#e9dcc8';
             ctx.fillRect(el.x, el.y, el.w, el.h);
             ctx.fillStyle = c.accent;
             ctx.beginPath();
-            ctx.arc(el.x + el.w * 0.74, el.y + el.h * 0.34,
-                el.w * 0.13, 0, Math.PI * 2);
+            ctx.arc(el.x + el.w * 0.8, el.y + el.h * 0.3,
+                el.w * 0.09, 0, Math.PI * 2);
             ctx.fill();
             const hill = (color, base, peak) => {
                 ctx.fillStyle = color;
@@ -1857,28 +1876,16 @@ function setupTool(root) {
         }
     }
 
-    function drawTextElement(ctx, el) {
-        if (el.editing) return;
-        const text = el.text || (el.type === 'title' ? String(state.year) : '');
-        if (!text) return;
-        const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
-        const typo = typoFor(state, role);
-        const size = typoSize(el.fontSize || 24, typo);
-        const lineHeight = size * (el.lineHeight || typo.lineHeight) / 100;
-        ctx.fillStyle = el.color || state.colors.text;
-        ctx.font = (el.italic ? 'italic ' : '')
-            + font(typo.bold || el.bold ? '800' : '400', size, el.font);
-        ctx.letterSpacing = (el.letterSpacing != null
-            ? el.letterSpacing : typo.letterSpacing) + 'px';
+    function textLines(ctx, text, maxWidth) {
         const lines = [];
-        String(text).split('\n').forEach((paragraph) => {
+        String(text || '').split('\n').forEach((paragraph) => {
             let line = '';
-            paragraph.split(/\s+/).forEach((word) => {
+            paragraph.split(/\s+/).filter(Boolean).forEach((word) => {
                 let rest = word;
-                while (ctx.measureText(rest).width > el.w && rest.length > 1) {
+                while (ctx.measureText(rest).width > maxWidth && rest.length > 1) {
                     let cut = rest.length - 1;
                     while (cut > 1
-                        && ctx.measureText(rest.slice(0, cut)).width > el.w) {
+                        && ctx.measureText(rest.slice(0, cut)).width > maxWidth) {
                         cut--;
                     }
                     if (line) lines.push(line);
@@ -1887,7 +1894,7 @@ function setupTool(root) {
                     rest = rest.slice(cut);
                 }
                 const test = line ? line + ' ' + rest : rest;
-                if (ctx.measureText(test).width > el.w && line) {
+                if (ctx.measureText(test).width > maxWidth && line) {
                     lines.push(line);
                     line = rest;
                 } else {
@@ -1896,20 +1903,44 @@ function setupTool(root) {
             });
             if (line) lines.push(line);
         });
+        return lines;
+    }
+
+    function drawTextElement(ctx, el) {
+        if (el.editing) return;
+        const text = el.text || (el.type === 'title' ? String(state.year) : '');
+        if (!text) return;
+        const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
+        const typo = typoFor(state, role);
+        let size = typoSize(el.fontSize || 24, typo);
+        let lineHeight = size * (el.lineHeight || typo.lineHeight) / 100;
+        ctx.fillStyle = el.color || state.colors.text;
+        const setFont = () => {
+            ctx.font = (el.italic ? 'italic ' : '')
+                + font(typo.bold || el.bold ? '800' : '400', size, el.font);
+            ctx.letterSpacing = (el.letterSpacing != null
+                ? el.letterSpacing : typo.letterSpacing) + 'px';
+        };
+        setFont();
+        let lines = textLines(ctx, text, el.w);
+        while (lines.length * lineHeight > el.h && size > 8) {
+            size *= 0.92;
+            lineHeight = size * (el.lineHeight || typo.lineHeight) / 100;
+            setFont();
+            lines = textLines(ctx, text, el.w);
+        }
         ctx.save();
         ctx.beginPath();
         ctx.rect(el.x, el.y, el.w, el.h);
         ctx.clip();
-        const maxLines = Math.max(1, Math.floor(el.h / lineHeight));
         ctx.textAlign = el.align || 'left';
         const x = el.align === 'center' ? el.x + el.w / 2
             : el.align === 'right' ? el.x + el.w : el.x;
-        lines.slice(0, maxLines).forEach((line, i) => {
-            const shown = truncate(ctx, line, el.w);
+        lines.forEach((line, i) => {
             const y = el.y + size + i * lineHeight;
-            ctx.fillText(shown, x, y);
+            ctx.fillText(line, x, y);
             if (el.underline) {
-                const w = Math.min(ctx.measureText(shown).width, el.w);
+                const w = Math.min(ctx.measureText(line).width, el.w);
                 const ux = el.align === 'center' ? x - w / 2
                     : el.align === 'right' ? x - w : x;
                 ctx.fillRect(ux, y + Math.max(3, size * 0.12),
@@ -1979,8 +2010,13 @@ function setupTool(root) {
         const monthLabel = style !== 'numerals' && style !== 'hero'
             ? names[month - 1].toUpperCase()
             : names[month - 1] + ' ' + year;
-        ctx.fillText(truncate(ctx, monthLabel, w - (monthX - x)),
-            monthX, y + g.titleH * 0.72);
+        let labelSize = monthSize;
+        while (labelSize > 9
+            && ctx.measureText(monthLabel).width > w - (monthX - x)) {
+            labelSize *= 0.92;
+            ctx.font = font(monthTypo.bold ? '800' : '400', labelSize);
+        }
+        ctx.fillText(monthLabel, monthX, y + g.titleH * 0.72);
         if (style === 'modular' || style === 'redframe') {
             ctx.fillStyle = c.accent;
             ctx.fillRect(x, y + g.titleH * 0.86, w, style === 'redframe' ? 3 : 1.5);
@@ -2116,43 +2152,60 @@ function setupTool(root) {
         const c = state.colors;
         const names = monthNames();
         const typo = typoFor(state, 'list');
-        const scale = Math.max(0.35, Math.min(1,
+        const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
+        const labels = items.map((item) => Number(item.date.slice(8)) + ' '
+            + names[Number(item.date.slice(5, 7)) - 1] + ' - '
+            + holidayDisplayName(item, config.labels.joint_leave));
+        let scale = Math.max(0.35, Math.min(1,
             (g.listScale || 1) * el.h / Math.max(1, g.listH || el.h)));
-        const size = typoSize(16 * scale, typo);
-        const rowH = 25 * scale * typo.size / 100 * typo.lineHeight / 130;
+        let columns = [];
+        let size = 16;
+        let lineHeight = 20;
+        /* Print never truncates: wrap every label in full and
+         * shrink the list type until all wrapped lines fit. */
+        for (let attempt = 0; attempt < 40; attempt++) {
+            size = typoSize(16 * scale, typo);
+            lineHeight = size * typo.lineHeight / 100;
+            ctx.font = font(typo.bold ? '700' : '500', size);
+            ctx.letterSpacing = typo.letterSpacing + 'px';
+            const perCol = Math.ceil(Math.max(1, items.length) / g.listCols);
+            columns = [];
+            let tallest = 0;
+            for (let col = 0; col < g.listCols; col++) {
+                const entries = labels.slice(col * perCol, (col + 1) * perCol)
+                    .map((label, i) => ({
+                        item: items[col * perCol + i],
+                        lines: textLines(ctx, label, colW)
+                    }));
+                columns.push(entries);
+                tallest = Math.max(tallest, entries.reduce((sum, entry) =>
+                    sum + entry.lines.length * lineHeight + lineHeight * 0.28, 0));
+            }
+            const headingH = 42 * scale * typo.size / 100;
+            if (!items.length || headingH + tallest <= el.h || scale <= 0.12) break;
+            scale *= 0.94;
+        }
         ctx.fillStyle = c.text;
         ctx.font = font('700', typoSize(19 * scale, typo));
         ctx.letterSpacing = typo.letterSpacing + 'px';
         ctx.fillText(config.labels.showing.replace(/:$/, ''),
             el.x, el.y + 20 * scale);
-        const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
         ctx.font = font(typo.bold ? '700' : '500', size);
         if (!items.length) {
             ctx.fillText(config.labels.no_holidays, el.x, el.y + 48 * scale);
         }
-        items.forEach((item, i) => {
-            const col = Math.floor(i / Math.ceil(items.length / g.listCols || 1));
-            const row = i % Math.ceil(items.length / g.listCols || 1);
+        columns.forEach((entries, col) => {
             const x = el.x + col * (colW + g.gap);
-            const ly = el.y + 48 * scale * typo.size / 100 + row * rowH;
-            const label = Number(item.date.slice(8)) + ' '
-                + names[Number(item.date.slice(5, 7)) - 1] + ' - '
-                + holidayDisplayName(item, config.labels.joint_leave);
-            ctx.fillStyle = item.type === 'joint_leave' ? c.joint : c.holiday;
-            ctx.fillText(truncate(ctx, label, colW), x, ly);
-        });
-        ctx.font = font('400', typoSize(14 * scale, typo));
-        ctx.fillStyle = c.text;
-        const years = [...new Set(months.map((m) => m[0]))];
-        let sy = el.y + el.h - 6 * scale
-            - Math.max(0, years.length - 1) * 20 * scale * typo.size / 100;
-        years.forEach((year) => {
-            const decree = decrees[String(year)];
-            const text = decree && decree.decree
-                ? decree.decree
-                : config.labels.not_decreed.replace('%d', year);
-            ctx.fillText(truncate(ctx, text, el.w), el.x, sy);
-            sy += 20 * scale * typo.size / 100;
+            let ly = el.y + 48 * scale * typo.size / 100;
+            entries.forEach((entry) => {
+                ctx.fillStyle = entry.item.type === 'joint_leave'
+                    ? c.joint : c.holiday;
+                entry.lines.forEach((line) => {
+                    ctx.fillText(line, x, ly);
+                    ly += lineHeight;
+                });
+                ly += lineHeight * 0.28;
+            });
         });
         ctx.letterSpacing = '0px';
     }
@@ -2162,59 +2215,23 @@ function setupTool(root) {
         return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + alpha + ')';
     }
 
-    function truncate(ctx, text, maxWidth) {
-        if (ctx.measureText(text).width <= maxWidth) return text;
-        let out = text;
-        while (out.length > 1 && ctx.measureText(out + '...').width > maxWidth) {
-            out = out.slice(0, -1);
-        }
-        return out + '...';
-    }
-
     function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines, center) {
-        if (!text) return;
-        const words = String(text).split(/\s+/);
-        const lines = [];
-        let line = '';
-        words.forEach((word) => {
-            let rest = word;
-            while (ctx.measureText(rest).width > maxWidth && rest.length > 1) {
-                let cut = rest.length - 1;
-                while (cut > 1
-                    && ctx.measureText(rest.slice(0, cut)).width > maxWidth) {
-                    cut--;
+        textLines(ctx, text, maxWidth).slice(0, maxLines)
+            .forEach((line, i) => {
+                if (center) {
+                    ctx.textAlign = 'center';
+                    ctx.fillText(line, x + maxWidth / 2, y + i * lineHeight);
+                    ctx.textAlign = 'left';
+                } else {
+                    ctx.fillText(line, x, y + i * lineHeight);
                 }
-                if (line) lines.push(line);
-                lines.push(rest.slice(0, cut));
-                line = '';
-                rest = rest.slice(cut);
-            }
-            const test = line ? line + ' ' + rest : rest;
-            if (ctx.measureText(test).width > maxWidth && line) {
-                lines.push(line);
-                line = rest;
-            } else {
-                line = test;
-            }
-        });
-        if (line) lines.push(line);
-        lines.slice(0, maxLines).forEach((textLine, i) => {
-            const shown = truncate(ctx, textLine, maxWidth);
-            if (center) {
-                ctx.textAlign = 'center';
-                ctx.fillText(shown, x + maxWidth / 2, y + i * lineHeight);
-                ctx.textAlign = 'left';
-            } else {
-                ctx.fillText(shown, x, y + i * lineHeight);
-            }
-        });
+            });
     }
 
     function fetchHolidays(country) {
         const years = [...new Set(monthSequence(state.year, state.startMonth, state.months)
             .map((m) => m[0]))];
         holidays = {};
-        decrees = {};
         return Promise.all(years.map((year) => {
             const url = config.ajaxUrl + '?action=pdkt-calendar-ajax&country='
                 + encodeURIComponent(country) + '&year=' + year;
@@ -2222,7 +2239,6 @@ function setupTool(root) {
                 (data.holidays || []).forEach((h) => {
                     holidays[h.date] = { name: h.name, type: h.type };
                 });
-                decrees[String(year)] = { decree: data.decree || '', source: data.source || '' };
             }).catch(() => {});
         }));
     }
@@ -2231,8 +2247,7 @@ function setupTool(root) {
         state.country = country;
         if (country === 'none') {
             holidays = {};
-            decrees = {};
-            render();
+                render();
             return;
         }
         fetchHolidays(country).then(render);
@@ -3409,7 +3424,7 @@ function setupTool(root) {
             { top: topbar && !collapsed && !preview
                     ? topbar.offsetHeight + 8 : 8,
                 left: rail && !collapsed && !preview
-                    ? rail.offsetWidth + 8 : 8 });
+                    ? rail.offsetWidth + 8 : 8 }, design);
         toolbar.style.left = placed.x + 'px';
         toolbar.style.top = placed.y + 'px';
         toolbar.dataset.placement = placed.placement;
@@ -4361,6 +4376,20 @@ function setupTool(root) {
         return store.get('current').then((saved) => {
             if (!saved || !saved.state || !Array.isArray(saved.state.elements)) return null;
             state = { ...freshState(), ...saved.state };
+            const legacySubtitles = [
+                'Public holidays and joint leave, straight from the official decree.',
+                'Hari libur nasional dan cuti bersama, langsung dari keputusan resmi.',
+                'Hari libur nasional dan cuti bersama.'
+            ];
+            if (legacySubtitles.indexOf(state.subtitle) !== -1) {
+                state.subtitle = '';
+            }
+            (state.elements || []).forEach((el) => {
+                if (el.type === 'subtitle'
+                    && legacySubtitles.indexOf(el.text) !== -1) {
+                    el.text = '';
+                }
+            });
             clampToYears(state, config.years);
             customFonts = (saved.fonts || []).map((entry) => ({
                 id: entry.id, name: entry.name, blob: entry.blob, loaded: false
@@ -5881,6 +5910,10 @@ function setupTool(root) {
         const opener = root.querySelector('[data-pkcal-open-editor]');
         if (!app) return;
         app.classList.toggle('is-editor-open', open);
+        root.querySelectorAll('[data-pkcal-drawer], [data-pkcal-panel]')
+            .forEach((surface) => { surface.hidden = true; });
+        root.querySelectorAll('[data-pkcal-rail]').forEach((btn) =>
+            btn.classList.remove('is-active'));
         if (opener) opener.setAttribute('aria-expanded', open ? 'true' : 'false');
         lockScroll(open);
         if (!open) {
@@ -5957,6 +5990,10 @@ function setupTool(root) {
     bindUploadsPanel();
     loadRecentUploads();
     render();
+    requestAnimationFrame(() => requestAnimationFrame(fitStage));
+    window.addEventListener('load', () => {
+        if (!viewTouched) fitStage();
+    }, { once: true });
     const fontsReady = document.fonts && document.fonts.ready
         ? document.fonts.ready : Promise.resolve();
     Promise.race([

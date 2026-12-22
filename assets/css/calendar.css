@@ -1201,3 +1201,10 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-gallery__card:hover { background: #eef3fa; border-color: #052962; }
 .pkcal-gallery__canvas { width: 100%; height: auto; display: block;
     border: 1px solid #e5eaf2; background: #fff; }
+
+/* Editor overlay sits below the WordPress admin bar. */
+.pkcal-app.is-editor-open { top: var(--pkcal-admin-bar, 0px); }
+.pkcal-toolbar { max-width: calc(100% - 88px); overflow-x: auto;
+    scrollbar-width: none; }
+.pkcal-toolbar::-webkit-scrollbar { display: none; }
+.pkcal-seo-list p { font-size: 13px; color: #687386; }
