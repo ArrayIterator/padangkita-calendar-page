@@ -1649,7 +1649,10 @@ function setupTool(root) {
             /* Landing preview: whole design, no stage frame. */
             const availW = Math.max(1, Math.min(viewport.clientWidth,
                 (root.querySelector('.pkcal-main') || viewport).clientWidth) - 2);
-            const scale = Math.min(availW / design.w, 760 / design.h);
+            const adminBar = document.body.classList.contains('admin-bar') ? 32 : 0;
+            const maxH = Math.max(320, Math.min(760,
+                window.innerHeight - adminBar - 96));
+            const scale = Math.min(availW / design.w, maxH / design.h);
             view = { scale,
                 x: Math.max(0, (viewport.clientWidth - design.w * scale) / 2),
                 y: 0 };

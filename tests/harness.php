@@ -511,6 +511,10 @@ check('template editor content SEO section', str_contains($template, 'pkcal-cont
     && str_contains($template, 'SEO copy about the calendar.'));
 check('template has no monthly holiday section', !str_contains($template, 'pkcal-seo-list')
     && !str_contains($template, 'Public holidays this month'));
+check('article beside sticky preview', strpos($template, 'pkcal-content')
+        < strpos($template, 'data-pkcal-config')
+    && str_contains($css, '.pkcal-main { position: sticky; top: calc(var(--pkcal-admin-bar')
+    && str_contains($css, '.pkcal-landing > .pkcal-content { grid-column: 2;'));
 
 check('previous template sets deleted', !str_contains(json_encode($templates),
     'bauhaus-grid') && !str_contains(json_encode($templates), 'koran-pagi')

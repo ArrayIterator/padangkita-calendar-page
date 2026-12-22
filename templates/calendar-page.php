@@ -24,20 +24,22 @@ if (!defined('ABSPATH')) {
 </head>
 <body <?php body_class('pkcal-body'); ?>>
 <main class="pkcal-shell">
-    <?php echo Renderer::render(get_the_title()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes every value. ?>
     <?php
-    // Page editor content renders as indexable SEO copy below the
-    // client-side builder; the builder itself stays above it.
+    // Page editor content is indexable SEO copy in the landing grid,
+    // beside the sticky preview, so the calendar stays in view while
+    // the article scrolls.
+    $pkcal_article = '';
     while (have_posts()) {
         the_post();
-        $pkcal_content = trim((string) get_the_content());
-        if ($pkcal_content !== '') {
-            echo '<section class="pkcal-content" aria-label="'
-                . esc_attr__('About this calendar', 'padangkita-calendar-page') . '">';
+        if (trim((string) get_the_content()) !== '') {
+            ob_start();
             the_content();
-            echo '</section>';
+            $pkcal_article = '<section class="pkcal-content" aria-label="'
+                . esc_attr__('About this calendar', 'padangkita-calendar-page') . '">'
+                . (string) ob_get_clean() . '</section>';
         }
     }
+    echo Renderer::render(get_the_title(), $pkcal_article); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes every value; article is filtered page content.
     ?>
     <footer class="pkcal-footer">
         <a href="<?php echo esc_url(home_url('/')); ?>"><?php echo esc_html(get_bloginfo('name')); ?></a>

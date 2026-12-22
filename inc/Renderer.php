@@ -766,7 +766,7 @@ final class Renderer
         ];
     }
 
-    public static function render(string $pageTitle = ''): string
+    public static function render(string $pageTitle = '', string $articleHtml = ''): string
     {
         $defaults = self::defaults($pageTitle);
         $today = Frontend::today();
@@ -939,7 +939,8 @@ final class Renderer
         $html .= '</div><button type="button" class="pkcal-btn pkcal-gallery__more"'
             . ' data-pkcal-gallery-more aria-expanded="false">'
             . esc_html__('Show more templates', 'padangkita-calendar-page')
-            . '</button></div></section></aside></div>';
+            . '</button></div></section></aside>'
+            . $articleHtml . '</div>';
         $html .= '<script type="application/json" data-pkcal-config>'
             . wp_json_encode($payload) . '</script>';
         $html .= '<noscript><style>.pkcal-app{display:none}'

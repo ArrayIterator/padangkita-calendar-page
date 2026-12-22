@@ -1552,3 +1552,20 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-landing:has(.pkcal-app.is-preview) .pkcal-main { z-index: 9999; }
 .pkcal-app.is-preview { height: auto; min-height: 0; }
 .pkcal-text-popover { top: 46px; }
+
+/* Sticky calendar beside the article: the preview column sticks
+ * below the admin bar while the sidebar and article scroll in
+ * their own column. Mobile keeps normal document flow. */
+.pkcal-landing { grid-template-columns: minmax(0, 1fr) 340px; }
+.pkcal-main { position: sticky; top: calc(var(--pkcal-admin-bar, 0px) + 16px);
+    grid-row: 1 / span 2; align-self: start; }
+.pkcal-action-panel { grid-column: 2; position: static; }
+.pkcal-landing > .pkcal-content { grid-column: 2; margin-top: 0;
+    min-width: 0; }
+.pkcal-main.is-fullscreen-preview { position: fixed; }
+@media (max-width: 900px) {
+    .pkcal-landing { grid-template-columns: minmax(0, 1fr); }
+    .pkcal-main { position: static; grid-row: auto; }
+    .pkcal-action-panel, .pkcal-landing > .pkcal-content {
+        grid-column: 1; }
+}
