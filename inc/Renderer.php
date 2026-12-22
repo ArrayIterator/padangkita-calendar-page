@@ -231,7 +231,7 @@ final class Renderer
                 'colors' => $colors($c),
             ], $extra));
         };
-        return [
+        $templates = [
             $preset('year-grid', __('Year Grid', $t), 'year', [
                 'designStyle' => 'yeargrid',
                 'layout' => 'twelve-grid', 'font' => 'g:Inter',
@@ -486,6 +486,82 @@ final class Renderer
                 'subtitle' => '#d7e0ec', 'bgPattern' => '#d7e0ec'],
                 ['showHijri' => true, 'showWeton' => true]),
         ];
+        $variants = [
+            // id, name, category, style, layout, font, header, bg, text, accent, sunday, extra
+            ['wall-master-print', __('Wall Master Print', $t), 'year', 'classicid', 'twelve-grid', 'g:Archivo', '#052962', '#ffffff', '#111827', '#e85d04', '#d92323', ['showHijri' => true, 'showWeton' => true]],
+            ['wall-weton-jawa', __('Wall Weton Jawa', $t), 'month', 'editorial', 'month', 'g:Plus Jakarta Sans', '#ffffff', '#ffffff', '#17202a', '#d92323', '#d92323', ['showHijri' => true, 'showWeton' => true]],
+            ['wall-navy-holidays', __('Wall Navy Holidays', $t), 'dark', 'blackposter', 'twelve-grid', 'g:Archivo', '#063b8f', '#063b8f', '#ffffff', '#22c55e', '#facc15', []],
+            ['wall-desk-spiral', __('Wall Desk Spiral', $t), 'year', 'classicid', 'twelve-grid', 'g:Manrope', '#123c7a', '#ffffff', '#17202a', '#123c7a', '#d92323', ['showHijri' => true]],
+            ['wall-sobek', __('Wall Sobek Daily', $t), 'month', 'numerals', 'month', 'g:Archivo', '#ffffff', '#ffffff', '#123c7a', '#d92323', '#d92323', ['showHijri' => true, 'showWeton' => true]],
+            ['wall-kids-space-cover', __('Kids Space Cover', $t), 'colorful', 'neon', 'two-months', 'g:Poppins', '#172554', '#eff6ff', '#172554', '#facc15', '#e11d48', ['cover' => true]],
+            ['wall-kids-animal-cover', __('Kids Animal Cover', $t), 'colorful', 'pastel', 'two-months', 'g:Nunito', '#99f6e4', '#fffdf5', '#334155', '#e11d48', '#e11d48', ['cover' => true]],
+            ['wall-kids-unicorn-cover', __('Kids Unicorn Cover', $t), 'colorful', 'pastel', 'two-months', 'g:Poppins', '#fbcfe8', '#fff7fb', '#500f35', '#db2777', '#db2777', ['cover' => true]],
+            ['wall-photo-purple-cover', __('Photo Purple Cover', $t), 'photo', 'hero', 'two-months', 'g:Poppins', '#a855f7', '#fdf4ff', '#581c87', '#db2777', '#db2777', ['cover' => true]],
+            ['wall-corporate-building', __('Corporate Building', $t), 'photo', 'contact', 'month', 'g:Manrope', '#0f2f56', '#ffffff', '#17202a', '#0ea5e9', '#d92323', ['showHijri' => true]],
+            ['wall-nature-island', __('Nature Island', $t), 'photo', 'contact', 'two-months', 'g:Lora', '#0e7490', '#ffffff', '#164e63', '#0891b2', '#d92323', ['showHijri' => true]],
+            ['wall-moose-minimal', __('Moose Minimal', $t), 'minimal', 'botanical', 'month', 'g:Manrope', '#d7ecec', '#fbfcfc', '#22333b', '#5e8b7e', '#b91c1c', []],
+            ['wall-fuji-red', __('Fuji Red', $t), 'photo', 'hero', 'month', 'g:Archivo', '#b91c1c', '#ffffff', '#27272a', '#dc2626', '#dc2626', []],
+            ['wall-diagonal-red', __('Diagonal Red', $t), 'photo', 'hero', 'month', 'g:Archivo', '#dc2626', '#ffffff', '#27272a', '#dc2626', '#dc2626', []],
+            ['wall-city-red', __('City Red Annual', $t), 'photo', 'contact', 'twelve-grid', 'g:Archivo', '#7f1d1d', '#fff7ed', '#431407', '#dc2626', '#dc2626', []],
+            ['wall-green-wave', __('Green Wave', $t), 'photo', 'ocean', 'month', 'g:Poppins', '#166534', '#f0fdf4', '#14532d', '#16a34a', '#dc2626', []],
+            ['wall-emerald-ribbon', __('Emerald Ribbon', $t), 'colorful', 'bauhaus', 'two-months', 'g:Manrope', '#047857', '#ffffff', '#123528', '#059669', '#dc2626', []],
+            ['wall-teal-geo', __('Teal Geometric', $t), 'colorful', 'bauhaus', 'month', 'g:Archivo', '#0f766e', '#ffffff', '#134e4a', '#14b8a6', '#dc2626', []],
+            ['wall-green-geo', __('Green Geometric', $t), 'colorful', 'bauhaus', 'month', 'g:Archivo', '#15803d', '#ffffff', '#14532d', '#22c55e', '#dc2626', []],
+            ['wall-quote-photo', __('Quote Photo', $t), 'photo', 'hero', 'month', 'g:Fraunces', '#7dd3fc', '#ffffff', '#1c1917', '#0284c7', '#b91c1c', []],
+            ['desk-company', __('Desk Company', $t), 'photo', 'contact', 'month', 'g:Manrope', '#123c7a', '#ffffff', '#17202a', '#123c7a', '#d92323', []],
+            ['desk-landscape-wave', __('Desk Landscape Wave', $t), 'minimal', 'ocean', 'month', 'g:Manrope', '#ecfdf5', '#ffffff', '#123528', '#10b981', '#dc2626', ['cover' => true]],
+            ['desk-corporate-blue', __('Desk Corporate Blue', $t), 'photo', 'contact', 'month', 'g:Archivo', '#123c7a', '#ffffff', '#17202a', '#38bdf8', '#e11d48', []],
+            ['desk-minimal-quote', __('Desk Minimal Quote', $t), 'minimal', 'editorial', 'month', 'g:Fraunces', '#f5f0e8', '#fdfbf7', '#33302a', '#8a7967', '#a33b2e', []],
+            ['desk-kids-cover', __('Desk Kids Cover', $t), 'colorful', 'pastel', 'month', 'g:Nunito', '#fde68a', '#fffdf5', '#713f12', '#f59e0b', '#e11d48', ['cover' => true]],
+            ['desk-botanical', __('Desk Botanical', $t), 'photo', 'botanical', 'month-side', 'g:Lora', '#dfe8d2', '#fbfcf7', '#24351f', '#4d7c0f', '#b45309', []],
+            ['desk-ocean', __('Desk Ocean', $t), 'photo', 'ocean', 'month-side', 'g:DM Sans', '#0c4a6e', '#f0f9ff', '#082f49', '#0284c7', '#e11d48', []],
+            ['desk-neon', __('Desk Neon', $t), 'dark', 'neon', 'month', 'g:Space Grotesk', '#09090b', '#09090b', '#fafafa', '#22d3ee', '#f472b6', []],
+            ['desk-pastel', __('Desk Pastel', $t), 'colorful', 'pastel', 'month', 'g:Poppins', '#fce7f3', '#fffafc', '#500f35', '#db2777', '#db2777', []],
+            ['desk-serif', __('Desk Serif', $t), 'minimal', 'editorial', 'month', 'g:Source Serif 4', '#faf7f0', '#ffffff', '#292524', '#78716c', '#b91c1c', []],
+            ['wall-cover-editorial', __('Editorial Cover', $t), 'minimal', 'editorial', 'six-months', 'g:Fraunces', '#f7f2e9', '#f7f2e9', '#241c15', '#9a3412', '#9a3412', ['cover' => true]],
+            ['wall-cover-black', __('Black Cover', $t), 'dark', 'blackposter', 'twelve-poster', 'g:Archivo', '#0a0a0a', '#0a0a0a', '#f4f1e8', '#e0231c', '#e0231c', ['cover' => true]],
+            ['wall-cover-photo', __('Photo Cover', $t), 'photo', 'hero', 'two-months', 'g:Playfair Display', '#d8cfc4', '#ffffff', '#222222', '#b5502a', '#b5502a', ['cover' => true, 'showHijri' => true]],
+            ['desk-cover-corporate', __('Corporate Desk Cover', $t), 'photo', 'contact', 'month', 'g:Manrope', '#052962', '#ffffff', '#102a43', '#f4b942', '#b42318', ['cover' => true]],
+            ['wall-rainbow-year', __('Rainbow Year', $t), 'colorful', 'bauhaus', 'twelve-grid', 'g:Poppins', '#ffffff', '#ffffff', '#27272a', '#7c3aed', '#e11d48', []],
+            ['wall-sage-year', __('Sage Year', $t), 'minimal', 'botanical', 'twelve-grid', 'g:Manrope', '#e7efe3', '#fbfcf7', '#2f3e2a', '#6b8f5e', '#b45309', []],
+            ['wall-terracotta', __('Terracotta Month', $t), 'colorful', 'numerals', 'month', 'g:Fraunces', '#9a3412', '#fff7ed', '#431407', '#ea580c', '#dc2626', []],
+            ['desk-terracotta', __('Desk Terracotta', $t), 'colorful', 'numerals', 'month-side', 'g:Fraunces', '#9a3412', '#fff7ed', '#431407', '#ea580c', '#dc2626', []],
+            ['wall-indigo-annual', __('Indigo Annual', $t), 'dark', 'modular', 'twelve-grid', 'g:Space Grotesk', '#312e81', '#eef2ff', '#312e81', '#6366f1', '#e11d48', []],
+            ['desk-indigo', __('Desk Indigo', $t), 'dark', 'modular', 'month', 'g:Space Grotesk', '#312e81', '#eef2ff', '#312e81', '#6366f1', '#e11d48', []],
+        ];
+        foreach ($variants as $v) {
+            $dark = in_array($v[2], ['dark'], true)
+                || in_array($v[0], ['wall-navy-holidays'], true);
+            $templates[] = $make($v[0], $v[1], $v[2], $v[3], $v[4], $v[5], [
+                'headerBg' => $v[6], 'bg' => $v[7], 'text' => $v[8],
+                'accent' => $v[9], 'day' => $v[8],
+                'friday' => $v[8], 'saturday' => $v[8],
+                'sunday' => $v[10], 'joint' => $v[9],
+                'title' => $dark ? '#ffffff' : $v[8],
+                'subtitle' => $dark ? '#e8eef7' : $v[8],
+                'bgPattern' => $v[7],
+            ], $v[11]);
+        }
+        $deskIds = ['bold-numerals', 'hero-photo', 'sunset-month', 'ocean-month',
+            'pastel-month', 'neon-month', 'serif-month', 'photo-landscape',
+            'charcoal-poster', 'watercolor-month', 'gradient-grain'];
+        foreach ($templates as &$template) {
+            $template['kind'] = str_starts_with($template['id'], 'desk-')
+                || in_array($template['id'], $deskIds, true) ? 'desk' : 'wall';
+            $template['cover'] = !empty($template['settings']['cover']);
+        }
+        unset($template);
+        return $templates;
+    }
+
+    /** @param array<string, mixed> $template */
+    private static function templateKindLabel(array $template): string
+    {
+        $t = 'padangkita-calendar-page';
+        $label = ($template['kind'] ?? 'wall') === 'desk'
+            ? __('Desk Calendar', $t) : __('Wall Calendar', $t);
+        return !empty($template['cover'])
+            ? $label . ' - ' . __('With cover', $t) : $label;
     }
 
     /** @return array<string, string> */
@@ -494,6 +570,9 @@ final class Renderer
         $t = 'padangkita-calendar-page';
         return [
             'all' => __('All templates', $t),
+            'wall' => __('Wall Calendar', $t),
+            'desk' => __('Desk Calendar', $t),
+            'cover' => __('With cover', $t),
             'year' => __('Year grid', $t),
             'month' => __('Month poster', $t),
             'minimal' => __('Minimal', $t),
@@ -513,6 +592,7 @@ final class Renderer
             'no_holidays' => __('No public holidays in this period.', 'padangkita-calendar-page'),
             'not_decreed' => __('Holiday decree for %d has not been issued yet.', 'padangkita-calendar-page'),
             'showing' => __('Showing holidays:', 'padangkita-calendar-page'),
+            'show_fewer_templates' => __('Show fewer templates', 'padangkita-calendar-page'),
             'preparing' => __('Preparing export...', 'padangkita-calendar-page'),
             'export_failed' => __('Export failed. Please try again.', 'padangkita-calendar-page'),
             'today' => __('Today', 'padangkita-calendar-page'),
@@ -796,15 +876,21 @@ final class Renderer
             $html .= '<button type="button" class="pkcal-gallery__card"'
                 . ' data-pkcal-template-category="'
                 . esc_attr($template['category']) . '"'
+                . ' data-pkcal-template-kind="' . esc_attr($template['kind']) . '"'
+                . ' data-pkcal-template-cover="' . ($template['cover'] ? '1' : '0') . '"'
                 . ' data-pkcal-gallery-template="' . esc_attr($template['id']) . '">'
                 . '<canvas class="pkcal-gallery__canvas"'
                 . ' data-pkcal-gallery-preview="' . esc_attr($template['id'])
                 . '" width="480" height="360" aria-hidden="true"></canvas>'
                 . '<span>' . esc_html($template['name']) . '</span>'
-                . '<small>' . esc_html(self::templateCategories()[$template['category']])
+                . '<small>' . esc_html(self::templateKindLabel($template)
+                    . ' - ' . self::templateCategories()[$template['category']])
                 . '</small></button>';
         }
-        $html .= '</div></section></aside></div>';
+        $html .= '</div><button type="button" class="pkcal-btn pkcal-gallery__more"'
+            . ' data-pkcal-gallery-more aria-expanded="false">'
+            . esc_html__('Show more templates', 'padangkita-calendar-page')
+            . '</button></section></aside></div>';
         $html .= '<script type="application/json" data-pkcal-config>'
             . wp_json_encode($payload) . '</script>';
         $html .= '<noscript><style>.pkcal-app{display:none}'
@@ -1025,12 +1111,16 @@ final class Renderer
             $settings = $template['settings'];
             $font = str_starts_with($settings['font'], 'g:')
                 ? substr($settings['font'], 2) : $settings['font'];
-            $meta = self::templateCategories()[$template['category']]
+            $meta = self::templateKindLabel($template) . ' - '
+                . self::templateCategories()[$template['category']]
                 . ' - ' . ($layouts[$settings['layout']] ?? $settings['layout'])
                 . ' - ' . $font;
             $html .= '<button type="button" class="pkcal-tpl__row" role="option"'
                 . ' aria-selected="false" data-pkcal-template-category="'
-                . esc_attr($template['category']) . '" data-pkcal-template="'
+                . esc_attr($template['category']) . '"'
+                . ' data-pkcal-template-kind="' . esc_attr($template['kind']) . '"'
+                . ' data-pkcal-template-cover="' . ($template['cover'] ? '1' : '0') . '"'
+                . ' data-pkcal-template="'
                 . esc_attr($template['id']) . '">'
                 . '<span class="pkcal-tpl__swatch" style="background:'
                 . esc_attr($settings['colors']['headerBg']) . '">'

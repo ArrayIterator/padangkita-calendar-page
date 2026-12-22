@@ -251,9 +251,26 @@ function applyTemplate(state, preset, monthCounts, years, defaults) {
     /* A template owns its sheet size. Keeping a previous custom
      * size squeezed or clipped the preset composition. */
     state.blank = false;
-    state.sizePreset = settings.sizePreset || 'auto';
-    state.designWidth = settings.designWidth || 0;
-    state.designHeight = settings.designHeight || 0;
+    /* Fixed sheet per layout: every month/page of a template has
+     * exactly the same height, whatever its holidays are. */
+    /* Predefined print sheets at 150 dpi design size; export at
+     * 2x is exactly 300 dpi. Wall: A3 portrait/landscape.
+     * Desk: A4 landscape. No dynamic height, ever. */
+    const sheet = {
+        'month': preset.kind === 'desk'
+            ? [1754, 1240, 'a4'] : [1754, 2480, 'a3'],
+        'month-side': [1754, 1240, 'a4'],
+        'two-months': [1754, 2480, 'a3'],
+        'three-months': [2480, 1754, 'a3'],
+        'six-months': [1754, 2480, 'a3'],
+        'twelve-grid': [2480, 1754, 'a3'],
+        'twelve-poster': [1754, 2480, 'a3'],
+        'descending': [1240, 1754, 'a4']
+    }[state.layout] || [1754, 2480, 'a3'];
+    state.printSize = settings.printSize || sheet[2];
+    state.sizePreset = settings.sizePreset || 'custom';
+    state.designWidth = settings.designWidth || sheet[0];
+    state.designHeight = settings.designHeight || sheet[1];
     state.months = (monthCounts && monthCounts[state.layout]) || state.months || 1;
     state.startMonth = 1;
     state.gridStyle = 'none';
@@ -3203,22 +3220,8 @@ function setupTool(root) {
         function apply() {
             const preset = presetAt(selected);
             if (!preset) return;
-            applyTemplate(state, preset, config.monthCounts, config.years, defaults);
-            state.elements = (state.elements || []).filter((el) =>
-                el.type === 'text' || (el.type === 'image' && images[el.id]));
-            const templateMonths = monthSequence(state.year,
-                state.startMonth, state.months);
-            const templateGeometry = geometry(state,
-                visibleHolidays(templateMonths).length);
-            state.elements.forEach((el) =>
-                fitElementToSheet(el, templateGeometry));
-            selectedIds = []; selectedId = null;
-            syncPanel();
             close();
-            ensureFont(state.font).then(() => {
-                if (state.country !== 'none') fetchHolidays(state.country).then(render);
-                else render();
-            });
+            applyPreset(preset);
         }
 
         openers.forEach((opener) => opener.addEventListener('click', open));
@@ -6476,7 +6479,10 @@ function setupTool(root) {
                 btn.innerHTML = original;
             });
         }
-        download.addEventListener('click', () => run());
+        download.addEventListener('click', () => {
+            if (state.printSize) opts.pageSize = state.printSize;
+            run();
+        });
         root.querySelectorAll('[data-pkcal-landing-export]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 opts.format = btn.getAttribute('data-pkcal-landing-export');
@@ -6593,6 +6599,24 @@ function setupTool(root) {
             state.activePage = 0;
             state.startMonth = 1;
         }
+        if (preset.cover || (preset.settings && preset.settings.cover)) {
+            syncActivePage(state);
+            const coverState = pageSnapshot(state);
+            coverState.coverPage = true;
+            coverState.blank = true;
+            coverState.showHeader = true;
+            coverState.showList = false;
+            coverState.layout = 'month';
+            coverState.months = 1;
+            coverState.startMonth = 1;
+            coverState.elements = [];
+            state.pages.unshift({ id: 'page-cover', name: 'Cover',
+                state: coverState });
+            state.activePage = 0;
+            state = loadPageState(state, 0);
+        } else {
+            state.coverPage = false;
+        }
         state.elements = (state.elements || []).filter((el) =>
             el.type === 'text' || (el.type === 'image' && images[el.id]));
         const months = monthSequence(state.year, state.startMonth, state.months);
@@ -6607,6 +6631,8 @@ function setupTool(root) {
     }
     function drawGallery() {
         root.querySelectorAll('[data-pkcal-gallery-preview]').forEach((cv) => {
+            const card = cv.closest('[data-pkcal-gallery-template]');
+            if (card && card.hidden) return;
             const preset = (config.templates || []).find((item) =>
                 item.id === cv.getAttribute('data-pkcal-gallery-preview'));
             if (!preset) return;
@@ -6627,6 +6653,48 @@ function setupTool(root) {
             Object.assign(images, savedImages);
         });
     }
+    let galleryExpanded = false;
+    let galleryFilter = 'all';
+    const GALLERY_LIMIT = 8;
+    function templateMatches(item, category) {
+        if (category === 'all') return true;
+        if (category === 'wall' || category === 'desk') {
+            return item.getAttribute('data-pkcal-template-kind') === category;
+        }
+        if (category === 'cover') {
+            return item.getAttribute('data-pkcal-template-cover') === '1';
+        }
+        return item.getAttribute('data-pkcal-template-category') === category;
+    }
+    function applyGalleryLimit() {
+        const cards = [...root.querySelectorAll('[data-pkcal-gallery-template]')];
+        const matching = cards.filter((card) =>
+            templateMatches(card, galleryFilter));
+        cards.forEach((card) => { card.hidden = true; });
+        matching.slice(0, galleryExpanded ? matching.length : GALLERY_LIMIT)
+            .forEach((card) => { card.hidden = false; });
+        const more = root.querySelector('[data-pkcal-gallery-more]');
+        if (more) {
+            more.hidden = matching.length <= GALLERY_LIMIT;
+            more.setAttribute('aria-expanded',
+                galleryExpanded ? 'true' : 'false');
+            more.textContent = galleryExpanded
+                ? more.getAttribute('data-less-label') || more.textContent
+                : more.getAttribute('data-more-label') || more.textContent;
+        }
+        idle(() => drawGallery());
+    }
+    const galleryMore = root.querySelector('[data-pkcal-gallery-more]');
+    if (galleryMore) {
+        galleryMore.setAttribute('data-more-label', galleryMore.textContent);
+        galleryMore.setAttribute('data-less-label',
+            config.labels.show_fewer_templates || galleryMore.textContent);
+        galleryMore.addEventListener('click', () => {
+            galleryExpanded = !galleryExpanded;
+            applyGalleryLimit();
+        });
+    }
+    applyGalleryLimit();
     root.querySelectorAll('[data-pkcal-template-filter]').forEach((btn) =>
         btn.addEventListener('click', () => {
             const category = btn.getAttribute('data-pkcal-template-filter');
@@ -6638,11 +6706,14 @@ function setupTool(root) {
                     item.classList.toggle('is-active', active);
                     item.setAttribute('aria-pressed', active ? 'true' : 'false');
                 });
-            const selector = scope === 'popup'
-                ? '[data-pkcal-template]' : '[data-pkcal-gallery-template]';
-            root.querySelectorAll(selector).forEach((item) => {
-                item.hidden = category !== 'all'
-                    && item.getAttribute('data-pkcal-template-category') !== category;
+            if (scope === 'gallery') {
+                galleryFilter = category;
+                galleryExpanded = false;
+                applyGalleryLimit();
+                return;
+            }
+            root.querySelectorAll('[data-pkcal-template]').forEach((item) => {
+                item.hidden = !templateMatches(item, category);
             });
         }));
     root.querySelectorAll('[data-pkcal-gallery-template]').forEach((card) =>

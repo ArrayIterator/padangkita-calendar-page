@@ -332,7 +332,7 @@ check('payload supported languages only', array_keys($payload['languages']) === 
 check('payload site locale', $payload['siteLocale'] === 'id_ID');
 check('payload allowed years', $payload['years'] === [2026, 2027]);
 $templates = Renderer::templates();
-check('templates 24 plus presets', count($templates) >= 24);
+check('templates 60 plus presets', count($templates) >= 60);
 check('template categories covered', count(array_unique(array_column($templates, 'category'))) === 6);
 check('template ids unique', count(array_unique(array_column($templates, 'id'))) === count($templates));
 check('templates cover layouts', count(array_unique(array_column(
@@ -601,7 +601,7 @@ check('export loading state blocks double click',
     && str_contains($canvasJs, 'download.disabled = false')
     && str_contains($canvasJs, "setAttribute('aria-busy', 'true')")
     && str_contains($canvasJs, 'pkcal-btn__spinner')
-    && str_contains($canvasJs, "download.addEventListener('click', () => run())")
+    && str_contains($canvasJs, "opts.pageSize = state.printSize")
     && str_contains($css, '.pkcal-btn__spinner'));
 
 check('canva chrome rail drawer zoombar',
@@ -651,6 +651,18 @@ check('templates distinct design styles',
 check('template category filters', str_contains($html, 'data-pkcal-template-filter')
     && str_contains($html, 'data-pkcal-template-category')
     && str_contains($canvasJs, 'data-pkcal-template-scope'));
+check('wall desk cover templates', count(array_filter($templates,
+        static fn ($t) => $t['kind'] === 'wall')) >= 30
+    && count(array_filter($templates,
+        static fn ($t) => $t['kind'] === 'desk')) >= 15
+    && count(array_filter($templates,
+        static fn ($t) => $t['cover'])) >= 8
+    && str_contains($html, 'data-pkcal-template-kind')
+    && str_contains($html, 'data-pkcal-gallery-more')
+    && str_contains($canvasJs, 'GALLERY_LIMIT')
+    && str_contains($canvasJs, 'coverPage')
+    && str_contains($css, '.pkcal-main { position: sticky;')
+    && str_contains($css, '.pkcal-action-panel .pkcal-gallery__grid { max-height:'));
 check('contact and classic hijri weton templates',
     in_array('contact-hero', $templateIds, true)
     && in_array('classic-indonesian-wall', $templateIds, true)
@@ -743,7 +755,8 @@ check('image editor blank canvas and calendar widgets',
 
 check('sheet bounds repair and template size reset',
     str_contains($canvasJs, 'repairCoreElements(state.elements')
-    && str_contains($canvasJs, "state.sizePreset = settings.sizePreset || 'auto'")
+    && str_contains($canvasJs, 'state.printSize = settings.printSize')
+    && str_contains($canvasJs, '300 dpi')
     && str_contains($canvasJs, 'fitElementToSheet(el, g)'));
 check('multi-select group align distribute lock opacity rotate',
     str_contains($canvasJs, 'elementsInMarquee(state.elements, rect)')

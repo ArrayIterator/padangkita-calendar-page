@@ -514,7 +514,12 @@ const templateSized = applyTemplate(
 assert.deepStrictEqual(
     [templateSized.sizePreset, templateSized.designWidth,
         templateSized.designHeight, templateSized.blank],
-    ['auto', 0, 0, false], 'template resets previous custom sheet size');
+    ['custom', 1754, 2480, false],
+    'template fixed A3 wall sheet, no dynamic height');
+assert.strictEqual(templateSized.printSize, 'a3');
+assert.strictEqual(geometry(templateSized, 0).h, 2480);
+assert.strictEqual(geometry(templateSized, 30).h, 2480,
+    'sheet height identical whatever the holiday count');
 const shotState = { ...editorState, layout: 'month', months: 1,
     sizePreset: 'custom', designWidth: 900, designHeight: 1024 };
 const shotGeometry = geometry(shotState, 2);
