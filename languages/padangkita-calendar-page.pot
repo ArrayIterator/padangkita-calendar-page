@@ -1276,3 +1276,15 @@ msgstr ""
 
 msgid "Gradient Grain"
 msgstr ""
+
+msgid "Contact Hero"
+msgstr ""
+
+msgid "Contact Emerald"
+msgstr ""
+
+msgid "Contact Navy"
+msgstr ""
+
+msgid "Classic Indonesian Wall"
+msgstr ""

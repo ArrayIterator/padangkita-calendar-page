@@ -651,6 +651,13 @@ check('templates distinct design styles',
 check('template category filters', str_contains($html, 'data-pkcal-template-filter')
     && str_contains($html, 'data-pkcal-template-category')
     && str_contains($canvasJs, 'data-pkcal-template-scope'));
+check('contact and classic hijri weton templates',
+    in_array('contact-hero', $templateIds, true)
+    && in_array('classic-indonesian-wall', $templateIds, true)
+    && str_contains($canvasJs, 'islamic-umalqura')
+    && str_contains($canvasJs, 'wetonLabel')
+    && str_contains($canvasJs, "style === 'contact'")
+    && str_contains($canvasJs, "style === 'classicid'"));
 check('page strip svg icons tooltips', str_contains($canvasJs, 'pkcal-page__tools')
     && str_contains($canvasJs, 'dataset.tooltip')
     && !str_contains($canvasJs, "['duplicate_page', 'D'")

@@ -304,7 +304,8 @@ function defaultElements(state, g) {
     const textZone = { yeargrid: 0.56, modular: 0.5, blackposter: 0.52,
         redframe: 0.48, numerals: 0.56, hero: 0.56, editorial: 0.72,
         bauhaus: 0.52, neon: 0.56, pastel: 0.68, botanical: 0.54,
-        ocean: 0.56 }[state.designStyle] || 0.56;
+        ocean: 0.56, contact: 0.5,
+        classicid: 0.56 }[state.designStyle] || 0.56;
     const textW = sideW ? headerBoxW - headerInset * 2
         : headerBoxW * textZone;
     const subtitleLines = Math.max(1, Math.min(3, Math.ceil(
@@ -1200,7 +1201,8 @@ function geometry(state, holidayCount) {
         const styleHeader = { yeargrid: 190, modular: 220, blackposter: 250,
             redframe: 240, numerals: 250, hero: 220, editorial: 230,
             bauhaus: 240, neon: 250, pastel: 230, botanical: 240,
-            ocean: 240 }[state.designStyle] || 188;
+            ocean: 240, contact: 360,
+            classicid: 210 }[state.designStyle] || 188;
         const baseHeader = widthScale * (state.layout === 'twelve-poster'
             ? (state.headerImage ? 360 : 220)
             : (state.headerImage ? 260 : styleHeader));
@@ -1319,7 +1321,7 @@ function loadPageState(state, index) {
 const STYLE_KEYS = ['font', 'colors', 'typography', 'bgMode', 'bgColor',
     'bgPattern', 'bgPatternColor', 'designStyle', 'accentStyle',
     'gridStyle', 'markerStyle', 'headerColor', 'titleColor',
-    'subtitleColor', 'titleAlign', 'size'];
+    'subtitleColor', 'titleAlign', 'size', 'showHijri', 'showWeton'];
 function applyStyleToPages(state) {
     syncActivePage(state);
     const style = {};
@@ -1799,7 +1801,7 @@ function setupTool(root) {
                 ctx.fillRect(el.x, el.y, el.w, el.h);
                 ctx.restore();
             }
-            if (!img) drawDesignHeader(ctx, el);
+            if (!img || state.designStyle === 'contact') drawDesignHeader(ctx, el, !!img);
         } else if (el.type === 'calendar') {
             if (el.settings) {
                 const spec = SPECS[el.settings.layout] || SPECS.month;
@@ -1847,7 +1849,7 @@ function setupTool(root) {
 
     /* Template composition, not just colors: each design style
      * draws its own header architecture around the title elements. */
-    function drawDesignHeader(ctx, el) {
+    function drawDesignHeader(ctx, el, overlay) {
         const c = state.colors;
         const style = state.designStyle || 'yeargrid';
         const year = String(state.year);
@@ -2037,6 +2039,65 @@ function setupTool(root) {
             ctx.textAlign = 'left';
             ctx.fillStyle = '#ffffff';
             ctx.fillText(year, el.x + 40, el.y + el.h - 38);
+        } else if (style === 'contact') {
+            if (!overlay) {
+                const sky = ctx.createLinearGradient(el.x, el.y, el.x, el.y + el.h);
+                sky.addColorStop(0, c.headerBg);
+                sky.addColorStop(1, hexA(c.accent, 0.72));
+                ctx.fillStyle = sky;
+                ctx.fillRect(el.x, el.y, el.w, el.h);
+                ctx.fillStyle = hexA('#ffffff', 0.9);
+                ctx.beginPath();
+                ctx.arc(el.x + el.w * 0.82, el.y + el.h * 0.24,
+                    Math.min(el.w * 0.07, el.h * 0.2), 0, Math.PI * 2);
+                ctx.fill();
+                const hill = (color, base, peak) => {
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.moveTo(el.x, el.y + el.h);
+                    ctx.lineTo(el.x, el.y + base);
+                    ctx.lineTo(el.x + el.w * 0.38, el.y + peak);
+                    ctx.lineTo(el.x + el.w * 0.68, el.y + base + 24);
+                    ctx.lineTo(el.x + el.w, el.y + peak + 54);
+                    ctx.lineTo(el.x + el.w, el.y + el.h);
+                    ctx.closePath();
+                    ctx.fill();
+                };
+                hill(hexA(c.accent, 0.55), el.h * 0.62, el.h * 0.42);
+                hill(hexA('#000000', 0.34), el.h * 0.78, el.h * 0.58);
+            }
+            const cardW = Math.min(el.w * 0.4, 460);
+            const cardH = Math.min(el.h * 0.46, 190);
+            const cardX = el.x + el.w - cardW - 36;
+            const cardY = el.y + el.h - cardH - 28;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(cardX, cardY, cardW, cardH);
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(cardX, cardY, cardW, 8);
+            ctx.font = font('800', Math.min(cardH * 0.42, cardW * 0.24));
+            ctx.textAlign = 'left';
+            ctx.fillStyle = c.text;
+            ctx.fillText(year, cardX + 24, cardY + cardH * 0.56);
+            const contact = state.footerText || state.subtitle
+                || state.headerTitle || '';
+            if (contact) {
+                let size = Math.min(24, cardW * 0.055);
+                ctx.font = font('600', size);
+                while (size > 11
+                    && ctx.measureText(contact).width > cardW - 48) {
+                    size *= 0.92;
+                    ctx.font = font('600', size);
+                }
+                ctx.fillStyle = c.accent;
+                ctx.fillText(contact, cardX + 24, cardY + cardH * 0.82);
+            }
+        } else if (style === 'classicid') {
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(el.x, el.y + el.h - 10, el.w, 10);
+            ctx.font = font('800', Math.min(el.h * 0.72, el.w * 0.2));
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(year, el.x + el.w - 28, el.y + el.h * 0.8);
         }
         ctx.restore();
         ctx.textAlign = 'left';
@@ -2186,6 +2247,35 @@ function setupTool(root) {
         return c.day;
     }
 
+    function hijriLabel(year, month) {
+        try {
+            const locale = state.language === 'en'
+                ? 'en-u-ca-islamic-umalqura' : 'id-ID-u-ca-islamic-umalqura';
+            return new Intl.DateTimeFormat(locale,
+                { month: 'long', year: 'numeric' })
+                .format(new Date(Date.UTC(year, month - 1, 1)));
+        } catch (e) {
+            return '';
+        }
+    }
+    function wetonLabel(year, month) {
+        const pasaran = ['Legi', 'Pahing', 'Pon', 'Wage', 'Kliwon'];
+        const anchor = Date.UTC(1945, 7, 17);
+        const days = Math.round((Date.UTC(year, month - 1, 1) - anchor) / 86400000);
+        const names = state.language === 'en'
+            ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+            : ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const weekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+        return names[weekday] + ' '
+            + pasaran[((days % 5) + 5) % 5];
+    }
+    function monthNote(year, month) {
+        const parts = [];
+        if (state.showHijri) parts.push(hijriLabel(year, month));
+        if (state.showWeton) parts.push(wetonLabel(year, month));
+        return parts.filter(Boolean).join(' - ');
+    }
+
     function drawMonth(ctx, x, y, w, year, month, g) {
         const c = state.colors;
         const names = monthNames();
@@ -2197,7 +2287,11 @@ function setupTool(root) {
         const monthSize = typoSize(
             Math.max(17, (g.baseTitleH || g.titleH) * 0.62), monthTypo);
         let monthX = x;
-        if (style === 'yeargrid' || style === 'modular'
+        if (style === 'classicid') {
+            ctx.fillStyle = c.accent;
+            ctx.fillRect(x, y, w, g.titleH * 0.92);
+            monthX = x + 12;
+        } else if (style === 'yeargrid' || style === 'modular'
             || style === 'blackposter' || style === 'redframe'
             || style === 'bauhaus' || style === 'neon') {
             ctx.fillStyle = c.accent;
@@ -2211,7 +2305,7 @@ function setupTool(root) {
             ctx.fillStyle = c.accent;
             ctx.fillRect(x, y + g.titleH * 0.82, 42, 4);
         }
-        ctx.fillStyle = c.text;
+        ctx.fillStyle = style === 'classicid' ? '#ffffff' : c.text;
         ctx.font = font(monthTypo.bold ? '800' : '400', monthSize);
         ctx.letterSpacing = monthTypo.letterSpacing + 'px';
         const monthLabel = !['numerals', 'hero', 'editorial', 'pastel',
@@ -2225,6 +2319,20 @@ function setupTool(root) {
             ctx.font = font(monthTypo.bold ? '800' : '400', labelSize);
         }
         ctx.fillText(monthLabel, monthX, y + g.titleH * 0.72);
+        const note = monthNote(year, month);
+        if (note) {
+            let noteSize = Math.max(10, monthSize * 0.46);
+            ctx.font = font('600', noteSize);
+            while (noteSize > 8 && ctx.measureText(note).width > w * 0.52) {
+                noteSize *= 0.92;
+                ctx.font = font('600', noteSize);
+            }
+            ctx.fillStyle = style === 'classicid' ? '#d7e0ec' : c.accent;
+            ctx.textAlign = 'right';
+            ctx.fillText(note, x + w - (style === 'classicid' ? 12 : 0),
+                y + g.titleH * 0.72);
+            ctx.textAlign = 'left';
+        }
         if (style === 'numerals') {
             ctx.fillStyle = hexA(c.accent, 0.16);
             ctx.font = font('800', g.titleH * 1.5);

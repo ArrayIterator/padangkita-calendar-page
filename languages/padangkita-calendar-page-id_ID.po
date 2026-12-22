@@ -1289,3 +1289,15 @@ msgstr "Bulan Cat Air"
 
 msgid "Gradient Grain"
 msgstr "Gradien Butiran"
+
+msgid "Contact Hero"
+msgstr "Kontak Hero"
+
+msgid "Contact Emerald"
+msgstr "Kontak Zamrud"
+
+msgid "Contact Navy"
+msgstr "Kontak Navy"
+
+msgid "Classic Indonesian Wall"
+msgstr "Dinding Klasik Indonesia"
