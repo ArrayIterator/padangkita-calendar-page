@@ -930,11 +930,13 @@ check('sidebar option toggles landing and editor',
     && substr_count($html, 'data-pkcal-setting="showList"') === 2
     && substr_count($html, 'data-pkcal-setting="showLegend"') === 2
     && substr_count($html, 'data-pkcal-setting="showHijri"') === 2
-    && substr_count($html, 'data-pkcal-setting="showWeton"') === 2
+    && substr_count($html, 'data-pkcal-setting="showJavanese"') === 2
     && str_contains($html, 'Holiday label on date')
     && str_contains($html, 'Show legend')
     && str_contains($html, 'Show Hijri month')
-    && str_contains($html, 'Show weton')
+    && str_contains($html, 'Javanese calendar')
+    && str_contains($canvasJs, 'function javaneseDate(year, month, day)')
+    && str_contains($canvasJs, "jav.day + ' ' + jav.pasaran")
     && str_contains($canvasJs, 'pageOptionKeys'));
 check('sidebar compact collapsible, not full height',
     str_contains($html, 'data-pkcal-side-toggle="options"')
@@ -973,6 +975,15 @@ check('all templates popup search filter backdrop esc',
     && str_contains($canvasJs, "search.addEventListener('input', applyFilter)")
     && str_contains($canvasJs, 'function rowMatches(row)')
     && str_contains($canvasJs, "event.key === 'Escape'"));
+check('fullscreen preview zoom pan wheel pinch percent',
+    str_contains($html, 'data-pkcal-zoom-in')
+    && str_contains($html, 'data-pkcal-zoom-out')
+    && str_contains($html, 'data-pkcal-zoom-fit')
+    && str_contains($css, '.pkcal-app.is-preview .pkcal-zoombar { display: flex !important;')
+    && str_contains($css, 'touch-action: none;')
+    && str_contains($canvasJs, 'function previewIsOpen()')
+    && str_contains($canvasJs, 'Math.exp(-event.deltaY * 0.0015)')
+    && str_contains($canvasJs, "viewport.addEventListener('dblclick'"));
 check('title editable in gear settings panel',
     str_contains($html, 'data-pkcal-settings-panel hidden')
     && substr_count($html, 'data-pkcal-setting="headerTitle"') === 1

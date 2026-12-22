@@ -175,6 +175,9 @@ function normalizeOptionDefaults(state) {
     if (!state) return state;
     if (state.showHolidayLabel === undefined) state.showHolidayLabel = false;
     if (state.showLegend === undefined) state.showLegend = true;
+    if (state.showJavanese === undefined) {
+        state.showJavanese = !!state.showWeton;
+    }
     (state.pages || []).forEach((page) => {
         if (page.state) normalizeOptionDefaults(page.state);
     });
@@ -204,12 +207,61 @@ function holidayDisplayName(holiday, jointLabel) {
         ? jointLabel + ' ' + holiday.name : holiday.name;
 }
 
-function holidayCellLayout(cellH, numSize, labelSize, lineHeight, style) {
+/*
+ * Javanese (Sultan Agung) date for a Gregorian day. Anchor:
+ * 1 Suro 1959 Dal is Friday Kliwon, 27 June 2025. Windu leap
+ * years are Ehe, Dal, and Jimakir (355 days, Besar has 30);
+ * odd months have 30 days, even months 29. The Jimakir year
+ * before a new kurup (1866, 1986, ...) drops its leap day.
+ */
+const JAVANESE_MONTHS = ['Suro', 'Sapar', 'Mulud', 'Bakda Mulud',
+    'Jumadilawal', 'Jumadilakir', 'Rejeb', 'Ruwah', 'Poso', 'Sawal',
+    'Selo', 'Besar'];
+const PASARAN = ['Legi', 'Pahing', 'Pon', 'Wage', 'Kliwon'];
+
+function javaneseYearLength(year) {
+    const windu = ((year - 1955) % 8 + 8) % 8;
+    const leap = windu === 1 || windu === 4 || windu === 7;
+    const kurupDrop = ((year - 1866) % 120 + 120) % 120 === 0;
+    return leap && !kurupDrop ? 355 : 354;
+}
+
+function javaneseDate(year, month, day) {
+    const anchor = Date.UTC(2025, 5, 27);
+    let offset = Math.round(
+        (Date.UTC(year, month - 1, day) - anchor) / 86400000);
+    const pasaran = PASARAN[((4 + offset) % 5 + 5) % 5];
+    let jYear = 1959;
+    while (offset >= javaneseYearLength(jYear)) {
+        offset -= javaneseYearLength(jYear);
+        jYear++;
+    }
+    while (offset < 0) {
+        jYear--;
+        offset += javaneseYearLength(jYear);
+    }
+    const leap = javaneseYearLength(jYear) === 355;
+    let jMonth = 0;
+    for (;;) {
+        const monthLength = jMonth === 11
+            ? (leap ? 30 : 29) : (jMonth % 2 === 0 ? 30 : 29);
+        if (offset < monthLength) break;
+        offset -= monthLength;
+        jMonth++;
+    }
+    return { day: offset + 1, month: jMonth + 1,
+        monthName: JAVANESE_MONTHS[jMonth], year: jYear, pasaran };
+}
+
+function holidayCellLayout(cellH, numSize, labelSize, lineHeight, style,
+    extraTop) {
     const numberBaseline = numSize * 1.15;
     const markerSize = 6;
-    const markerY = style === 'dot' ? numberBaseline + 7 : null;
+    const markerY = style === 'dot'
+        ? numberBaseline + 7 + (extraTop || 0) : null;
     const labelBaseline = (markerY === null
-        ? numberBaseline + 8 : markerY + markerSize + 5) + labelSize;
+        ? numberBaseline + 8 + (extraTop || 0)
+        : markerY + markerSize + 5) + labelSize;
     const maxLines = Math.max(0, Math.floor(
         (cellH - 4 - labelBaseline) / Math.max(1, lineHeight)) + 1);
     return { numberBaseline, markerY, markerSize, labelBaseline,
@@ -1374,7 +1426,7 @@ function loadPageState(state, index) {
 const STYLE_KEYS = ['font', 'colors', 'typography', 'bgMode', 'bgColor',
     'bgPattern', 'bgPatternColor', 'designStyle', 'accentStyle',
     'gridStyle', 'markerStyle', 'headerColor', 'titleColor',
-    'subtitleColor', 'titleAlign', 'size', 'showHijri', 'showWeton',
+    'subtitleColor', 'titleAlign', 'size', 'showHijri', 'showJavanese',
     'showHolidayLabel', 'showList', 'showLegend'];
 function applyStyleToPages(state) {
     syncActivePage(state);
@@ -1411,6 +1463,7 @@ if (typeof module !== 'undefined' && module.exports) {
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
         holidayDisplayName, holidayCellLayout, normalizeOptionDefaults,
+        javaneseDate, javaneseYearLength,
         legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
         syncActivePage, loadPageState, applyStyleToPages };
@@ -2336,7 +2389,7 @@ function setupTool(root) {
     function monthNote(year, month) {
         const parts = [];
         if (state.showHijri) parts.push(hijriLabel(year, month));
-        if (state.showWeton) parts.push(wetonLabel(year, month));
+        if (state.showJavanese) parts.push(wetonLabel(year, month));
         return parts.filter(Boolean).join(' - ');
     }
 
@@ -2449,13 +2502,33 @@ function setupTool(root) {
             const labelSize = typoSize(
                 Math.max(10, (g.baseCellH || g.cellH) * 0.16), holidayTypo);
             const labelLineHeight = labelSize * holidayTypo.lineHeight / 100;
+            const javSize = state.showJavanese
+                ? Math.max(8.5, Math.min(15, numSize * 0.54)) : 0;
             const cellLayout = holidayCellLayout(g.cellH, numSize,
-                labelSize, labelLineHeight, state.holidayStyle);
+                labelSize, labelLineHeight, state.holidayStyle,
+                javSize ? javSize + 5 : 0);
             ctx.textAlign = 'center';
             ctx.fillText(String(day), cx + cellW / 2,
                 cy + cellLayout.numberBaseline);
+            if (state.showJavanese) {
+                const jav = javaneseDate(year, month, day);
+                let size = javSize;
+                ctx.font = font('600', size);
+                ctx.letterSpacing = '0px';
+                const javText = jav.day + ' ' + jav.pasaran;
+                while (size > 7
+                    && ctx.measureText(javText).width > cellW - 4) {
+                    size *= 0.92;
+                    ctx.font = font('600', size);
+                }
+                ctx.fillStyle = holiday
+                    ? dayColor(isoWeekday, holiday) : hexA(c.text, 0.62);
+                ctx.fillText(javText, cx + cellW / 2,
+                    cy + cellLayout.numberBaseline + size + 4);
+            }
             ctx.textAlign = 'left';
-            if (holiday && state.holidayStyle === 'dot') {
+            if (holiday && state.holidayStyle === 'dot'
+                && !state.showJavanese) {
                 ctx.fillStyle = dayColor(isoWeekday, holiday);
                 ctx.beginPath();
                 ctx.arc(cx + cellW / 2,
@@ -3020,7 +3093,7 @@ function setupTool(root) {
 
     function bindPanel() {
         const pageOptionKeys = ['showHolidayLabel', 'showList',
-            'showLegend', 'showHijri', 'showWeton', 'headerTitle',
+            'showLegend', 'showHijri', 'showJavanese', 'headerTitle',
             'subtitle', 'footerText'];
         function applySetting(key, value, checked) {
             if (checked !== undefined) {
@@ -3414,6 +3487,10 @@ function setupTool(root) {
         const app = root.querySelector('[data-pkcal-app]');
         return !!(app && app.classList.contains('is-editor-open')
             && !app.classList.contains('is-preview'));
+    }
+    function previewIsOpen() {
+        const app = root.querySelector('[data-pkcal-app]');
+        return !!(app && app.classList.contains('is-preview'));
     }
 
     function renderOverlay() {
@@ -5771,20 +5848,29 @@ function setupTool(root) {
 
         if (viewport) {
             viewport.addEventListener('pointerdown', (event) => {
-                if (!editorIsOpen()) return;
+                if (!editorIsOpen() && !previewIsOpen()) return;
                 /*
                  * Pan starts here only on empty stage, or with
                  * Space / middle button anywhere on the stage.
                  * Element presses stopPropagation in startDrag, and
                  * panels and bars inside the viewport keep their
-                 * own controls.
+                 * own controls. Full page preview pans by dragging
+                 * anywhere on the sheet.
                  */
                 const chrome = event.target.closest
                     && event.target.closest('[data-pkcal-panel],'
                         + '[data-pkcal-export-panel],[data-pkcal-drawer],'
                         + '[data-pkcal-toolbar],.pkcal-rail,.pkcal-topbar,'
-                        + '.pkcal-zoombar,.pkcal-popup');
+                        + '.pkcal-zoombar,.pkcal-popup,'
+                        + '[data-pkcal-preview-exit]');
                 if (chrome) return;
+                if (previewIsOpen()) {
+                    if (event.button === 0 || event.button === 1) {
+                        event.preventDefault();
+                        startPan(event);
+                    }
+                    return;
+                }
                 const emptyStage = event.target === viewport
                     || event.target.hasAttribute('data-pkcal-transform')
                     || event.target.hasAttribute('data-pkcal-canvas-box')
@@ -5797,11 +5883,15 @@ function setupTool(root) {
                 }
             });
             viewport.addEventListener('wheel', (event) => {
-                if (!editorIsOpen()) return;
+                if (!editorIsOpen() && !previewIsOpen()) return;
                 event.preventDefault();
                 const rect = viewport.getBoundingClientRect();
                 viewTouched = true;
-                if (event.ctrlKey || event.metaKey) {
+                if (previewIsOpen()) {
+                    view = zoomAt(view, event.clientX - rect.left,
+                        event.clientY - rect.top,
+                        Math.exp(-event.deltaY * 0.0015));
+                } else if (event.ctrlKey || event.metaKey) {
                     view = zoomAt(view, event.clientX - rect.left,
                         event.clientY - rect.top, event.deltaY < 0 ? 1.1 : 1 / 1.1);
                 } else {
@@ -5814,7 +5904,7 @@ function setupTool(root) {
             const pointers = new Map();
             let pinchDistance = 0;
             viewport.addEventListener('pointerdown', (event) => {
-                if (!editorIsOpen()) return;
+                if (!editorIsOpen() && !previewIsOpen()) return;
                 pointers.set(event.pointerId, event);
                 if (pointers.size === 2) {
                     const [a, b] = [...pointers.values()];
@@ -5841,6 +5931,20 @@ function setupTool(root) {
             });
             ['pointerup', 'pointercancel'].forEach((name) =>
                 viewport.addEventListener(name, (event) => pointers.delete(event.pointerId)));
+            viewport.addEventListener('dblclick', (event) => {
+                if (!previewIsOpen()) return;
+                const rect = viewport.getBoundingClientRect();
+                if (view.scale > 0.95) {
+                    fitStage();
+                    return;
+                }
+                viewTouched = true;
+                view = clampView(zoomAt(view, event.clientX - rect.left,
+                    event.clientY - rect.top, 1 / view.scale),
+                    viewport.clientWidth, viewport.clientHeight,
+                    design.w, design.h);
+                applyView();
+            });
         }
         let fitTimer = null;
         window.addEventListener('resize', () => {

@@ -1551,3 +1551,7 @@ msgstr "Cari template"
 #: inc/Renderer.php
 msgid "No templates found."
 msgstr "Template tidak ditemukan."
+
+#: inc/Renderer.php
+msgid "Javanese calendar"
+msgstr "Kalender Jawa"

@@ -1610,3 +1610,11 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     color: #687386; font-size: 14px; }
 .pkcal-tpl__empty[hidden] { display: none; }
 .pkcal-tpl__row[hidden] { display: none; }
+
+/* Full page preview zoom: same cluster as the editor, above the
+ * pager, with grab pan and pinch on the sheet. */
+.pkcal-app.is-preview .pkcal-zoombar { display: flex !important;
+    right: 16px; bottom: 76px; z-index: 40; }
+.pkcal-app.is-preview .pkcal-viewport { cursor: grab;
+    touch-action: none; }
+.pkcal-app.is-preview .pkcal-viewport:active { cursor: grabbing; }

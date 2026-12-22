@@ -108,7 +108,7 @@ final class Renderer
             'showHeader' => true,
             'showToday' => true,
             'showHijri' => false,
-            'showWeton' => false,
+            'showJavanese' => false,
             'bgMode' => 'color',
             'bgPattern' => 'plain',
             'headerStyle' => 'flat',
@@ -202,7 +202,8 @@ final class Renderer
     {
         $t = 'padangkita-calendar-page';
         $preset = static function (string $id, string $name, string $category, array $settings): array {
-            $settings += ['showHolidayLabel' => false, 'showLegend' => true];
+            $settings += ['showHolidayLabel' => false, 'showLegend' => true,
+                'showJavanese' => false];
             $settings['typography'] = array_replace_recursive(
                 self::typographyDefaults(), $settings['typography'] ?? []);
             return ['id' => $id, 'name' => $name, 'category' => $category,
@@ -468,40 +469,40 @@ final class Renderer
                 'text' => '#1c1917', 'accent' => '#b45309', 'day' => '#1c1917',
                 'sunday' => '#b91c1c', 'joint' => '#b45309', 'title' => '#ffffff',
                 'subtitle' => '#dcfce7', 'bgPattern' => '#dcfce7'],
-                ['showHijri' => true, 'showWeton' => true]),
+                ['showHijri' => true, 'showJavanese' => true]),
             $make('contact-emerald', __('Contact Emerald', $t), 'photo', 'contact',
                 'two-months', 'g:Manrope', ['headerBg' => '#064e3b', 'bg' => '#f7fdf9',
                 'text' => '#123528', 'accent' => '#059669', 'day' => '#123528',
                 'sunday' => '#dc2626', 'joint' => '#d97706', 'title' => '#ffffff',
                 'subtitle' => '#d1fae5', 'bgPattern' => '#d1fae5'],
-                ['showHijri' => true, 'showWeton' => true]),
+                ['showHijri' => true, 'showJavanese' => true]),
             $make('contact-navy', __('Contact Navy', $t), 'photo', 'contact',
                 'two-months', 'g:Archivo', ['headerBg' => '#052962', 'bg' => '#ffffff',
                 'text' => '#102a43', 'accent' => '#f4b942', 'day' => '#102a43',
                 'sunday' => '#b42318', 'joint' => '#b54708', 'title' => '#ffffff',
                 'subtitle' => '#d7e0ec', 'bgPattern' => '#d7e0ec'],
-                ['showHijri' => true, 'showWeton' => false]),
+                ['showHijri' => true, 'showJavanese' => false]),
             $make('classic-indonesian-wall', __('Classic Indonesian Wall', $t), 'year',
                 'classicid', 'twelve-grid', 'g:Archivo', ['headerBg' => '#052962',
                 'bg' => '#ffffff', 'text' => '#111827', 'accent' => '#052962',
                 'day' => '#111827', 'saturday' => '#111827',
                 'sunday' => '#d92323', 'joint' => '#b45309', 'title' => '#ffffff',
                 'subtitle' => '#d7e0ec', 'bgPattern' => '#d7e0ec'],
-                ['showHijri' => true, 'showWeton' => true]),
+                ['showHijri' => true, 'showJavanese' => true]),
         ];
         $variants = [
             // id, name, category, style, layout, font, header, bg, text, accent, sunday, extra
-            ['wall-master-print', __('Wall Master Print', $t), 'year', 'classicid', 'twelve-grid', 'g:Archivo', '#052962', '#ffffff', '#111827', '#e85d04', '#d92323', ['showHijri' => true, 'showWeton' => true]],
-            ['wall-weton-jawa', __('Wall Weton Jawa', $t), 'month', 'editorial', 'month', 'g:Plus Jakarta Sans', '#ffffff', '#ffffff', '#17202a', '#d92323', '#d92323', ['showHijri' => true, 'showWeton' => true]],
+            ['wall-master-print', __('Wall Master Print', $t), 'year', 'classicid', 'twelve-grid', 'g:Archivo', '#052962', '#ffffff', '#111827', '#e85d04', '#d92323', ['showHijri' => true, 'showJavanese' => true]],
+            ['wall-weton-jawa', __('Wall Weton Jawa', $t), 'month', 'editorial', 'month', 'g:Plus Jakarta Sans', '#ffffff', '#ffffff', '#17202a', '#d92323', '#d92323', ['showHijri' => true, 'showJavanese' => true]],
             ['wall-navy-holidays', __('Wall Navy Holidays', $t), 'dark', 'blackposter', 'twelve-grid', 'g:Archivo', '#063b8f', '#063b8f', '#ffffff', '#22c55e', '#facc15', []],
-            ['wall-desk-spiral', __('Wall Desk Spiral', $t), 'year', 'classicid', 'twelve-grid', 'g:Manrope', '#123c7a', '#ffffff', '#17202a', '#123c7a', '#d92323', ['showHijri' => true]],
-            ['wall-sobek', __('Wall Sobek Daily', $t), 'month', 'numerals', 'month', 'g:Archivo', '#ffffff', '#ffffff', '#123c7a', '#d92323', '#d92323', ['showHijri' => true, 'showWeton' => true]],
+            ['wall-desk-spiral', __('Wall Desk Spiral', $t), 'year', 'classicid', 'twelve-grid', 'g:Manrope', '#123c7a', '#ffffff', '#17202a', '#123c7a', '#d92323', ['showHijri' => true, 'showJavanese' => true]],
+            ['wall-sobek', __('Wall Sobek Daily', $t), 'month', 'numerals', 'month', 'g:Archivo', '#ffffff', '#ffffff', '#123c7a', '#d92323', '#d92323', ['showHijri' => true, 'showJavanese' => true]],
             ['wall-kids-space-cover', __('Kids Space Cover', $t), 'colorful', 'neon', 'two-months', 'g:Poppins', '#172554', '#eff6ff', '#172554', '#facc15', '#e11d48', ['cover' => true]],
             ['wall-kids-animal-cover', __('Kids Animal Cover', $t), 'colorful', 'pastel', 'two-months', 'g:Nunito', '#99f6e4', '#fffdf5', '#334155', '#e11d48', '#e11d48', ['cover' => true]],
             ['wall-kids-unicorn-cover', __('Kids Unicorn Cover', $t), 'colorful', 'pastel', 'two-months', 'g:Poppins', '#fbcfe8', '#fff7fb', '#500f35', '#db2777', '#db2777', ['cover' => true]],
             ['wall-photo-purple-cover', __('Photo Purple Cover', $t), 'photo', 'hero', 'two-months', 'g:Poppins', '#a855f7', '#fdf4ff', '#581c87', '#db2777', '#db2777', ['cover' => true]],
-            ['wall-corporate-building', __('Corporate Building', $t), 'photo', 'contact', 'month', 'g:Manrope', '#0f2f56', '#ffffff', '#17202a', '#0ea5e9', '#d92323', ['showHijri' => true]],
-            ['wall-nature-island', __('Nature Island', $t), 'photo', 'contact', 'two-months', 'g:Lora', '#0e7490', '#ffffff', '#164e63', '#0891b2', '#d92323', ['showHijri' => true]],
+            ['wall-corporate-building', __('Corporate Building', $t), 'photo', 'contact', 'month', 'g:Manrope', '#0f2f56', '#ffffff', '#17202a', '#0ea5e9', '#d92323', ['showHijri' => true, 'showJavanese' => true]],
+            ['wall-nature-island', __('Nature Island', $t), 'photo', 'contact', 'two-months', 'g:Lora', '#0e7490', '#ffffff', '#164e63', '#0891b2', '#d92323', ['showHijri' => true, 'showJavanese' => true]],
             ['wall-moose-minimal', __('Moose Minimal', $t), 'minimal', 'botanical', 'month', 'g:Manrope', '#d7ecec', '#fbfcfc', '#22333b', '#5e8b7e', '#b91c1c', []],
             ['wall-fuji-red', __('Fuji Red', $t), 'photo', 'hero', 'month', 'g:Archivo', '#b91c1c', '#ffffff', '#27272a', '#dc2626', '#dc2626', []],
             ['wall-diagonal-red', __('Diagonal Red', $t), 'photo', 'hero', 'month', 'g:Archivo', '#dc2626', '#ffffff', '#27272a', '#dc2626', '#dc2626', []],
@@ -523,7 +524,7 @@ final class Renderer
             ['desk-serif', __('Desk Serif', $t), 'minimal', 'editorial', 'month', 'g:Source Serif 4', '#faf7f0', '#ffffff', '#292524', '#78716c', '#b91c1c', []],
             ['wall-cover-editorial', __('Editorial Cover', $t), 'minimal', 'editorial', 'six-months', 'g:Fraunces', '#f7f2e9', '#f7f2e9', '#241c15', '#9a3412', '#9a3412', ['cover' => true]],
             ['wall-cover-black', __('Black Cover', $t), 'dark', 'blackposter', 'twelve-poster', 'g:Archivo', '#0a0a0a', '#0a0a0a', '#f4f1e8', '#e0231c', '#e0231c', ['cover' => true]],
-            ['wall-cover-photo', __('Photo Cover', $t), 'photo', 'hero', 'two-months', 'g:Playfair Display', '#d8cfc4', '#ffffff', '#222222', '#b5502a', '#b5502a', ['cover' => true, 'showHijri' => true]],
+            ['wall-cover-photo', __('Photo Cover', $t), 'photo', 'hero', 'two-months', 'g:Playfair Display', '#d8cfc4', '#ffffff', '#222222', '#b5502a', '#b5502a', ['cover' => true, 'showHijri' => true, 'showJavanese' => true]],
             ['desk-cover-corporate', __('Corporate Desk Cover', $t), 'photo', 'contact', 'month', 'g:Manrope', '#052962', '#ffffff', '#102a43', '#f4b942', '#b42318', ['cover' => true]],
             ['wall-rainbow-year', __('Rainbow Year', $t), 'colorful', 'bauhaus', 'twelve-grid', 'g:Poppins', '#ffffff', '#ffffff', '#27272a', '#7c3aed', '#e11d48', []],
             ['wall-sage-year', __('Sage Year', $t), 'minimal', 'botanical', 'twelve-grid', 'g:Manrope', '#e7efe3', '#fbfcf7', '#2f3e2a', '#6b8f5e', '#b45309', []],
@@ -893,8 +894,8 @@ final class Renderer
                 $defaults['showLegend'])
             . self::check('showHijri', __('Show Hijri month', $t),
                 $defaults['showHijri'])
-            . self::check('showWeton', __('Show weton', $t),
-                $defaults['showWeton'])
+            . self::check('showJavanese', __('Javanese calendar', $t),
+                $defaults['showJavanese'])
             . '</div>'
             . self::text('headerTitle', __('Title', $t), $defaults['headerTitle'])
             . self::text('subtitle', __('Subtitle', $t), $defaults['subtitle'])
@@ -1490,7 +1491,7 @@ final class Renderer
             . self::check('showList', __('Show holiday list', $t), $d['showList'])
             . self::check('showLegend', __('Show legend', $t), $d['showLegend'])
             . self::check('showHijri', __('Show Hijri month', $t), $d['showHijri'])
-            . self::check('showWeton', __('Show weton', $t), $d['showWeton'])
+            . self::check('showJavanese', __('Javanese calendar', $t), $d['showJavanese'])
             . self::check('showToday', __('Mark today', $t), true));
 
         $bgPresets = '<div class="pkcal-bg-presets" role="group" aria-label="'

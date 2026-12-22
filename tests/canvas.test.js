@@ -98,7 +98,7 @@ assert.ok(header.h > noHeader.h);
                 state.showLegend = true;
                 state.showHolidayLabel = true;
                 state.showHijri = true;
-                state.showWeton = true;
+                state.showJavanese = true;
             }
             const g = geometry(state, holidayCounts[state.layout]);
             const elements = auditElements(state, g);
@@ -217,6 +217,22 @@ designStore.put('current', { state: { layout: 'month' } })
     .then((saved) => assert.strictEqual(saved, undefined))
     .catch((error) => { console.error(error); process.exit(1); });
 
+const { javaneseDate, javaneseYearLength } =
+    require('../assets/js/calendar-canvas.js');
+// Anchors: 1 Suro 1959 Dal, 1 Suro 1960 Be, proclamation day
+// 9 Poso 1876 Jumat Legi, and the 1633 epoch itself.
+assert.deepStrictEqual(javaneseDate(2025, 6, 27),
+    { day: 1, month: 1, monthName: 'Suro', year: 1959, pasaran: 'Kliwon' });
+assert.deepStrictEqual(javaneseDate(2026, 6, 17),
+    { day: 1, month: 1, monthName: 'Suro', year: 1960, pasaran: 'Kliwon' });
+assert.deepStrictEqual(javaneseDate(1945, 8, 17),
+    { day: 9, month: 9, monthName: 'Poso', year: 1876, pasaran: 'Legi' });
+assert.deepStrictEqual(javaneseDate(1633, 7, 8),
+    { day: 1, month: 1, monthName: 'Suro', year: 1555, pasaran: 'Legi' });
+assert.strictEqual(javaneseDate(2026, 12, 22).pasaran, 'Pon');
+assert.strictEqual(javaneseYearLength(1959), 355);
+assert.strictEqual(javaneseYearLength(1960), 354);
+assert.strictEqual(javaneseYearLength(1986), 354);
 const { fitView, zoomAt, dragDelta, createInlineEdit, inlineEditInput,
     inlineEditCommit, inlineEditCancel } = require('../assets/js/calendar-canvas.js');
 const fitted = fitView(1048, 848, 1000, 800);
