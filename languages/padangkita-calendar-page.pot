@@ -1178,3 +1178,15 @@ msgstr ""
 #: inc/Renderer.php:960
 msgid "or click to choose from your device"
 msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "Preview pages"
+msgstr ""
+
+msgid "of"
+msgstr ""

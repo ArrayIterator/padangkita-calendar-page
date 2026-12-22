@@ -1191,3 +1191,15 @@ msgstr "atau"
 #: inc/Renderer.php:960
 msgid "or click to choose from your device"
 msgstr "atau klik untuk memilih dari perangkat Anda"
+
+msgid "Previous"
+msgstr "Sebelumnya"
+
+msgid "Next"
+msgstr "Berikutnya"
+
+msgid "Preview pages"
+msgstr "Halaman pratinjau"
+
+msgid "of"
+msgstr "dari"

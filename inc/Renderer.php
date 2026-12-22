@@ -437,6 +437,7 @@ final class Renderer
             'export' => __('Export', 'padangkita-calendar-page'),
             'download' => __('Download', 'padangkita-calendar-page'),
             'page' => __('Page', 'padangkita-calendar-page'),
+            'of' => __('of', 'padangkita-calendar-page'),
             'add_page' => __('Add page', 'padangkita-calendar-page'),
             'duplicate_page' => __('Duplicate page', 'padangkita-calendar-page'),
             'delete_page' => __('Delete page', 'padangkita-calendar-page'),
@@ -552,12 +553,20 @@ final class Renderer
             . self::zoombarHtml()
             . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
             . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'
-            . '<div class="pkcal-preloader" data-pkcal-preloader role="status">'
+            . '<div class="pkcal-preloader" data-pkcal-preloader role="status" hidden>'
             . '<span class="pkcal-preloader__spinner" aria-hidden="true"></span>'
             . '<span>' . esc_html__('Preparing your calendar...', 'padangkita-calendar-page')
             . '</span></div>'
             . '</div>';
-        $html .= '</section></div>';
+        $html .= '</section>';
+        $html .= '<nav class="pkcal-preview-pager" data-pkcal-preview-pager hidden'
+            . ' aria-label="' . esc_attr__('Preview pages', 'padangkita-calendar-page') . '">'
+            . '<button type="button" class="pkcal-btn" data-pkcal-preview-prev>'
+            . esc_html__('Previous', 'padangkita-calendar-page') . '</button>'
+            . '<span data-pkcal-preview-page aria-live="polite"></span>'
+            . '<button type="button" class="pkcal-btn" data-pkcal-preview-next>'
+            . esc_html__('Next', 'padangkita-calendar-page') . '</button></nav>';
+        $html .= '</div>';
         $html .= '<aside class="pkcal-action-panel" aria-label="'
             . esc_attr__('Download and edit', 'padangkita-calendar-page') . '">'
             . '<button type="button" class="pkcal-btn pkcal-action pkcal-action--primary"'

@@ -844,5 +844,13 @@ check('admin default text fields rendered',
     && str_contains($adminHtml, 'placeholder="Padangkita"'));
 $GLOBALS['option'] = [];
 
+check('preloader editor only, lazy editor load, preview pager',
+    str_contains($html, 'data-pkcal-preloader role="status" hidden')
+    && str_contains($canvasJs, 'function loadEditor()')
+    && str_contains($canvasJs, 'if (!editorReady) showPreloader()')
+    && !str_contains($canvasJs, 'restoreDesign().then(detectCountry)')
+    && str_contains($html, 'data-pkcal-preview-pager')
+    && str_contains($canvasJs, 'renderPreviewPager'));
+
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

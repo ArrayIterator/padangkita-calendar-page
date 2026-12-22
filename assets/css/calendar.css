@@ -1320,3 +1320,9 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-preview-card { background: transparent; padding: 0; }
 .pkcal-app:not(.is-editor-open) .pkcal-overflow-badge { display: none; }
 .pkcal-app:not(.is-editor-open) .pkcal-element { outline: none; }
+
+.pkcal-preview-pager { display: flex; align-items: center; justify-content: center;
+    gap: 16px; margin-top: 16px; font-weight: 600; }
+.pkcal-preview-pager[hidden] { display: none; }
+.pkcal-preview-pager .pkcal-btn:disabled { background: #d9e1ec;
+    color: #33445e; border-color: #d9e1ec; cursor: default; }

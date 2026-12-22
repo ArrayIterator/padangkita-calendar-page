@@ -1406,6 +1406,8 @@ function setupTool(root) {
     let fontFetching = false;
     let recentUploads = [];
     let drawingPageThumbs = false;
+    let editorReady = null;
+    let landingDirty = false;
 
     function freshState() {
         const s = JSON.parse(JSON.stringify(defaults));
@@ -1529,6 +1531,7 @@ function setupTool(root) {
         updateNote();
         renderOverlay();
         renderPageStrip();
+        renderPreviewPager();
         scheduleSave();
     }
 
@@ -5098,11 +5101,41 @@ function setupTool(root) {
         });
     }
 
+    function showPreloader() {
+        const preloader = root.querySelector('[data-pkcal-preloader]');
+        if (!preloader) return;
+        preloader.hidden = false;
+        preloader.classList.remove('is-done');
+    }
+
     function hidePreloader() {
         const preloader = root.querySelector('[data-pkcal-preloader]');
-        if (!preloader || preloader.classList.contains('is-done')) return;
+        if (!preloader || preloader.hidden) return;
         preloader.classList.add('is-done');
         setTimeout(() => { preloader.hidden = true; }, 350);
+    }
+
+    /*
+     * Landing renders from the embedded payload only. Saved design,
+     * custom fonts, country detection and holiday fetches wait until
+     * the visitor actually opens the editor.
+     */
+    function loadEditor() {
+        if (editorReady) return editorReady;
+        const fontsReady = document.fonts && document.fonts.ready
+            ? document.fonts.ready : Promise.resolve();
+        const restore = landingDirty
+            ? Promise.resolve().then(() => { restored = true; })
+            : restoreDesign();
+        editorReady = Promise.race([
+            restore.then(detectCountry).then(() => fontsReady)
+                .then(loadRecentUploads),
+            new Promise((resolve) => setTimeout(resolve, 4000))
+        ]).then(() => {
+            render();
+            drawGallery();
+        });
+        return editorReady;
     }
 
     function bindStage() {
@@ -5876,6 +5909,22 @@ function setupTool(root) {
         globalLabel.appendChild(document.createTextNode(' ' + config.labels.global_edit));
         strip.appendChild(globalLabel);
     }
+    function renderPreviewPager() {
+        const pager = root.querySelector('[data-pkcal-preview-pager]');
+        if (!pager) return;
+        const total = (state.pages || []).length;
+        pager.hidden = total < 2;
+        if (total < 2) return;
+        const label = pager.querySelector('[data-pkcal-preview-page]');
+        if (label) {
+            label.textContent = config.labels.page + ' '
+                + (state.activePage + 1) + ' ' + config.labels.of + ' ' + total;
+        }
+        const prev = pager.querySelector('[data-pkcal-preview-prev]');
+        const next = pager.querySelector('[data-pkcal-preview-next]');
+        if (prev) prev.disabled = state.activePage <= 0;
+        if (next) next.disabled = state.activePage >= total - 1;
+    }
     function switchPage(index) {
         if (index === state.activePage) return;
         state = loadPageState(state, index);
@@ -6187,7 +6236,14 @@ function setupTool(root) {
             btn.classList.remove('is-active'));
         if (opener) opener.setAttribute('aria-expanded', open ? 'true' : 'false');
         lockScroll(open);
-        if (!open) {
+        if (open) {
+            if (!editorReady) showPreloader();
+            loadEditor().then(() => {
+                hidePreloader();
+                requestAnimationFrame(() => { fitStage(); renderOverlay(); });
+            });
+        } else {
+            hidePreloader();
             selectedIds = []; selectedId = null;
             if (opener) opener.focus({ preventScroll: true });
         }
@@ -6280,6 +6336,7 @@ function setupTool(root) {
             const preset = (config.templates || []).find((item) =>
                 item.id === card.getAttribute('data-pkcal-gallery-template'));
             if (!preset) return;
+            landingDirty = true;
             applyPreset(preset);
             root.querySelectorAll('[data-pkcal-gallery-template]')
                 .forEach((item) => item.classList.toggle('is-active',
@@ -6287,6 +6344,12 @@ function setupTool(root) {
             requestAnimationFrame(fitStage);
         }));
 
+    const pagerPrev = root.querySelector('[data-pkcal-preview-prev]');
+    if (pagerPrev) pagerPrev.addEventListener('click', () =>
+        switchPage(state.activePage - 1));
+    const pagerNext = root.querySelector('[data-pkcal-preview-next]');
+    if (pagerNext) pagerNext.addEventListener('click', () =>
+        switchPage(state.activePage + 1));
     root.querySelectorAll('[data-pkcal-download-default]').forEach((btn) => {
         btn.addEventListener('click', () => {
             if (btn.disabled) return;
@@ -6321,20 +6384,14 @@ function setupTool(root) {
     bindStage();
     bindExport();
     bindUploadsPanel();
-    loadRecentUploads();
     render();
     requestAnimationFrame(() => requestAnimationFrame(fitStage));
     window.addEventListener('load', () => {
         if (!viewTouched) fitStage();
     }, { once: true });
-    const fontsReady = document.fonts && document.fonts.ready
-        ? document.fonts.ready : Promise.resolve();
-    Promise.race([
-        restoreDesign().then(detectCountry).then(() => fontsReady),
-        new Promise((resolve) => setTimeout(resolve, 4000))
-    ]).then(() => {
-        hidePreloader();
-        drawGallery();
-        requestAnimationFrame(fitStage);
-    });
+    /* Gallery previews are below the fold: draw them when idle. */
+    const idle = window.requestIdleCallback
+        ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
+        : (fn) => setTimeout(fn, 200);
+    idle(() => drawGallery());
 }
