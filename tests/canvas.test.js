@@ -1177,3 +1177,51 @@ assert.strictEqual(loadPageState(lockedState, 1).editLocked, true);
 assert.strictEqual(pdfSafeText('Hari Libur \u2014 \u201cCuti\u201d \u2026'),
     'Hari Libur - "Cuti" ...');
 console.log('EDIT LOCK + PDF TEXT TESTS PASSED');
+
+
+// Leave confirmation fingerprint: design changes count, view state
+// and generated core elements do not.
+const { editorFingerprint } = require('../assets/js/calendar-canvas.js');
+const leaveBase = { year: 2027, activePage: 0, globalEdit: false,
+    editLocked: false, elements: [
+        { id: 'title', type: 'title', dirty: false, x: 40, z: 3,
+            text: 'Calendar' },
+        { id: 'text-1', type: 'text', dirty: true, x: 10, z: 7,
+            text: 'Hello', sheetW: 900, sheetH: 900 }
+    ],
+    pages: [{ id: 'page-1', name: 'Page 1', state: { year: 2027,
+        elements: [] } }] };
+const leaveViewOnly = JSON.parse(JSON.stringify(leaveBase));
+leaveViewOnly.activePage = 1;
+leaveViewOnly.globalEdit = true;
+leaveViewOnly.editLocked = true;
+leaveViewOnly.elements[0].x = 80;
+leaveViewOnly.elements[1].z = 2;
+leaveViewOnly.elements[1].sheetW = 1200;
+leaveViewOnly.pages[0].state.elements = [
+    { id: 'title', type: 'title', dirty: false, x: 20, text: 'Calendar' }
+];
+assert.strictEqual(editorFingerprint(leaveBase, [['image', 'a', 1]]),
+    editorFingerprint(leaveViewOnly, [['image', 'a', 1]]),
+    'page, lock, generated core and layer renumber are not changes');
+const leaveChanged = JSON.parse(JSON.stringify(leaveBase));
+leaveChanged.elements[1].text = 'Changed';
+assert.notStrictEqual(editorFingerprint(leaveBase, []),
+    editorFingerprint(leaveChanged, []), 'one text change counts');
+const leaveSwitchedBase = JSON.parse(JSON.stringify(leaveBase));
+leaveSwitchedBase.startMonth = 1;
+leaveSwitchedBase.pages[0].state = { year: 2027, startMonth: 1,
+    elements: JSON.parse(JSON.stringify(leaveBase.elements)) };
+leaveSwitchedBase.pages.push({ id: 'page-2', name: 'Page 2',
+    state: { year: 2027, startMonth: 2, elements: [] } });
+const leaveSwitched = JSON.parse(JSON.stringify(leaveSwitchedBase));
+leaveSwitched.activePage = 1;
+leaveSwitched.startMonth = 2;
+leaveSwitched.elements = [];
+assert.strictEqual(editorFingerprint(leaveSwitchedBase, []),
+    editorFingerprint(leaveSwitched, []),
+    'switching page alone is not a change');
+assert.notStrictEqual(editorFingerprint(leaveBase, [['image', 'a', 1]]),
+    editorFingerprint(leaveBase, [['image', 'a', 2]]),
+    'replaced image counts');
+console.log('LEAVE FINGERPRINT TESTS PASSED');

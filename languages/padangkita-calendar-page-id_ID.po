@@ -1540,6 +1540,22 @@ msgstr "Desain tersimpan Anda di browser ini akan dihapus."
 msgid "New design"
 msgstr "Desain baru"
 
+#: inc/Renderer.php:1324
+msgid "Leave editor?"
+msgstr "Keluar dari editor?"
+
+#: inc/Renderer.php:1326
+msgid "You changed this design in the editor. Your changes are saved in this browser."
+msgstr "Anda mengubah desain ini di editor. Perubahan Anda tersimpan di browser ini."
+
+#: inc/Renderer.php:1330
+msgid "Stay"
+msgstr "Tetap di editor"
+
+#: inc/Renderer.php:1332
+msgid "Leave editor"
+msgstr "Keluar dari editor"
+
 #: inc/Renderer.php:1321 inc/Renderer.php:1487
 msgid "History"
 msgstr "Riwayat"

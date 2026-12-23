@@ -1756,6 +1756,18 @@ check('holiday management reset restores official pack',
     && isset(Holidays::all('id')['2027-01-01'])
     && !isset(Holidays::all('id')['2027-06-15']));
 
+check('editor close asks only after a design change',
+    str_contains($html, 'data-pkcal-leave hidden')
+    && str_contains($html, 'Leave editor?')
+    && str_contains($html, 'data-pkcal-leave-stay')
+    && str_contains($html, 'data-pkcal-leave-confirm')
+    && str_contains($canvasJs, 'function requestCloseEditor()')
+    && str_contains($canvasJs, 'editorChangedSinceOpen()')
+    && str_contains($canvasJs, 'captureEditorBaseline(session)')
+    && str_contains($canvasJs, "addEventListener('click', requestCloseEditor)")
+    && str_contains($css, '.pkcal-popup--editor .pkcal-popup__card')
+    && str_contains($css, 'background: #26272e; color: #eceef4;'));
+
 check('undo redo disabled while history stacks empty',
     str_contains($html, 'data-pkcal-undo disabled')
     && str_contains($html, 'data-pkcal-redo disabled')

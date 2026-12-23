@@ -1524,6 +1524,22 @@ msgstr ""
 msgid "New design"
 msgstr ""
 
+#: inc/Renderer.php:1324
+msgid "Leave editor?"
+msgstr ""
+
+#: inc/Renderer.php:1326
+msgid "You changed this design in the editor. Your changes are saved in this browser."
+msgstr ""
+
+#: inc/Renderer.php:1330
+msgid "Stay"
+msgstr ""
+
+#: inc/Renderer.php:1332
+msgid "Leave editor"
+msgstr ""
+
 #: inc/Renderer.php:1321 inc/Renderer.php:1487
 msgid "History"
 msgstr ""

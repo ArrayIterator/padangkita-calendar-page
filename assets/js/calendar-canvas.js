@@ -1656,6 +1656,61 @@ function applyStyleToPages(state) {
     return state;
 }
 
+const CORE_ELEMENT_IDS = ['headerImage', 'calendar', 'list', 'title',
+    'subtitle', 'year', 'footer'];
+/*
+ * Fingerprint of the design itself for the leave confirmation.
+ * View state (active page, global-edit mode, view-only lock) and
+ * generated non-dirty core elements do not count as a change;
+ * asset identity tokens cover replaced images and custom fonts.
+ */
+function editorFingerprint(state, assets) {
+    function normalize(value) {
+        if (Array.isArray(value)) return value.map(normalize);
+        if (!value || typeof value !== 'object') return value;
+        const out = {};
+        Object.keys(value).sort().forEach((key) => {
+            if (['activePage', 'globalEdit', 'editLocked', 'editing']
+                .indexOf(key) !== -1) return;
+            if (key === 'elements' && Array.isArray(value[key])) {
+                out[key] = value[key]
+                    .filter((el) => !el || CORE_ELEMENT_IDS.indexOf(el.id) === -1
+                        || el.dirty)
+                    .map((el) => {
+                        const copy = { ...el };
+                        delete copy.z;
+                        delete copy.sheetW;
+                        delete copy.sheetH;
+                        return normalize(copy);
+                    });
+                return;
+            }
+            out[key] = normalize(value[key]);
+        });
+        return out;
+    }
+    const source = state || {};
+    let canonical = normalize(source);
+    if (Array.isArray(source.pages) && source.pages.length) {
+        /* The top level is a copy of the active page. Fingerprint
+         * the pages themselves so switching page is not a change. */
+        const fallback = { ...source };
+        delete fallback.pages;
+        delete fallback.activePage;
+        delete fallback.globalEdit;
+        delete fallback.editLocked;
+        const active = Math.max(0, Math.min(source.pages.length - 1,
+            source.activePage || 0));
+        canonical = { pages: source.pages.map((page, index) => ({
+            id: page && page.id,
+            name: page && page.name,
+            state: normalize(index === active ? fallback
+                : (page && page.state) || fallback)
+        })) };
+    }
+    return JSON.stringify({ state: canonical, assets: assets || [] });
+}
+
 const URL_POPUPS = ['templates', 'fonts', 'history', 'preview'];
 function parseUrlState(hash, search) {
     const fromHash = new URLSearchParams(
@@ -1718,7 +1773,8 @@ if (typeof module !== 'undefined' && module.exports) {
         legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
         syncActivePage, loadPageState, applyStyleToPages,
-        parseUrlState, formatUrlState, URL_POPUPS, pdfSafeText };
+        parseUrlState, formatUrlState, URL_POPUPS, pdfSafeText,
+        editorFingerprint };
 }
 
 function ready(fn) {
@@ -1776,6 +1832,11 @@ function setupTool(root) {
     let recentUploads = [];
     let drawingPageThumbs = false;
     let editorReady = null;
+    let editorDataReady = null;
+    let editorBaseline = null;
+    let editorSession = 0;
+    const assetTokens = new WeakMap();
+    let nextAssetToken = 1;
     let canvasPainted = false;
     let landingDirty = false;
     let urlState = { template: null, editor: false, popup: null };
@@ -5915,9 +5976,9 @@ function setupTool(root) {
     }
 
     function flushSave() {
-        if (!restored || !store) return;
+        if (!restored || !store) return Promise.resolve();
         clearTimeout(saveTimer);
-        saveDesign();
+        return saveDesign();
     }
 
     function saveDesign() {
@@ -5928,7 +5989,7 @@ function setupTool(root) {
         });
         const savedState = JSON.parse(JSON.stringify(state));
         savedState.elements = pruneEmptyImages(savedState.elements, blobs);
-        store.put('current', {
+        return store.put('current', {
             version: 1,
             state: savedState,
             images: blobs,
@@ -6680,9 +6741,10 @@ function setupTool(root) {
         const restore = landingDirty
             ? Promise.resolve().then(() => { restored = true; })
             : restoreDesign();
+        editorDataReady = restore.then(detectCountry)
+            .then(() => fontsReady).then(loadRecentUploads);
         editorReady = Promise.race([
-            restore.then(detectCountry).then(() => fontsReady)
-                .then(loadRecentUploads),
+            editorDataReady,
             new Promise((resolve) => setTimeout(resolve, 4000))
         ]).then(() => {
             render();
@@ -8491,7 +8553,58 @@ function setupTool(root) {
         resizeTimer = setTimeout(render, 150);
     });
 
+    function assetToken(asset) {
+        if (!asset || (typeof asset !== 'object'
+            && typeof asset !== 'function')) return 0;
+        if (!assetTokens.has(asset)) {
+            assetTokens.set(asset, nextAssetToken);
+            nextAssetToken += 1;
+        }
+        return assetTokens.get(asset);
+    }
+    function currentEditorFingerprint() {
+        syncActivePage(state);
+        const assets = Object.keys(images).sort().map((id) => [
+            'image', id, assetToken(images[id] && images[id].blob),
+            assetToken(images[id] && images[id].img)
+        ]);
+        customFonts.forEach((entry) => {
+            assets.push(['font', entry.id, entry.name,
+                assetToken(entry.blob)]);
+        });
+        return editorFingerprint(state, assets);
+    }
+    function captureEditorBaseline(session) {
+        const app = root.querySelector('[data-pkcal-app]');
+        if (session !== editorSession || !app
+            || !app.classList.contains('is-editor-open')) return;
+        editorBaseline = currentEditorFingerprint();
+    }
+    function editorChangedSinceOpen() {
+        return editorBaseline !== null
+            && currentEditorFingerprint() !== editorBaseline;
+    }
+    function requestCloseEditor() {
+        if (inlineSession) finishInlineEdit(true);
+        if (!editorChangedSinceOpen()) {
+            setEditorOpen(false);
+            return;
+        }
+        const popup = openPopup('[data-pkcal-leave]');
+        const stay = popup
+            && popup.querySelector('[data-pkcal-leave-stay]');
+        if (stay) stay.focus();
+    }
+    function confirmLeaveEditor() {
+        closePopup(root.querySelector('[data-pkcal-leave]'));
+        flushSave().then(() => setEditorOpen(false));
+    }
+
     function setEditorOpen(open) {
+        if (!open) {
+            editorSession += 1;
+            editorBaseline = null;
+        }
         if (!open && document.body.classList.contains('pkcal-editor-page')) {
             const url = new URL(window.location.href);
             url.searchParams.delete('editor');
@@ -8509,10 +8622,19 @@ function setupTool(root) {
         if (opener) opener.setAttribute('aria-expanded', open ? 'true' : 'false');
         lockScroll(open);
         if (open) {
+            editorSession += 1;
+            const session = editorSession;
+            editorBaseline = null;
             if (!editorReady) showPreloader();
             loadEditor().then(() => {
                 hidePreloader();
                 requestAnimationFrame(() => { fitStage(); renderOverlay(); });
+                if (editorDataReady) {
+                    editorDataReady.then(() =>
+                        captureEditorBaseline(session));
+                } else {
+                    captureEditorBaseline(session);
+                }
             });
         } else {
             hidePreloader();
@@ -8526,7 +8648,9 @@ function setupTool(root) {
     root.querySelectorAll('[data-pkcal-open-editor]').forEach((btn) =>
         btn.addEventListener('click', () => setEditorOpen(true)));
     root.querySelectorAll('[data-pkcal-close-editor]').forEach((btn) =>
-        btn.addEventListener('click', () => setEditorOpen(false)));
+        btn.addEventListener('click', requestCloseEditor));
+    root.querySelectorAll('[data-pkcal-leave-confirm]').forEach((btn) =>
+        btn.addEventListener('click', confirmLeaveEditor));
     /* Touch has no hover: tap the preview to show the fullscreen
      * icons, tap again (or anywhere else) to hide them. */
     document.addEventListener('pointerdown', (event) => {
@@ -8546,7 +8670,7 @@ function setupTool(root) {
             || app.classList.contains('is-preview')) return;
         if (event.pkcalHandled) return;
         if (root.querySelector('.pkcal-popup:not([hidden])')) return;
-        setEditorOpen(false);
+        requestCloseEditor();
     });
 
     function applyPreset(preset) {

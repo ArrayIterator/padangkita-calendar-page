@@ -2285,3 +2285,34 @@ html body .padangkita-calendar-page .pkcal-topbar {
     justify-content: space-between; }
 html body .padangkita-calendar-page .pkcal-topbar__actions {
     margin-left: auto; justify-content: flex-end; }
+
+/* Leave confirmation matches the dark editor chrome. */
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-popup__backdrop {
+    background: rgba(10, 10, 14, 0.62); backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px); }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-popup__card {
+    width: min(440px, 100%); background: #26272e; color: #eceef4;
+    border: 1px solid #3a3b44; border-radius: 6px; box-shadow: none; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-popup__head,
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-popup__actions {
+    background: #26272e; border-color: #33343c; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-popup__head h2 {
+    color: #ffffff; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-popup__hint {
+    color: #c9ccd6; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-close-btn {
+    background: #33343c !important; color: #eceef4 !important; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-close-btn:hover {
+    background: #3a3b44 !important; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-btn {
+    min-height: 44px; border-radius: 6px; box-shadow: none; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-btn--ghost {
+    background: transparent; border-color: #4a4b55; color: #eceef4; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-btn--ghost:hover {
+    background: #33343c; color: #ffffff; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-btn--primary {
+    background: #f4b942; border-color: #f4b942; color: #231600; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-btn--primary:hover {
+    background: #ffc95e; border-color: #ffc95e; color: #231600; }
+html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-btn:focus-visible {
+    outline: 2px solid #f4b942; outline-offset: 2px; }
