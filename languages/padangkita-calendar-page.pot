@@ -1776,3 +1776,15 @@ msgstr ""
 #: templates/calendar-page.php:38
 msgid "About this calendar"
 msgstr ""
+
+msgid "PDF - All pages"
+msgstr "PDF - Semua halaman"
+
+msgid "PDF - Current page"
+msgstr "PDF - Halaman ini"
+
+msgid "PNG - All pages"
+msgstr "PNG - Semua halaman"
+
+msgid "PNG - Current page"
+msgstr "PNG - Halaman ini"

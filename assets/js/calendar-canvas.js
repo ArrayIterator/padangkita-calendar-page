@@ -8153,7 +8153,7 @@ function setupTool(root) {
             }
         }
 
-        function run(trigger) {
+        function run(trigger, scope) {
             if (exporting) return Promise.resolve();
             exporting = true;
             const btn = trigger || download;
@@ -8171,20 +8171,36 @@ function setupTool(root) {
             setStatus(config.labels.preparing);
             const task = ensureDesignFonts().then(() => {
                 if (opts.format === 'png') {
-                    return new Promise((resolve, reject) => {
+                    syncActivePage(state);
+                    const savedState = state;
+                    const savedDesign = design;
+                    const indexes = scope === 'all'
+                        ? state.pages.map((page, index) => index)
+                        : [state.activePage || 0];
+                    const savePage = (index) => new Promise((resolve, reject) => {
+                        const pageState = savedState.pages[index].state;
+                        state = { ...JSON.parse(JSON.stringify(pageState)),
+                            pages: savedState.pages, activePage: index };
                         exportWithOptions().toBlob((blob) => {
-                            if (!blob) {
-                                reject(new Error('png'));
-                                return;
-                            }
+                            if (!blob) { reject(new Error('png')); return; }
                             const a = document.createElement('a');
                             a.href = URL.createObjectURL(blob);
-                            a.download = fileName('png');
+                            a.download = indexes.length > 1
+                                ? fileName('png').replace(/\.png$/,
+                                    '-page-' + (index + 1) + '.png')
+                                : fileName('png');
                             a.click();
                             setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-                            resolve();
+                            setTimeout(resolve, 350);
                         }, 'image/png');
                     });
+                    return indexes.reduce((chain, index) =>
+                        chain.then(() => savePage(index)), Promise.resolve())
+                        .then(() => {
+                            state = savedState;
+                            design = savedDesign;
+                            render();
+                        });
                 }
                 if (opts.format === 'pdf') {
                     return loadPdf().then(() => {
@@ -8194,7 +8210,9 @@ function setupTool(root) {
                         syncActivePage(state);
                         const savedState = state;
                         const savedDesign = design;
-                        const pageStates = state.pages.map((page) => page.state);
+                        const pageStates = scope === 'current'
+                            ? [state.pages[state.activePage || 0].state]
+                            : state.pages.map((page) => page.state);
                         let doc = null;
                         pageStates.forEach((pageState, pageIndex) => {
                             state = { ...JSON.parse(JSON.stringify(pageState)),
@@ -8262,7 +8280,7 @@ function setupTool(root) {
         root.querySelectorAll('[data-pkcal-landing-export]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 opts.format = btn.getAttribute('data-pkcal-landing-export');
-                run(btn);
+                run(btn, btn.getAttribute('data-pkcal-export-scope'));
             });
         });
     }

@@ -1192,12 +1192,20 @@ check('download pills centered icon left, gear settings collapsible closed',
     && str_contains($css, 'justify-content: center; gap: 10px;')
     && str_contains($css, '.pkcal-download__pill { flex: 1 1 150px;')
     && str_contains($css, 'border-radius: 999px;')
-    && !str_contains($html, 'data-pkcal-download-trigger')
+    && str_contains($html, 'data-pkcal-download-trigger')
     && str_contains($html, 'data-pkcal-landing-export="pdf"')
     && str_contains($html, 'data-pkcal-landing-export="png"')
-    && substr_count($html, 'data-pkcal-landing-export=') === 2
+    && substr_count($html, 'data-pkcal-landing-export=') === 6
     && str_contains($html, 'Download PDF')
     && str_contains($html, 'Download PNG')
+    && str_contains($html, 'PDF - All pages')
+    && str_contains($html, 'PDF - Current page')
+    && str_contains($html, 'PNG - All pages')
+    && str_contains($html, 'PNG - Current page')
+    && substr_count($html, 'data-pkcal-export-scope="all"') === 3
+    && substr_count($html, 'data-pkcal-export-scope="current"') === 3
+    && str_contains($canvasJs, "scope === 'all'")
+    && str_contains($canvasJs, "scope === 'current'")
     && str_contains($html, 'data-pkcal-settings-gear aria-expanded="false"')
     && str_contains($html, 'data-pkcal-settings-panel hidden')
     && !str_contains($html, 'pkcal-text-popover')
@@ -1317,7 +1325,7 @@ check('title editable in gear settings panel',
 check('download export loading disables trigger and items',
     str_contains($canvasJs, '[data-pkcal-download-trigger]')
     && str_contains($canvasJs, 'landingBtns.forEach')
-    && str_contains($canvasJs, 'run(btn)'));
+    && str_contains($canvasJs, 'run(btn,'));
 check('button contrast and year control narrow width',
     str_contains($css, '.pkcal-action-panel .pkcal-btn { background: #fff; color: #052962;')
     && str_contains($css, '.pkcal-action-panel .pkcal-open-editor { background: #052962; color: #fff;')

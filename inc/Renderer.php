@@ -1010,18 +1010,32 @@ final class Renderer
             . '<button type="button"'
             . ' class="pkcal-btn pkcal-action pkcal-action--primary'
             . ' pkcal-download__pill" data-pkcal-download-main'
-            . ' data-pkcal-landing-export="pdf">'
+            . ' data-pkcal-landing-export="pdf" data-pkcal-export-scope="all">'
             . self::icon('<path d="M12 4v11m0 0 4-4m-4 4-4-4"/>'
                 . '<path d="M5 20h14"/>', 17)
             . '<span>' . esc_html__('Download PDF', $t) . '</span>'
             . '</button>'
             . '<button type="button"'
             . ' class="pkcal-btn pkcal-action pkcal-download__pill"'
-            . ' data-pkcal-landing-export="png">'
+            . ' data-pkcal-landing-export="png" data-pkcal-export-scope="current">'
             . self::icon('<path d="M12 4v11m0 0 4-4m-4 4-4-4"/>'
                 . '<path d="M5 20h14"/>', 17)
             . '<span>' . esc_html__('Download PNG', $t) . '</span>'
-            . '</button></div>'
+            . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-action'
+            . ' pkcal-action--primary pkcal-download__trigger" data-pkcal-download-trigger'
+            . ' aria-haspopup="menu" aria-expanded="false" aria-label="'
+            . esc_attr__('Download options', $t) . '" title="'
+            . esc_attr__('Download options', $t) . '">'
+            . '<span class="pkcal-download__chev" aria-hidden="true"></span>'
+            . '</button>'
+            . '<div class="pkcal-download__menu" data-pkcal-download-menu'
+            . ' role="menu" hidden>'
+            . self::downloadItem('pdf', 'all', __('PDF - All pages', $t))
+            . self::downloadItem('pdf', 'current', __('PDF - Current page', $t))
+            . self::downloadItem('png', 'all', __('PNG - All pages', $t))
+            . self::downloadItem('png', 'current', __('PNG - Current page', $t))
+            . '</div></div>'
             . '<button type="button" class="pkcal-btn pkcal-action pkcal-open-editor"'
             . ' data-pkcal-open-editor aria-expanded="false">'
             . esc_html__('Make your own version', 'padangkita-calendar-page')
@@ -1441,6 +1455,15 @@ final class Renderer
             . esc_html__('Apply template', $t) . '</button></div>'
             . '</div></div>';
         return $html;
+    }
+
+    private static function downloadItem(string $format, string $scope,
+        string $label): string
+    {
+        return '<button type="button" class="pkcal-download__item"'
+            . ' role="menuitem" data-pkcal-landing-export="'
+            . esc_attr($format) . '" data-pkcal-export-scope="'
+            . esc_attr($scope) . '">' . esc_html($label) . '</button>';
     }
 
     private static function icon(string $path, int $size = 18): string
