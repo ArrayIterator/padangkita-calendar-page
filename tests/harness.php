@@ -235,10 +235,12 @@ function wp_send_json($payload, int $status = 200): void
 final class StubAsset
 {
     public string $src;
+    public mixed $ver;
 
-    public function __construct(string $src)
+    public function __construct(string $src, mixed $ver = false)
     {
         $this->src = $src;
+        $this->ver = $ver;
     }
 }
 final class StubRegistry
@@ -258,14 +260,14 @@ $GLOBALS['wp_styles'] = new StubRegistry();
 $GLOBALS['wp_scripts'] = new StubRegistry();
 function wp_enqueue_style(string $handle, string $src = '', array $deps = [], $ver = false): void
 {
-    $GLOBALS['wp_styles']->registered[$handle] = new StubAsset($src);
+    $GLOBALS['wp_styles']->registered[$handle] = new StubAsset($src, $ver);
     if (!in_array($handle, $GLOBALS['wp_styles']->queue, true)) {
         $GLOBALS['wp_styles']->queue[] = $handle;
     }
 }
 function wp_enqueue_script(string $handle, string $src = '', array $deps = [], $ver = false, bool $footer = false): void
 {
-    $GLOBALS['wp_scripts']->registered[$handle] = new StubAsset($src);
+    $GLOBALS['wp_scripts']->registered[$handle] = new StubAsset($src, $ver);
     if (!in_array($handle, $GLOBALS['wp_scripts']->queue, true)) {
         $GLOBALS['wp_scripts']->queue[] = $handle;
     }
@@ -555,7 +557,7 @@ $adHtml = '<!-- Google AdSense snippet added by Site Kit -->'
     . '<style>.theme{color:red}</style>'
     . '<link rel="stylesheet" href="https://example.test/theme.css">'
     . '<link rel="canonical" href="https://example.test/calendar/">'
-    . '<link rel="stylesheet" id="pkcal-calendar-css" href="https://example.test/wp-content/plugins/padangkita-calendar-page/assets/css/calendar.css?ver=1">'
+    . '<link rel="stylesheet" id="pkcal-calendar-css" href="https://example.test/wp-content/plugins/padangkita-calendar-page/assets/css/calendar-v0.7.0.css?ver=0.7.0">'
     . '<script id="pkcal-calendar-js" src="https://example.test/wp-content/plugins/padangkita-calendar-page/assets/js/calendar-canvas.js?ver=1"></script>';
 $strippedAds = Frontend::stripAds($adHtml);
 check('builder prints only its own css and js tags',
@@ -564,13 +566,34 @@ check('builder prints only its own css and js tags',
     && !str_contains($strippedAds, 'googletagmanager')
     && !str_contains($strippedAds, 'theme.css')
     && !str_contains($strippedAds, '.theme{')
-    && str_contains($strippedAds, 'assets/css/calendar.css')
+    && str_contains($strippedAds, Frontend::stylePath())
     && str_contains($strippedAds, 'assets/js/calendar-canvas.js')
     && str_contains($strippedAds, 'rel="canonical"')
     && str_contains($template, 'Frontend::stripAds')
     && substr_count($template, 'Frontend::isolateBuilderAssets();') === 2);
 check('own script is calendar-canvas', str_contains(
     $GLOBALS['wp_scripts']->registered[Frontend::SCRIPT]->src, 'calendar-canvas.js'));
+check('css filename and enqueue carry plugin version',
+    Frontend::stylePath() === 'assets/css/calendar-v' . PKCAL_VERSION . '.css'
+    && str_ends_with($GLOBALS['wp_styles']->registered[Frontend::STYLE]->src,
+        Frontend::stylePath())
+    && $GLOBALS['wp_styles']->registered[Frontend::STYLE]->ver === PKCAL_VERSION
+    && Frontend::optimizerExcludes([])[0] === Frontend::stylePath());
+$missingVersionTag = Frontend::noOptimizeTag(
+    '<link rel="stylesheet" href="https://example.test/'
+        . Frontend::stylePath() . '">',
+    Frontend::STYLE
+);
+$staleVersionTag = Frontend::noOptimizeTag(
+    '<link rel="stylesheet" href="https://example.test/'
+        . Frontend::stylePath() . '?x=1&ver=0.0.1">',
+    Frontend::STYLE
+);
+check('final css tag always carries version query',
+    str_contains($missingVersionTag, Frontend::stylePath() . '?ver=' . PKCAL_VERSION)
+    && str_contains($staleVersionTag, '?x=1&ver=' . PKCAL_VERSION)
+    && !str_contains($staleVersionTag, 'ver=0.0.1')
+    && str_contains($missingVersionTag, 'data-no-optimize="1"'));
 
 // Title clean.
 $parts = Frontend::documentTitleParts(['title' => ['x'], 'site' => 'Padangkita']);
@@ -614,7 +637,8 @@ check('render all 8 layouts offered', substr_count($html, 'pkcal-dropdown__optio
 check('no native select or color input in render', !str_contains($html, '<select')
     && !str_contains($html, 'type="color"'));
 $canvasJs = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
-$css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
+$cssFiles = glob(PKCAL_DIR . 'assets/css/calendar-v*.css');
+$css = file_get_contents($cssFiles[0]);
 check('topbar actions right, new design visible in topbar',
     str_contains($css, '.pkcal-topbar__actions {')
     && str_contains($css, 'margin-left: auto; justify-content: flex-end;')
@@ -1531,7 +1555,9 @@ check('github update header and version agree',
     && isset($GLOBALS['hooks']['update_plugins_github.com'])
     && isset($GLOBALS['hooks']['plugins_api'])
     && isset($GLOBALS['hooks']['upgrader_source_selection'])
-    && isset($GLOBALS['hooks']['upgrader_process_complete']));
+    && isset($GLOBALS['hooks']['upgrader_process_complete'])
+    && count($cssFiles) === 1
+    && basename($cssFiles[0]) === 'calendar-v' . $header['Version'] . '.css');
 $release = [
     'tag_name' => 'v9.9.9',
     'html_url' => Updater::REPO_URL . '/releases/tag/v9.9.9',

@@ -93,7 +93,8 @@ require PKCAL_DIR . 'inc/Frontend.php';
 
 use Padangkita\CalendarPage\Renderer;
 
-$css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
+$cssFiles = glob(PKCAL_DIR . 'assets/css/calendar-v*.css');
+$css = file_get_contents($cssFiles[0]);
 $js = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
 $tool = Renderer::render('Kalender');
 $html = "<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n<meta charset=\"UTF-8\">\n"

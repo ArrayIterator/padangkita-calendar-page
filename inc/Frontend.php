@@ -12,6 +12,11 @@ final class Frontend
     public const STYLE = 'pkcal-calendar';
     public const SCRIPT = 'pkcal-calendar';
 
+    public static function stylePath(): string
+    {
+        return 'assets/css/calendar-v' . PKCAL_VERSION . '.css';
+    }
+
     /**
      * @param array<string, string> $templates
      * @return array<string, string>
@@ -94,7 +99,7 @@ final class Frontend
             && isset($wp_scripts->done) && is_array($wp_scripts->done)
             && in_array(self::SCRIPT, $wp_scripts->done, true);
         if (!$styleDone) {
-            wp_enqueue_style(self::STYLE, PKCAL_URL . 'assets/css/calendar.css', [], PKCAL_VERSION);
+            wp_enqueue_style(self::STYLE, PKCAL_URL . self::stylePath(), [], PKCAL_VERSION);
         }
         if (!$scriptDone) {
             wp_enqueue_script(self::SCRIPT, PKCAL_URL . 'assets/js/calendar-canvas.js', [], PKCAL_VERSION, true);
@@ -139,7 +144,7 @@ final class Frontend
         $html = (string) preg_replace_callback(
             '#<link\b[^>]*>#i',
             static function (array $match): string {
-                if (str_contains($match[0], 'assets/css/calendar.css')
+                if (str_contains($match[0], self::stylePath())
                     || str_contains($match[0], 'assets/js/calendar-canvas.js')) {
                     return $match[0];
                 }
@@ -174,14 +179,36 @@ final class Frontend
     /*
      * Optimizers that merge stylesheets serve a stale combined file
      * after an update, which restyles the download row with old
-     * rules. The builder assets stay out of every optimizer so the
-     * versioned file the plugin ships is the file that loads.
+     * rules. The builder assets stay out of every optimizer, the
+     * stylesheet filename carries the plugin version, and the final
+     * tag restores the version query if another filter removed it.
      */
     public static function noOptimizeTag(string $tag, string $handle): string
     {
         if ($handle !== self::STYLE) {
             return $tag;
         }
+        $tag = (string) preg_replace_callback(
+            '/\b(href|src)=(["\'])(.*?)\2/',
+            static function (array $match): string {
+                $url = $match[3];
+                $version = rawurlencode(PKCAL_VERSION);
+                if (preg_match('/([?&])ver=[^&\x22\x27]*/', $url)) {
+                    $url = (string) preg_replace(
+                        '/([?&])ver=[^&\x22\x27]*/',
+                        '$1ver=' . $version,
+                        $url,
+                        1
+                    );
+                } else {
+                    $url .= (str_contains($url, '?') ? '&' : '?')
+                        . 'ver=' . $version;
+                }
+                return $match[1] . '=' . $match[2] . $url . $match[2];
+            },
+            $tag,
+            1
+        );
         return (string) preg_replace(
             '/<(link|script)\b/',
             '<$1 data-no-optimize="1" data-no-minify="1"',
@@ -196,7 +223,7 @@ final class Frontend
      */
     public static function optimizerExcludes(array $excludes): array
     {
-        $excludes[] = 'assets/css/calendar.css';
+        $excludes[] = self::stylePath();
         $excludes[] = 'assets/js/calendar-canvas.js';
         return $excludes;
     }
@@ -210,7 +237,7 @@ final class Frontend
             self::isolateBuilderAssets();
             return;
         }
-        wp_enqueue_style(self::STYLE, PKCAL_URL . 'assets/css/calendar.css', [], PKCAL_VERSION);
+        wp_enqueue_style(self::STYLE, PKCAL_URL . self::stylePath(), [], PKCAL_VERSION);
         wp_enqueue_script(self::SCRIPT, PKCAL_URL . 'assets/js/calendar-canvas.js', [], PKCAL_VERSION, true);
     }
 

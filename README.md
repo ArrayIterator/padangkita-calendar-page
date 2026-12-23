@@ -191,7 +191,8 @@ GitHub release zip is offered through the plugin update transient
 and plugin information screen, and the main branch archive is the
 fallback until a release exists. Every push to `main` publishes a
 release zip for the header version when that version has no release
-yet, so bump the version on each push. The test site also autopulls
+yet, so bump the version on each push and rename
+`assets/css/calendar-v<version>.css` to match. The test site also autopulls
 `main`; updating through WordPress replaces the plugin folder, and
 the next autopull re-creates its git checkout.
 
