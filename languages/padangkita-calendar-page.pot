@@ -833,7 +833,7 @@ msgid "Grid"
 msgstr ""
 
 #: inc/Renderer.php:698
-msgid "Transparent background is exported as white in PDF and print."
+msgid "Transparent background is exported as white in PDF."
 msgstr ""
 
 #: inc/Renderer.php:699
@@ -1280,10 +1280,6 @@ msgstr ""
 msgid "Download PNG image"
 msgstr ""
 
-#: inc/Renderer.php:987 inc/Renderer.php:1692
-msgid "Print"
-msgstr ""
-
 #: inc/Renderer.php:991
 msgid "Make your own version"
 msgstr ""
@@ -1509,7 +1505,7 @@ msgstr ""
 #: inc/Renderer.php:1573
 msgid ""
 "Layout background only. Transparent stays transparent in PNG export and "
-"shows as a checkerboard here; PDF and print use white."
+"shows as a checkerboard here; PDF uses white."
 msgstr ""
 
 #: inc/Renderer.php:1577

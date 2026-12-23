@@ -515,7 +515,6 @@ assert.deepStrictEqual(bgPaintPlan(bgState, 'editor'),
 assert.strictEqual(bgPaintPlan(bgState, 'png').fill, null);
 assert.strictEqual(bgPaintPlan(bgState, 'png').checkerIndicator, false);
 assert.strictEqual(bgPaintPlan(bgState, 'pdf').fill, '#ffffff');
-assert.strictEqual(bgPaintPlan(bgState, 'print').fill, '#ffffff');
 bgState.bgPattern = 'checker';
 assert.strictEqual(bgPaintPlan(bgState, 'png').pattern, 'plain',
     'editor checker indicator never exports as design pattern');

@@ -314,9 +314,9 @@ check('admin menu is Calendar Builder manage_options',
     ($GLOBALS['options_pages'][Admin::PAGE] ?? null) === ['Calendar Builder', 'Calendar Builder', 'manage_options']);
 
 // Supported settings sanitize.
-$clean = Admin::sanitize(['countries' => ['US', 'zz', 'id'], 'languages' => ['en', 'fr']]);
+$clean = Admin::sanitize(['countries' => ['US', 'zz', 'id'], 'languages' => ['en', 'ar', 'fr']]);
 check('sanitize drops unknown country/language', $clean['countries'] === ['id', 'us']
-    && $clean['languages'] === ['en']);
+    && $clean['languages'] === ['en', 'fr']);
 check('sanitize empty falls back to all', Admin::sanitize(['countries' => [], 'languages' => []])
     === Admin::defaults());
 check('sanitize non-array falls back', Admin::sanitize('x') === Admin::defaults());
@@ -349,6 +349,23 @@ $GLOBALS['option'] = ['countries' => ['us'], 'languages' => ['en']];
 $GLOBALS['locale'] = 'id_ID';
 check('initial language en when id unsupported', Admin::initialLanguage() === 'en');
 check('english listed first', array_key_first(Admin::LANGUAGES) === 'en');
+check('languages es fr de pt nl ja ko zh hi ms, no arabic',
+    array_keys(Admin::LANGUAGES) === ['en', 'id', 'es', 'fr', 'de', 'pt',
+        'nl', 'ja', 'ko', 'zh', 'hi', 'ms']);
+$namesOk = true;
+foreach (array_keys(Admin::LANGUAGES) as $code) {
+    $namesOk = $namesOk && count(Renderer::monthNames($code)) === 12
+        && count(Renderer::dayNames($code)) === 7
+        && Renderer::monthNames($code)[0] !== ''
+        && isset(Renderer::legendLabels()[$code]['generic'],
+            Renderer::legendLabels()[$code]['heading'],
+            Renderer::legendLabels()[$code]['joint']);
+}
+check('every language months days legend heading', $namesOk
+    && Renderer::monthNames('es')[0] === 'Enero'
+    && Renderer::monthNames('ja')[11] === '12月'
+    && Renderer::dayNames('de')[0] === 'Mo'
+    && array_keys(Renderer::calendarNames()) === array_keys(Admin::LANGUAGES));
 
 // Holiday data.
 $years = Holidays::years();
@@ -356,7 +373,27 @@ check('id 2026 17+8, 2027 18+8', count($years[2026]['national']) === 17
     && count($years[2026]['joint_leave']) === 8
     && count($years[2027]['national']) === 18
     && count($years[2027]['joint_leave']) === 8);
-check('packs id us gb ca au', array_keys(Holidays::countries()) === ['id', 'au', 'ca', 'gb', 'us']);
+check('packs id plus language countries', array_keys(Holidays::countries()) === [
+    'id', 'au', 'ca', 'cn', 'de', 'es', 'fr', 'gb', 'in', 'jp', 'kr',
+    'my', 'nl', 'pt', 'us']);
+$packsOk = true;
+foreach (['es', 'fr', 'de', 'pt', 'nl', 'jp', 'kr', 'cn', 'in', 'my'] as $code) {
+    foreach ([2026, 2027] as $year) {
+        $pack = Holidays::years($code)[$year] ?? null;
+        $packsOk = $packsOk && $pack !== null
+            && count($pack['national']) >= 8
+            && str_starts_with((string) $pack['source'], 'https://')
+            && (string) $pack['decree'] !== '';
+        foreach (array_keys($pack['national'] ?? []) as $date) {
+            $packsOk = $packsOk && str_starts_with($date, $year . '-');
+        }
+    }
+}
+check('new country packs official source decree dates', $packsOk
+    && count(Holidays::years('jp')[2026]['national']) === 18
+    && count(Holidays::years('kr')[2027]['national']) === 24
+    && count(Holidays::years('cn')[2026]['national']) === 13
+    && count(Holidays::years('my')[2027]['national']) === 15);
 
 // Payload reflects supported lists + site locale.
 $GLOBALS['option'] = ['countries' => ['id', 'us'], 'languages' => ['id']];
@@ -888,7 +925,9 @@ check('landing preview left action panel right simple',
     str_contains($html, 'pkcal-preview-card')
     && str_contains($html, 'pkcal-action-panel')
     && str_contains($html, 'data-pkcal-landing-export="pdf"')
-    && str_contains($html, 'data-pkcal-landing-export="print"')
+    && !str_contains($html, 'data-pkcal-landing-export="print"')
+    && !str_contains($html, 'data-pkcal-export-format="print"')
+    && !str_contains($canvasJs, 'window.print')
     && str_contains($html, 'data-pkcal-landing-export="png"')
     && str_contains($html, 'Download PDF')
     && str_contains($html, 'Make your own version')
@@ -1029,7 +1068,7 @@ check('download split button, gear settings collapsible closed',
     && str_contains($css, 'border-left: 1px solid rgba(255,255,255,0.35);')
     && str_contains($html, 'aria-haspopup="menu" aria-expanded="false"')
     && str_contains($html, 'data-pkcal-download-menu role="menu" hidden')
-    && substr_count($html, 'role="menuitem"') === 3
+    && substr_count($html, 'role="menuitem"') === 2
     && str_contains($html, 'Download PDF')
     && str_contains($html, 'Download PNG image')
     && str_contains($html, 'data-pkcal-settings-gear aria-expanded="false"')

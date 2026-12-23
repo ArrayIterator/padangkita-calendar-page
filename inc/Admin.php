@@ -16,9 +16,20 @@ final class Admin
     public const PAGE = 'pkcal-settings';
 
     /** @var array<string, string> */
+    /* Native language names, left-to-right languages only. */
     public const LANGUAGES = [
         'en' => 'English',
         'id' => 'Bahasa Indonesia',
+        'es' => 'Español',
+        'fr' => 'Français',
+        'de' => 'Deutsch',
+        'pt' => 'Português',
+        'nl' => 'Nederlands',
+        'ja' => '日本語',
+        'ko' => '한국어',
+        'zh' => '中文',
+        'hi' => 'हिन्दी',
+        'ms' => 'Bahasa Melayu',
     ];
 
     /** @var string[] */

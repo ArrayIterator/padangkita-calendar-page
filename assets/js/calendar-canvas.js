@@ -33,7 +33,7 @@ function pickCountry(detected, supported, fallback) {
  * pattern. It is never a layer element. Transparent shows as a
  * checkerboard indicator in the editor only; the checkerboard is
  * never a design pattern and never exports. PNG export keeps real
- * transparency, PDF and print fall back to white.
+ * transparency, PDF falls back to white.
  */
 const BG_PATTERNS = ['plain', 'dots', 'grid'];
 
@@ -73,7 +73,7 @@ function applyBgPreset(state, preset) {
 function bgPaintPlan(state, target) {
     const bg = normalizeBg(state);
     const transparent = bg.mode === 'transparent';
-    const paper = target === 'pdf' || target === 'print';
+    const paper = target === 'pdf';
     return {
         fill: transparent ? (paper ? '#ffffff' : null) : bg.color,
         checkerIndicator: transparent && !paper && target !== 'png',
@@ -197,7 +197,8 @@ function normalizeOptionDefaults(state) {
  */
 function legendEntries(legend, language, country, colors, fallback) {
     const words = (legend && (legend[language] || legend.en)) || {};
-    const national = words[country] || (fallback && fallback.national)
+    const national = words[country] || words.generic
+        || (fallback && fallback.national)
         || 'National holiday';
     const entries = [[colors.holiday, national]];
     if (country === 'id') {
@@ -1785,12 +1786,12 @@ function setupTool(root) {
     }
 
     function monthNames() {
-        const base = config.names[state.language].months;
+        const base = (config.names[state.language] || config.names.en).months;
         return base.map((name, i) => state.monthNames[i] || name);
     }
 
     function dayNames() {
-        const base = config.names[state.language].days;
+        const base = (config.names[state.language] || config.names.en).days;
         return base.map((name, i) => state.dayNames[i] || name);
     }
 
@@ -2619,8 +2620,8 @@ function setupTool(root) {
 
     function hijriLabel(year, month) {
         try {
-            const locale = state.language === 'en'
-                ? 'en-u-ca-islamic-umalqura' : 'id-ID-u-ca-islamic-umalqura';
+            const locale = (state.language === 'id' ? 'id-ID'
+                : state.language) + '-u-ca-islamic-umalqura';
             return new Intl.DateTimeFormat(locale,
                 { month: 'long', year: 'numeric' })
                 .format(new Date(Date.UTC(year, month - 1, 1)));
@@ -2632,12 +2633,17 @@ function setupTool(root) {
         const pasaran = ['Legi', 'Pahing', 'Pon', 'Wage', 'Kliwon'];
         const anchor = Date.UTC(1945, 7, 17);
         const days = Math.round((Date.UTC(year, month - 1, 1) - anchor) / 86400000);
-        const names = state.language === 'en'
-            ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-            : ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-        const weekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
-        return names[weekday] + ' '
-            + pasaran[((days % 5) + 5) % 5];
+        const date = new Date(Date.UTC(year, month - 1, 1));
+        let weekday = '';
+        try {
+            weekday = new Intl.DateTimeFormat(
+                state.language === 'id' ? 'id-ID' : state.language,
+                { weekday: 'long', timeZone: 'UTC' }).format(date);
+        } catch (e) {
+            weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday',
+                'Thursday', 'Friday', 'Saturday'][date.getUTCDay()];
+        }
+        return weekday + ' ' + pasaran[((days % 5) + 5) % 5];
     }
     function monthNote(year, month) {
         const parts = [];
@@ -2904,8 +2910,11 @@ function setupTool(root) {
         ctx.fillStyle = readableOn(el.color || c.text, c.bg, 4.5);
         ctx.font = font('700', typoSize(19 * scale, typo), el.font);
         ctx.letterSpacing = typo.letterSpacing + 'px';
+        const headingWords = config.legend
+            && (config.legend[state.language] || config.legend.en);
         ctx.fillText(el.text && !el.editing ? el.text
-            : config.labels.holiday_list_heading,
+            : (headingWords && headingWords.heading)
+                || config.labels.holiday_list_heading,
             el.x, el.y + 20 * scale);
         ctx.font = font(typo.bold ? '700' : '500', size, el.font);
         if (!items.length) {
@@ -7412,8 +7421,7 @@ function setupTool(root) {
         panel.querySelectorAll('[data-pkcal-export-format]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 opts.format = btn.getAttribute('data-pkcal-export-format');
-                download.textContent = opts.format === 'print'
-                    ? config.labels.download : config.labels.download;
+                download.textContent = config.labels.download;
                 syncExport();
                 drawPreview();
             });
@@ -7522,31 +7530,6 @@ function setupTool(root) {
                         doc.save(fileName('pdf'));
                     });
                 }
-                let area = document.querySelector('.pkcal-print-area');
-                if (!area) {
-                    area = document.createElement('div');
-                    area.className = 'pkcal-print-area';
-                    document.body.appendChild(area);
-                }
-                area.innerHTML = '';
-                const img = document.createElement('img');
-                if (normalizeBg(state).mode === 'transparent') {
-                    setStatus(config.labels.transparent_white_note);
-                }
-                img.src = exportWithOptions().toDataURL('image/png');
-                img.alt = '';
-                area.appendChild(img);
-                let pageStyle = document.querySelector('[data-pkcal-page-style]');
-                if (!pageStyle) {
-                    pageStyle = document.createElement('style');
-                    pageStyle.setAttribute('data-pkcal-page-style', '');
-                    document.head.appendChild(pageStyle);
-                }
-                const spec = pageSpec(design.w, design.h);
-                pageStyle.textContent = '@page { size: '
-                    + spec.mm[0].toFixed(1) + 'mm '
-                    + spec.mm[1].toFixed(1) + 'mm; margin: 0; }';
-                window.print();
                 return null;
             });
             return task.then(() => {

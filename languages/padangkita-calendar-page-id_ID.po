@@ -839,8 +839,8 @@ msgid "Grid"
 msgstr "Kisi"
 
 #: inc/Renderer.php:698
-msgid "Transparent background is exported as white in PDF and print."
-msgstr "Latar transparan diekspor sebagai putih di PDF dan cetak."
+msgid "Transparent background is exported as white in PDF."
+msgstr "Latar transparan diekspor sebagai putih di PDF."
 
 #: inc/Renderer.php:699
 msgid "Restore"
@@ -1286,10 +1286,6 @@ msgstr "Unduh PDF"
 msgid "Download PNG image"
 msgstr "Unduh gambar PNG"
 
-#: inc/Renderer.php:987 inc/Renderer.php:1692
-msgid "Print"
-msgstr "Cetak"
-
 #: inc/Renderer.php:991
 msgid "Make your own version"
 msgstr "Buat versi sendiri"
@@ -1519,10 +1515,10 @@ msgstr "Latar layout"
 #: inc/Renderer.php:1573
 msgid ""
 "Layout background only. Transparent stays transparent in PNG export and "
-"shows as a checkerboard here; PDF and print use white."
+"shows as a checkerboard here; PDF uses white."
 msgstr ""
 "Hanya latar tata letak. Transparan tetap transparan pada ekspor PNG dan "
-"tampil sebagai kotak-kotak di sini; PDF dan cetak menggunakan putih."
+"tampil sebagai kotak-kotak di sini; PDF menggunakan putih."
 
 #: inc/Renderer.php:1577
 msgid "Background color"

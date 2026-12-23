@@ -706,7 +706,7 @@ final class Renderer
             'pattern_plain' => __('Plain', 'padangkita-calendar-page'),
             'pattern_dots' => __('Dots', 'padangkita-calendar-page'),
             'pattern_grid' => __('Grid', 'padangkita-calendar-page'),
-            'transparent_white_note' => __('Transparent background is exported as white in PDF and print.', 'padangkita-calendar-page'),
+            'transparent_white_note' => __('Transparent background is exported as white in PDF.', 'padangkita-calendar-page'),
             'restore' => __('Restore', 'padangkita-calendar-page'),
             'no_history' => __('No snapshots yet.', 'padangkita-calendar-page'),
             'typography' => __('Typography', 'padangkita-calendar-page'),
@@ -1027,12 +1027,6 @@ final class Renderer
                 . '<circle cx="8.5" cy="10" r="1.6"/>'
                 . '<path d="m4 18 5-5 3 3 3-3 5 5"/>', 17)
             . '<span>' . esc_html__('Download PNG image', $t) . '</span></button>'
-            . '<button type="button" class="pkcal-download__item" role="menuitem"'
-            . ' data-pkcal-landing-export="print">'
-            . self::icon('<path d="M7 8V3h10v5"/>'
-                . '<path d="M5 8h14v8h-3M5 16H2V8h3"/>'
-                . '<path d="M7 13h10v8H7z"/>', 17)
-            . '<span>' . esc_html__('Print', $t) . '</span></button>'
             . '</div></div>'
             . '<button type="button" class="pkcal-btn pkcal-action pkcal-open-editor"'
             . ' data-pkcal-open-editor aria-expanded="false">'
@@ -1126,10 +1120,7 @@ final class Renderer
                 'display' => __('Condensed display', 'padangkita-calendar-page'),
             ],
             'googleFonts' => self::GOOGLE_FONTS,
-            'names' => [
-                'id' => ['months' => self::monthNames('id'), 'days' => self::dayNames('id')],
-                'en' => ['months' => self::monthNames('en'), 'days' => self::dayNames('en')],
-            ],
+            'names' => self::calendarNames(),
             'legend' => self::legendLabels(),
             'holidays' => $holidays,
             'decrees' => $decrees,
@@ -1142,48 +1133,119 @@ final class Renderer
     /*
      * Legend wording follows the calendar language and country the
      * visitor picked, not the site locale. Joint leave exists only
-     * in Indonesia, so only that pack gets a joint entry.
+     * in Indonesia, so only that pack gets a joint entry. Countries
+     * without a specific entry use the generic public holiday word.
      *
      * @return array<string, array<string, string>>
      */
     public static function legendLabels(): array
     {
-        return [
-            'id' => [
-                'id' => 'Hari libur nasional',
-                'us' => 'Hari libur federal',
-                'gb' => 'Hari libur bank',
-                'ca' => 'Hari libur resmi',
-                'au' => 'Hari libur umum',
-                'joint' => 'Cuti bersama',
-            ],
-            'en' => [
-                'id' => 'National holiday',
-                'us' => 'Federal holiday',
-                'gb' => 'Bank holiday',
-                'ca' => 'Statutory holiday',
-                'au' => 'Public holiday',
-                'joint' => 'Joint leave',
-            ],
+        $generic = [
+            'en' => ['Public holiday', 'Public holidays', 'Joint leave'],
+            'id' => ['Hari libur umum', 'Hari Libur', 'Cuti bersama'],
+            'es' => ['Día festivo', 'Días festivos', 'Día de permiso conjunto'],
+            'fr' => ['Jour férié', 'Jours fériés', 'Congé commun'],
+            'de' => ['Feiertag', 'Feiertage', 'Gemeinsamer Urlaubstag'],
+            'pt' => ['Feriado', 'Feriados', 'Folga coletiva'],
+            'nl' => ['Feestdag', 'Feestdagen', 'Collectieve vrije dag'],
+            'ja' => ['祝日', '祝日', '共同休暇'],
+            'ko' => ['공휴일', '공휴일', '공동 휴무일'],
+            'zh' => ['法定假日', '法定假日', '共同假期'],
+            'hi' => ['सार्वजनिक अवकाश', 'सार्वजनिक अवकाश', 'सामूहिक अवकाश'],
+            'ms' => ['Cuti umum', 'Cuti umum', 'Cuti bersama'],
         ];
+        $labels = [];
+        foreach ($generic as $language => [$word, $heading, $joint]) {
+            $labels[$language] = [
+                'generic' => $word,
+                'heading' => $heading,
+                'joint' => $joint,
+            ];
+        }
+        $labels['id'] += [
+            'id' => 'Hari libur nasional',
+            'us' => 'Hari libur federal',
+            'gb' => 'Hari libur bank',
+            'ca' => 'Hari libur resmi',
+            'au' => 'Hari libur umum',
+        ];
+        $labels['en'] += [
+            'id' => 'National holiday',
+            'us' => 'Federal holiday',
+            'gb' => 'Bank holiday',
+            'ca' => 'Statutory holiday',
+            'au' => 'Public holiday',
+        ];
+        return $labels;
+    }
+
+    /**
+     * Month and weekday names per supported calendar language.
+     *
+     * @return array<string, array{months:string[], days:string[]}>
+     */
+    public static function calendarNames(): array
+    {
+        $names = [];
+        foreach (array_keys(Admin::LANGUAGES) as $language) {
+            $names[$language] = [
+                'months' => self::monthNames($language),
+                'days' => self::dayNames($language),
+            ];
+        }
+        return $names;
     }
 
     /** @return string[] January first. */
     public static function monthNames(string $language): array
     {
-        return $language === 'en'
-            ? ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-                'August', 'September', 'October', 'November', 'December']
-            : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
-                'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        $months = [
+            'en' => ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                'August', 'September', 'October', 'November', 'December'],
+            'id' => ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+                'Agustus', 'September', 'Oktober', 'November', 'Desember'],
+            'es' => ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
+                'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+            'fr' => ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet',
+                'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'],
+            'de' => ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli',
+                'August', 'September', 'Oktober', 'November', 'Dezember'],
+            'pt' => ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho',
+                'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'],
+            'nl' => ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli',
+                'Augustus', 'September', 'Oktober', 'November', 'December'],
+            'ja' => ['1月', '2月', '3月', '4月', '5月', '6月', '7月',
+                '8月', '9月', '10月', '11月', '12月'],
+            'ko' => ['1월', '2월', '3월', '4월', '5월', '6월', '7월',
+                '8월', '9월', '10월', '11월', '12월'],
+            'zh' => ['一月', '二月', '三月', '四月', '五月', '六月', '七月',
+                '八月', '九月', '十月', '十一月', '十二月'],
+            'hi' => ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई',
+                'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'],
+            'ms' => ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai',
+                'Ogos', 'September', 'Oktober', 'November', 'Disember'],
+        ];
+        return $months[$language] ?? $months['en'];
     }
 
     /** @return string[] Monday first abbreviations. */
     public static function dayNames(string $language): array
     {
-        return $language === 'en'
-            ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-            : ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+        $days = [
+            'en' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            'id' => ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+            'es' => ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+            'fr' => ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+            'de' => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+            'pt' => ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+            'nl' => ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'],
+            'ja' => ['月', '火', '水', '木', '金', '土', '日'],
+            'ko' => ['월', '화', '수', '목', '금', '토', '일'],
+            'zh' => ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+            'hi' => ['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'],
+            'ms' => ['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Aha'],
+        ];
+        return $days[$language] ?? $days['en'];
     }
 
     private static function editorPopupsHtml(): string
@@ -1633,7 +1695,7 @@ final class Renderer
         }
         $bgPresets .= '</div>'
             . '<p class="pkcal-field__hint">'
-            . esc_html__('Layout background only. Transparent stays transparent in PNG export and shows as a checkerboard here; PDF and print use white.', $t)
+            . esc_html__('Layout background only. Transparent stays transparent in PNG export and shows as a checkerboard here; PDF uses white.', $t)
             . '</p>';
         $html .= self::group(__('Background', $t), false, 'background',
             $bgPresets
@@ -1751,8 +1813,7 @@ final class Renderer
     {
         $t = 'padangkita-calendar-page';
         $format = '';
-        foreach (['png' => 'PNG', 'pdf' => 'PDF',
-            'print' => __('Print', $t)] as $value => $label) {
+        foreach (['png' => 'PNG', 'pdf' => 'PDF'] as $value => $label) {
             $format .= '<button type="button" class="pkcal-export__format"'
                 . ' data-pkcal-export-format="' . $value . '" aria-pressed="'
                 . ($value === 'png' ? 'true' : 'false') . '">'

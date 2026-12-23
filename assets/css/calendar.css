@@ -46,7 +46,6 @@
     border-radius: 6px; padding: 16px 20px; line-height: 1.65; }
 .pkcal-footer { text-align: center; margin-top: 24px; }
 .pkcal-footer a { color: #052962; font-weight: 600; text-decoration: none; }
-.pkcal-print-area { display: none; }
 .pkcal-popup { position: fixed; inset: 0; z-index: 9999; display: flex;
     align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
 .pkcal-popup[hidden] { display: none; }
@@ -67,11 +66,6 @@
     .pkcal-stage { order: 1; }
     .pkcal-shell { padding: 16px 12px 32px; }
 }
-@media print {
-    body > *:not(.pkcal-print-area) { display: none !important; }
-    .pkcal-print-area { display: block; }
-    .pkcal-print-area img { width: 100%; height: auto; }
-    @page { margin: 8mm; }
 }
 .pkcal-btn--danger { background: #b42318; border-color: #b42318; color: #fff; }
 .pkcal-btn--danger:hover { background: #912018; }

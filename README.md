@@ -73,7 +73,7 @@ canvas redraw on every change:
   FontFace API, are stored as blobs in IndexedDB with the design
   and history, can be deleted from the picker, and are never
   uploaded to the server. The chosen font is awaited before canvas
-  redraw and before PNG/PDF/print export; if it cannot load
+  redraw and before PNG/PDF export; if it cannot load
   (offline or blocked) the tool falls back to a system stack with a
   notice. Privacy: Google Fonts files are loaded from Google
   servers only when a visitor picks (or previews) one.
@@ -83,8 +83,10 @@ canvas redraw on every change:
   with `country` and `year` parameters. Years outside Supported
   Years are rejected; an allowed year without an official pack
   returns no marks and the tool shows its decree-not-issued note.
-- Language switcher for the calendar only (month/day names and canvas
-  labels); base language follows the site locale. Custom day names.
+- Language switcher for the calendar only (month/day names, legend,
+  and holiday list heading): English (default), Indonesian, Spanish,
+  French, German, Portuguese, Dutch, Japanese, Korean, Chinese,
+  Hindi, and Malay. Left-to-right languages only. Custom day names.
 - Header title/subtitle/footer, header image upload, header background.
 - Background color and image upload. Uploads are read locally in the
   browser (FileReader) and never sent to the server.
@@ -100,10 +102,11 @@ canvas redraw on every change:
   lock, shown in the topbar and export sidebar.
 
 One Export button opens a Canva-style export sidebar: preview
-thumbnail, format PNG/PDF/Print, scale 1x/2x/3x, transparent
+thumbnail, format PNG/PDF, scale 1x/2x/3x, transparent
 background toggle for PNG, quality, page size and orientation for
-PDF/print, design size fields, and a Download button with loading
-state that blocks double clicks. Export renders only the calendar
+PDF, design size fields, and a Download button with loading
+state that blocks double clicks. There is no print option; print
+the exported PNG or PDF instead. Export renders only the calendar
 canvas, never the full page, so no browser URL or header appears.
 Today is bold accent text only, never circled.
 
@@ -157,7 +160,15 @@ Official government sources only, decree/source recorded in each
 2026, 2027), US federal (opm.gov 2026, 2027), UK England and Wales
 (gov.uk 2026, 2027), Canada federal (canada.ca 2026; 2027 not yet
 published officially), Australia national (fairwork.gov.au 2026,
-2027). Adding a country or year is one new data file.
+2027), Spain nationwide-common (boe.es 2026, 2027), France
+metropolitan (service-public.gouv.fr 2026, 2027), Germany
+nationwide (balm.bund.de / berlin.de 2026, 2027), Portugal
+(diariodarepublica.pt 2026, 2027), Netherlands (business.gov.nl
+2026, 2027), Japan (cao.go.jp 2026, 2027), South Korea
+(kasa.go.kr / korea.kr 2026, 2027), China statutory (gov.cn 2026,
+2027), India central government Delhi (DoPT 2026, 2027), and
+Malaysia federal (kabinet.gov.my 2026, 2027). Adding a country or
+year is one new data file.
 
 ## Translations
 
