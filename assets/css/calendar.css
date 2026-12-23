@@ -1923,8 +1923,8 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
  * instead of page zoom or pull-to-refresh. */
 .pkcal-preview-exit { display: none !important; }
 .pkcal-app.is-preview .pkcal-preview-exit { position: absolute;
-    top: calc(12px + env(safe-area-inset-top, 0px));
-    right: calc(12px + env(safe-area-inset-right, 0px));
+    top: calc(22px + env(safe-area-inset-top, 0px));
+    right: calc(16px + env(safe-area-inset-right, 0px));
     z-index: 10000; display: inline-flex !important;
     align-items: center; justify-content: center;
     width: 44px; height: 44px; padding: 0; border: none;
@@ -1966,3 +1966,32 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     .pkcal-rotate-handle { width: 40px; height: 40px; }
     .pkcal-context__item { min-height: 44px; }
 }
+
+/* View-only lock: the toggle stays pinned at the foot of the
+ * left rail; editing entries dim while pan, zoom, page switch,
+ * preview and export stay available. */
+.pkcal-rail__btn--lock { margin-top: auto; border-top: 1px solid #33343c;
+    border-radius: 0 0 6px 6px; }
+.pkcal-rail__btn--lock [data-pkcal-lock-icon] { display: inline-flex; }
+.pkcal-rail__btn--lock.is-active { background: #f4b942; color: #231600; }
+.pkcal-rail__btn--lock.is-active:hover { background: #ffc95e; color: #231600; }
+.pkcal-rail__btn:disabled { opacity: 0.38; cursor: not-allowed; }
+.pkcal-rail__btn:disabled:hover { background: transparent; color: #c9ccd6; }
+.pkcal-app.is-edit-locked .pkcal-overlay { cursor: grab; }
+.pkcal-app.is-edit-locked .pkcal-toolbar { display: none !important; }
+.pkcal-app .pkcal-icon-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+.pkcal-app .pkcal-icon-btn:disabled:hover { background: transparent; }
+.pkcal-lock-note { display: flex; align-items: flex-start; gap: 8px;
+    margin: 0; padding: 10px 12px; border: 1px solid #e5c15c;
+    border-radius: 6px; background: #fff8e1; color: #5c4300;
+    font-size: 13px; line-height: 1.45; }
+.pkcal-lock-note[hidden] { display: none; }
+.pkcal-lock-note svg { flex: none; margin-top: 1px; }
+.pkcal-gallery__card:disabled { opacity: 0.45; cursor: not-allowed; }
+.pkcal-gallery__more:disabled, .pkcal-settings-toggle:disabled {
+    opacity: 0.45; cursor: not-allowed; }
+.pkcal-side-section .pkcal-dropdown__trigger:disabled {
+    opacity: 0.55; cursor: not-allowed; }
+.pkcal-pages__global input:disabled { cursor: not-allowed; }
+.pkcal-page__tool:disabled, .pkcal-page__add:disabled {
+    opacity: 0.35; cursor: not-allowed; }

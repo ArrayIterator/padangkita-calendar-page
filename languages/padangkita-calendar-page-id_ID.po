@@ -1084,6 +1084,22 @@ msgstr "Kunci"
 msgid "Unlock"
 msgstr "Buka kunci"
 
+#: inc/Renderer.php:767
+msgid "Lock editing"
+msgstr "Kunci pengeditan"
+
+#: inc/Renderer.php:768
+msgid "Unlock editing"
+msgstr "Buka kunci pengeditan"
+
+#: inc/Renderer.php:769
+msgid "View only"
+msgstr "Hanya lihat"
+
+#: inc/Renderer.php:770
+msgid "View only. Editing is locked; unlock it in the left sidebar to make changes."
+msgstr "Hanya lihat. Pengeditan terkunci; buka kuncinya di sidebar kiri untuk membuat perubahan."
+
 #: inc/Renderer.php:755
 msgid "Opacity"
 msgstr "Opasitas"
@@ -1626,3 +1642,18 @@ msgstr "Tentang kalender ini"
 #: inc/Renderer.php
 msgid "Auto (follow design)"
 msgstr "Otomatis (ikuti desain)"
+
+msgid "Holiday Names"
+msgstr "Nama Hari Libur"
+
+msgid "Translate to the calendar language"
+msgstr "Terjemahkan ke bahasa kalender"
+
+msgid "Official name"
+msgstr "Nama resmi"
+
+msgid "English name"
+msgstr "Nama bahasa Inggris"
+
+msgid "How public holiday names are shown. Translation follows the calendar language the visitor picks; official keeps the government wording from the holiday pack."
+msgstr "Cara nama hari libur ditampilkan. Terjemahan mengikuti bahasa kalender yang dipilih pengunjung; nama resmi memakai wording pemerintah dari paket hari libur."

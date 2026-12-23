@@ -278,6 +278,7 @@ function wp_remote_retrieve_body($response): string
 }
 
 require PKCAL_DIR . 'inc/Holidays.php';
+require PKCAL_DIR . 'inc/HolidayNames.php';
 require PKCAL_DIR . 'inc/Admin.php';
 require PKCAL_DIR . 'inc/Renderer.php';
 require PKCAL_DIR . 'inc/Ajax.php';
@@ -289,6 +290,7 @@ use Padangkita\CalendarPage\Admin;
 use Padangkita\CalendarPage\Ajax;
 use Padangkita\CalendarPage\Frontend;
 use Padangkita\CalendarPage\Holidays;
+use Padangkita\CalendarPage\HolidayNames;
 use Padangkita\CalendarPage\Plugin;
 use Padangkita\CalendarPage\Updater;
 use Padangkita\CalendarPage\Renderer;
@@ -673,7 +675,7 @@ check('layout background presets and patterns',
     && str_contains($html, 'data-pkcal-setting="bgPattern"')
     && str_contains($html, 'data-pkcal-color="bgPattern"')
     && str_contains($canvasJs, 'bgPaintPlan')
-    && str_contains($canvasJs, 'exportCanvas(opts.format, opts.scale)')
+    && str_contains($canvasJs, 'exportCanvas(opts.format, opts.scale, captureText)')
     && str_contains($css, '.pkcal-bg-preset__swatch--transparent'));
 
 check('popup buttons readable contrast', str_contains($css,
@@ -901,7 +903,7 @@ check('overflow badge snap clamp text wrap in box',
     && str_contains($css, '.pkcal-selection-box.is-overflow'));
 
 check('joint leave label and marker label bands',
-    str_contains($canvasJs, 'holidayDisplayName(holiday, config.labels.joint_leave)')
+    str_contains($canvasJs, 'displayHolidayName(holiday)')
     && str_contains($canvasJs, 'holidayCellLayout(g.cellH, numSize')
     && str_contains($canvasJs, 'ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4)'));
 
@@ -994,6 +996,8 @@ $adminHtml = ob_get_clean();
 check('admin default text fields rendered',
     str_contains($adminHtml, '[defaultTitle]')
     && str_contains($adminHtml, '[defaultSubtitle]')
+    && str_contains($adminHtml, '[holidayNameMode]')
+    && str_contains($adminHtml, 'Translate to the calendar language')
     && str_contains($adminHtml, '[defaultYearMode]')
     && str_contains($adminHtml, 'Automatic: next year in December')
     && str_contains($adminHtml, 'placeholder="Padangkita"'));
@@ -1364,6 +1368,43 @@ check('editor touch pinch drag tap long-press context',
     && str_contains($canvasJs, "startPan(event, () => clearSelection())")
     && str_contains($canvasJs, 'longPressTimer = setTimeout')
     && str_contains($canvasJs, "upEvent.type === 'pointercancel'"));
+
+check('view-only lock in left rail, editing surfaces guarded',
+    str_contains($html, 'data-pkcal-lock-edit')
+    && str_contains($html, 'aria-pressed="false"')
+    && str_contains($html, 'data-pkcal-lock-note hidden')
+    && str_contains($html, 'Lock editing')
+    && ($defaults['editLocked'] ?? null) === false
+    && str_contains($css, '.pkcal-rail__btn--lock { margin-top: auto;')
+    && str_contains($css, '.pkcal-app.is-edit-locked .pkcal-toolbar')
+    && str_contains($canvasJs, 'function syncEditLock()')
+    && str_contains($canvasJs, 'function setEditLocked(locked)')
+    && str_contains($canvasJs, "localStorage.getItem('pkcal-edit-locked')")
+    && str_contains($canvasJs, 'delete copy.editLocked;')
+    && str_contains($canvasJs, 'loaded.editLocked = !!state.editLocked;')
+    && str_contains($canvasJs, 'if (!editorIsOpen() || editLocked()) return;')
+    && str_contains($canvasJs, 'startPan(event);')
+    && str_contains($canvasJs, "event.key !== 'pkcal-edit-locked'"));
+check('pdf is lossless canvas raster plus selectable text layer',
+    str_contains($canvasJs, 'captureText: captureText || null')
+    && str_contains($canvasJs, 'ctx.fillText = (text, x, y, maxWidth) => {')
+    && str_contains($canvasJs, 'function addPdfTextLayer(doc, ops, originX, originY, mmPerPx)')
+    && str_contains($canvasJs, "renderingMode: 'invisible'")
+    && str_contains($canvasJs, "off.toDataURL('image/png')")
+    && str_contains($canvasJs, "lossless ? 'PNG' : 'JPEG'")
+    && str_contains($canvasJs, 'function pdfSafeText(text)'));
+
+check('holiday names translate per language, plugin setting modes',
+    Admin::defaults()['holidayNameMode'] === 'translate'
+    && Admin::sanitize(['holidayNameMode' => 'official'])['holidayNameMode'] === 'official'
+    && Admin::sanitize(['holidayNameMode' => 'nope'])['holidayNameMode'] === 'translate'
+    && HolidayNames::translate('Kelahiran Yesus Kristus', 'en') === 'Christmas Day'
+    && HolidayNames::translate('Christmas Day', 'id') === 'Kelahiran Yesus Kristus'
+    && HolidayNames::translate('Idul Fitri 1448 Hijriah', 'en') === 'Eid al-Fitr 1448'
+    && HolidayNames::translate('Tahun Baru Imlek 2578 Kongzili', 'es')
+        === "A\u{00f1}o Nuevo Chino 2578"
+    && str_contains($canvasJs, 'config.holidayNameMode')
+    && str_contains($canvasJs, 'data.holidayNames'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

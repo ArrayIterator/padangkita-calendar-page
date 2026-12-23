@@ -1075,6 +1075,22 @@ msgstr ""
 msgid "Unlock"
 msgstr ""
 
+#: inc/Renderer.php:767
+msgid "Lock editing"
+msgstr ""
+
+#: inc/Renderer.php:768
+msgid "Unlock editing"
+msgstr ""
+
+#: inc/Renderer.php:769
+msgid "View only"
+msgstr ""
+
+#: inc/Renderer.php:770
+msgid "View only. Editing is locked; unlock it in the left sidebar to make changes."
+msgstr ""
+
 #: inc/Renderer.php:755
 msgid "Opacity"
 msgstr ""
@@ -1609,4 +1625,19 @@ msgstr ""
 
 #: inc/Renderer.php
 msgid "Auto (follow design)"
+msgstr ""
+
+msgid "Holiday Names"
+msgstr ""
+
+msgid "Translate to the calendar language"
+msgstr ""
+
+msgid "Official name"
+msgstr ""
+
+msgid "English name"
+msgstr ""
+
+msgid "How public holiday names are shown. Translation follows the calendar language the visitor picks; official keeps the government wording from the holiday pack."
 msgstr ""

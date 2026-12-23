@@ -5,7 +5,7 @@ const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geo
     defaultElements: auditElements,
     pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages,
     normalizeOptionDefaults, legendEntries, readableOn, contrastRatio,
-    headerSurface } =
+    headerSurface, pdfSafeText } =
     require('../assets/js/calendar-canvas.js');
 
 assert.strictEqual(parseTrace('fl=1\nloc=ID\n'), 'id');
@@ -866,6 +866,19 @@ assert.strictEqual(holidayDisplayName(
 assert.strictEqual(holidayDisplayName(
     { name: 'Kelahiran Yesus Kristus', type: 'national' },
     'Cuti Bersama'), 'Kelahiran Yesus Kristus');
+const holidayNames = { 'Kelahiran Yesus Kristus':
+    { en: 'Christmas Day', id: 'Kelahiran Yesus Kristus', ja: 'Christmas JA' } };
+assert.strictEqual(holidayDisplayName(
+    { name: 'Kelahiran Yesus Kristus', type: 'joint_leave' },
+    'Joint leave', 'en', 'translate', holidayNames),
+    'Joint leave Christmas Day');
+assert.strictEqual(holidayDisplayName(
+    { name: 'Kelahiran Yesus Kristus', type: 'national' },
+    'Joint leave', 'ja', 'official', holidayNames),
+    'Kelahiran Yesus Kristus');
+assert.strictEqual(holidayDisplayName(
+    { name: 'Kelahiran Yesus Kristus', type: 'national' },
+    'Joint leave', 'ja', 'english', holidayNames), 'Christmas Day');
 const holidayLayout = holidayCellLayout(88, 30, 14, 17, 'dot');
 assert.ok(holidayLayout.markerY > holidayLayout.numberBaseline,
     'marker below day number');
@@ -1138,3 +1151,16 @@ assert.strictEqual(bgTemplateState.bgImage, false,
 assert.strictEqual(bgTemplateState.bgMode, 'color');
 assert.strictEqual(bgTemplateState.bgPattern, 'plain');
 console.log('URL STATE TESTS PASSED');
+
+// View-only lock is global to the design, never per page.
+const lockedState = { layout: 'month', months: 1, startMonth: 1,
+    editLocked: true, globalEdit: false, elements: [] };
+ensurePages(lockedState);
+syncActivePage(lockedState);
+assert.strictEqual('editLocked' in lockedState.pages[0].state, false);
+lockedState.pages.push({ id: 'page-2', name: 'Page 2',
+    state: { ...pageSnapshot(lockedState), startMonth: 2 } });
+assert.strictEqual(loadPageState(lockedState, 1).editLocked, true);
+assert.strictEqual(pdfSafeText('Hari Libur \u2014 \u201cCuti\u201d \u2026'),
+    'Hari Libur - "Cuti" ...');
+console.log('EDIT LOCK + PDF TEXT TESTS PASSED');

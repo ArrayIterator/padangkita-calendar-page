@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '1.0.0');
+define('PKCAL_VERSION', '1.0.1');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', '');
@@ -85,6 +85,7 @@ function get_bloginfo(string $show = ''): string
 }
 
 require PKCAL_DIR . 'inc/Holidays.php';
+require PKCAL_DIR . 'inc/HolidayNames.php';
 require PKCAL_DIR . 'inc/Admin.php';
 require PKCAL_DIR . 'inc/Renderer.php';
 require PKCAL_DIR . 'inc/Frontend.php';

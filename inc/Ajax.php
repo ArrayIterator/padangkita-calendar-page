@@ -87,6 +87,11 @@ final class Ajax
             'decree' => $pack !== null ? (string) $pack['decree'] : '',
             'source' => $pack !== null ? (string) $pack['source'] : '',
             'holidays' => $holidays,
+            'holidayNames' => HolidayNames::translationsFor(
+                array_map(static fn (array $holiday): string => $holiday['name'],
+                    $holidays),
+                Admin::supported()['languages']
+            ),
         ];
     }
 }

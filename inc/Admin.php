@@ -38,6 +38,9 @@ final class Admin
     /** @var string[] */
     public const DEFAULT_YEAR_MODES = ['auto', 'current', 'next'];
 
+    /** @var string[] */
+    public const HOLIDAY_NAME_MODES = ['translate', 'official', 'english'];
+
     public static function register(): void
     {
         add_action('admin_init', [self::class, 'registerSetting']);
@@ -67,7 +70,7 @@ final class Admin
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
      *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
-     *     defaultTitle:string, defaultSubtitle:string}
+     *     defaultTitle:string, defaultSubtitle:string, holidayNameMode:string}
      */
     public static function defaults(): array
     {
@@ -82,6 +85,7 @@ final class Admin
             'defaultYearMode' => 'auto',
             'defaultTitle' => '',
             'defaultSubtitle' => '',
+            'holidayNameMode' => 'translate',
         ];
     }
 
@@ -89,7 +93,7 @@ final class Admin
      * @param mixed $value
      * @return array{countries:string[], languages:string[], yearMode:string,
      *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
-     *     defaultTitle:string, defaultSubtitle:string}
+     *     defaultTitle:string, defaultSubtitle:string, holidayNameMode:string}
      */
     public static function sanitize($value): array
     {
@@ -102,6 +106,8 @@ final class Admin
         $mode = strtolower(trim((string) ($value['yearMode'] ?? '')));
         $defaultYearMode = strtolower(trim(
             (string) ($value['defaultYearMode'] ?? '')));
+        $holidayNameMode = strtolower(trim(
+            (string) ($value['holidayNameMode'] ?? '')));
         $from = self::clampInt($value['yearFrom'] ?? $defaults['yearFrom'], 1900, 2200);
         $to = self::clampInt($value['yearTo'] ?? $defaults['yearTo'], 1900, 2200);
         if ($from > $to) {
@@ -119,6 +125,9 @@ final class Admin
                 ? $defaultYearMode : $defaults['defaultYearMode'],
             'defaultTitle' => self::sanitizeText($value['defaultTitle'] ?? ''),
             'defaultSubtitle' => self::sanitizeText($value['defaultSubtitle'] ?? ''),
+            'holidayNameMode' => in_array($holidayNameMode,
+                self::HOLIDAY_NAME_MODES, true)
+                ? $holidayNameMode : $defaults['holidayNameMode'],
         ];
     }
 
@@ -155,7 +164,7 @@ final class Admin
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
      *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
-     *     defaultTitle:string, defaultSubtitle:string}
+     *     defaultTitle:string, defaultSubtitle:string, holidayNameMode:string}
      */
     public static function supported(): array
     {
@@ -341,6 +350,23 @@ final class Admin
             . ' maxlength="160"></label></p>';
         echo '<p class="description">' . esc_html__(
             'Used for new designs and when a template is applied to a design with an empty subtitle. Visitors can edit it in the editor.',
+            $t
+        ) . '</p>';
+        echo '<h2>' . esc_html__('Holiday Names', $t) . '</h2>';
+        $holidayNameModes = [
+            'translate' => __('Translate to the calendar language', $t),
+            'official' => __('Official name', $t),
+            'english' => __('English name', $t),
+        ];
+        foreach ($holidayNameModes as $mode => $label) {
+            echo '<label style="display:block;margin:4px 0"><input type="radio" name="'
+                . esc_attr(self::OPTION) . '[holidayNameMode]" value="'
+                . esc_attr($mode) . '"'
+                . ($supported['holidayNameMode'] === $mode ? ' checked' : '')
+                . '> ' . esc_html($label) . '</label>';
+        }
+        echo '<p class="description">' . esc_html__(
+            'How public holiday names are shown. Translation follows the calendar language the visitor picks; official keeps the government wording from the holiday pack.',
             $t
         ) . '</p>';
         submit_button();

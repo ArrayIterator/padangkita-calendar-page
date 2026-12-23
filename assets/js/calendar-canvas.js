@@ -208,10 +208,16 @@ function legendEntries(legend, language, country, colors, fallback) {
     return entries;
 }
 
-function holidayDisplayName(holiday, jointLabel) {
+function holidayDisplayName(holiday, jointLabel, language, mode, translations) {
     if (!holiday) return '';
+    let name = holiday.name;
+    if (mode !== 'official' && translations && translations[name]) {
+        const row = translations[name];
+        name = row[mode === 'english' ? 'en' : language]
+            || row.en || name;
+    }
     return holiday.type === 'joint_leave'
-        ? jointLabel + ' ' + holiday.name : holiday.name;
+        ? jointLabel + ' ' + name : name;
 }
 
 /*
@@ -1587,6 +1593,7 @@ function pageSnapshot(state) {
     delete copy.pages;
     delete copy.activePage;
     delete copy.globalEdit;
+    delete copy.editLocked;
     return copy;
 }
 function ensurePages(state) {
@@ -1612,6 +1619,7 @@ function loadPageState(state, index) {
     loaded.pages = pages;
     loaded.activePage = next;
     loaded.globalEdit = !!state.globalEdit;
+    loaded.editLocked = !!state.editLocked;
     return loaded;
 }
 const STYLE_KEYS = ['font', 'colors', 'typography', 'bgMode', 'bgColor',
@@ -1647,6 +1655,15 @@ function parseUrlState(hash, search) {
         editor: ['1', 'true', 'open'].indexOf(pick('editor')) !== -1,
         popup: URL_POPUPS.indexOf(popup) !== -1 ? popup : null
     };
+}
+function pdfSafeText(text) {
+    return String(text || '')
+        .replace(/[\u2010-\u2015]/g, '-')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201c\u201d]/g, '"')
+        .replace(/\u2026/g, '...')
+        .replace(/\u00a0/g, ' ')
+        .replace(/[^\x20-\xff]/g, '');
 }
 function formatUrlState(urlState) {
     const params = new URLSearchParams();
@@ -1686,7 +1703,7 @@ if (typeof module !== 'undefined' && module.exports) {
         legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
         syncActivePage, loadPageState, applyStyleToPages,
-        parseUrlState, formatUrlState, URL_POPUPS };
+        parseUrlState, formatUrlState, URL_POPUPS, pdfSafeText };
 }
 
 function ready(fn) {
@@ -1713,6 +1730,7 @@ function setupTool(root) {
     const supported = Object.keys(config.countries);
     const defaults = JSON.parse(JSON.stringify(config.defaults));
     let state = freshState();
+    state.editLocked = storedEditLock();
     let holidays = config.holidays || {};
     const images = {};
     const status = root.querySelector('[data-pkcal-status]');
@@ -1753,6 +1771,20 @@ function setupTool(root) {
         ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
         : (fn) => setTimeout(fn, 200);
 
+    function storedEditLock() {
+        try {
+            return localStorage.getItem('pkcal-edit-locked') === '1';
+        } catch (error) { return false; }
+    }
+    function storeEditLock(locked) {
+        try {
+            localStorage.setItem('pkcal-edit-locked', locked ? '1' : '0');
+        } catch (error) { /* storage may be unavailable */ }
+    }
+    function editLocked() {
+        return !!state.editLocked;
+    }
+
     function freshState() {
         const s = JSON.parse(JSON.stringify(defaults));
         s.countryChoice = 'auto';
@@ -1765,6 +1797,7 @@ function setupTool(root) {
         s.pages = [{ id: 'page-1', name: 'Page 1', state: null }];
         s.activePage = 0;
         s.globalEdit = false;
+        s.editLocked = false;
         s.typography = normalizeTypography(s.typography);
         return clampToYears(s, config.years);
     }
@@ -1810,6 +1843,15 @@ function setupTool(root) {
         return base.map((name, i) => state.dayNames[i] || name);
     }
 
+    function displayHolidayName(holiday) {
+        const legend = (config.legend || {})[state.language]
+            || (config.legend || {}).en || {};
+        return holidayDisplayName(holiday,
+            legend.joint || config.labels.joint_leave,
+            state.language, config.holidayNameMode || 'translate',
+            config.holidayNames || {});
+    }
+
     function visibleHolidays(months) {
         if (!state.showHolidays || state.country === 'none') return [];
         const prefixes = new Set(months.map(([y, m]) =>
@@ -1835,7 +1877,56 @@ function setupTool(root) {
         target.height = g.h * scale;
         const ctx = target.getContext('2d');
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
-        paint(ctx, g, months, items, (opts && opts.target) || 'editor');
+        const capture = opts && opts.captureText;
+        const originalFillText = capture
+            ? ctx.fillText.bind(ctx) : null;
+        if (capture) {
+            ctx.fillText = (text, x, y, maxWidth) => {
+                const value = String(text || '');
+                if (value.trim()) {
+                    const m = ctx.getTransform
+                        ? ctx.getTransform()
+                        : { a: scale, b: 0, c: 0, d: scale, e: 0, f: 0 };
+                    const fontPx = parseFloat(
+                        (String(ctx.font).match(/([\d.]+)px/) || [])[1])
+                        || 16;
+                    const scaleX = Math.hypot(m.a, m.b) / scale;
+                    const scaleY = Math.hypot(m.c, m.d) / scale;
+                    const size = fontPx * scaleY;
+                    let baselineY = (m.b * x + m.d * y + m.f) / scale;
+                    if (ctx.textBaseline === 'middle') {
+                        baselineY += size * 0.35;
+                    } else if (ctx.textBaseline === 'top'
+                        || ctx.textBaseline === 'hanging') {
+                        baselineY += size * 0.8;
+                    } else if (ctx.textBaseline === 'bottom') {
+                        baselineY -= size * 0.2;
+                    }
+                    capture.push({
+                        text: value,
+                        x: (m.a * x + m.c * y + m.e) / scale,
+                        y: baselineY,
+                        size,
+                        width: Math.min(
+                            ctx.measureText(value).width * scaleX,
+                            maxWidth ? maxWidth * scaleX : Infinity),
+                        align: ctx.textAlign === 'center' ? 'center'
+                            : ctx.textAlign === 'right'
+                                || ctx.textAlign === 'end' ? 'right'
+                                : 'left',
+                        bold: /^(bold|[6-9]00)\b/.test(String(ctx.font)),
+                        angle: -Math.atan2(m.b, m.a) * 180 / Math.PI
+                    });
+                }
+                return originalFillText(text, x, y, maxWidth);
+            };
+        }
+        try {
+            paint(ctx, g, months, items,
+                (opts && opts.target) || 'editor');
+        } finally {
+            if (capture) ctx.fillText = originalFillText;
+        }
         return g;
     }
 
@@ -1870,6 +1961,7 @@ function setupTool(root) {
         renderPageStrip();
         renderPreviewPager();
         syncYearControl();
+        syncEditLock();
         scheduleSave();
         clearCanvasSkeleton();
     }
@@ -2844,7 +2936,7 @@ function setupTool(root) {
                 ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4);
                 ctx.clip();
                 wrapText(ctx,
-                    holidayDisplayName(holiday, config.labels.joint_leave),
+                    displayHolidayName(holiday),
                     cx + 5, cy + cellLayout.labelBaseline,
                     cellW - 10, labelLineHeight, cellLayout.maxLines, true);
                 ctx.restore();
@@ -2890,7 +2982,7 @@ function setupTool(root) {
         const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
         const labels = items.map((item) => Number(item.date.slice(8)) + ' '
             + names[Number(item.date.slice(5, 7)) - 1] + ' - '
-            + holidayDisplayName(item, config.labels.joint_leave));
+            + displayHolidayName(item));
         let scale = Math.max(0.35, Math.min(1.6,
             (g.listScale || 1) * el.h / Math.max(1, g.listH || el.h)
             * Math.max(0.5, Math.min(2.2,
@@ -2980,6 +3072,8 @@ function setupTool(root) {
                 (data.holidays || []).forEach((h) => {
                     holidays[h.date] = { name: h.name, type: h.type };
                 });
+                config.holidayNames = Object.assign(
+                    {}, config.holidayNames || {}, data.holidayNames || {});
             }).catch(() => {});
         }));
     }
@@ -3313,6 +3407,7 @@ function setupTool(root) {
     }, true);
 
     function setTypography(role, prop, value) {
+        if (editLocked()) return;
         state.typography = normalizeTypography(state.typography);
         state.typography[role][prop] = value;
         state.typography = normalizeTypography(state.typography);
@@ -3373,6 +3468,7 @@ function setupTool(root) {
     }
 
     function setDesignSize(key, value) {
+        if (editLocked()) return;
         const oldW = design.w;
         const oldH = design.h;
         const clamped = Math.round(clampNumber(value, 320, 6000, 0));
@@ -3409,6 +3505,7 @@ function setupTool(root) {
             'showLegend', 'showHijri', 'showJavanese', 'headerTitle',
             'subtitle', 'footerText'];
         function applySetting(key, value, checked) {
+            if (editLocked()) return;
             if (checked !== undefined) {
                 state[key] = checked;
                 if (pageOptionKeys.indexOf(key) !== -1) {
@@ -3521,6 +3618,7 @@ function setupTool(root) {
         root.querySelectorAll('[data-pkcal-color]').forEach((button) => {
             const key = button.getAttribute('data-pkcal-color');
             wireSwatch(button, (hex) => {
+                if (editLocked()) return;
                 state.colors[key] = hex;
                 if (key === 'bg') state.bgMode = 'color';
                 syncPanel();
@@ -3529,6 +3627,7 @@ function setupTool(root) {
         });
         root.querySelectorAll('[data-pkcal-bg-preset]').forEach((button) => {
             button.addEventListener('click', () => {
+                if (editLocked()) return;
                 applyBgPreset(state,
                     button.getAttribute('data-pkcal-bg-preset'));
                 syncPanel();
@@ -3537,6 +3636,7 @@ function setupTool(root) {
         });
         root.querySelectorAll('[data-pkcal-file]').forEach((input) => {
             input.addEventListener('change', () => {
+                if (editLocked()) return;
                 const key = input.getAttribute('data-pkcal-file');
                 const file = input.files && input.files[0];
                 const name = root.querySelector('[data-pkcal-file-name="' + key + '"]');
@@ -3555,6 +3655,7 @@ function setupTool(root) {
         });
         root.querySelectorAll('[data-pkcal-clear-file]').forEach((button) => {
             button.addEventListener('click', () => {
+                if (editLocked()) return;
                 const key = button.getAttribute('data-pkcal-clear-file');
                 removeElementImage(key === 'bgImage' ? 'background' : key);
                 const input = root.querySelector('[data-pkcal-file="' + key + '"]');
@@ -3566,6 +3667,7 @@ function setupTool(root) {
         });
         root.querySelectorAll('[data-pkcal-typo]').forEach((input) => {
             input.addEventListener('input', () => {
+                if (editLocked()) return;
                 const parts = input.getAttribute('data-pkcal-typo').split('.');
                 setTypography(parts[0], parts[1],
                     input.type === 'checkbox' ? input.checked : Number(input.value));
@@ -3703,7 +3805,7 @@ function setupTool(root) {
         }
 
         function open() {
-            if (!popup.hidden) return;
+            if (!popup.hidden || editLocked()) return;
             lastFocus = document.activeElement;
             popup.hidden = false;
             setUrlState({ popup: 'templates' });
@@ -3726,6 +3828,7 @@ function setupTool(root) {
         }
 
         function apply() {
+            if (editLocked()) return;
             const preset = presetAt(selected);
             if (!preset) return;
             applyingUrl = true;
@@ -3866,7 +3969,8 @@ function setupTool(root) {
         applyingUrl = true;
         try {
             urlState = { ...next };
-            if (next.template && next.template !== state.templateId) {
+            if (!editLocked() && next.template
+                && next.template !== state.templateId) {
                 const preset = (config.templates || [])
                     .find((item) => item.id === next.template);
                 if (preset) {
@@ -3882,19 +3986,21 @@ function setupTool(root) {
                 }
             }
             const wantEditor = next.editor
-                || next.popup === 'fonts' || next.popup === 'history';
+                || (!editLocked() && (next.popup === 'fonts'
+                    || next.popup === 'history'));
             const app = root.querySelector('[data-pkcal-app]');
             const editorNow = !!(app
                 && app.classList.contains('is-editor-open'));
             if (wantEditor !== editorNow) setEditorOpen(wantEditor);
-            if (next.popup === 'templates') {
+            if (next.popup === 'templates' && !editLocked()) {
                 if (templatePopupApi) templatePopupApi.open();
             } else if (templatePopupApi) {
                 templatePopupApi.close();
             }
-            if (next.popup === 'fonts') openFontPicker(null);
-            else closePopup(root.querySelector('[data-pkcal-fonts]'));
-            if (next.popup === 'history') {
+            if (next.popup === 'fonts' && !editLocked()) {
+                openFontPicker(null);
+            } else closePopup(root.querySelector('[data-pkcal-fonts]'));
+            if (next.popup === 'history' && !editLocked()) {
                 openPopup('[data-pkcal-history]');
                 renderHistory();
             } else {
@@ -3924,7 +4030,7 @@ function setupTool(root) {
      * text.
      */
     function handleElementDoubleClick(event, fallback) {
-        if (!editorIsOpen()) return;
+        if (!editorIsOpen() || editLocked()) return;
         if (inlineEditor && !inlineEditor.hidden) return;
         if (event.target.dataset
             && (event.target.dataset.handle
@@ -3985,7 +4091,7 @@ function setupTool(root) {
         if (!overlay || dragging) return;
         /* Landing is a read-only preview: no selection, handles, or
          * labels until the editor is opened. */
-        if (!editorIsOpen()) {
+        if (!editorIsOpen() || editLocked()) {
             overlay.innerHTML = '';
             if (toolbar) toolbar.hidden = true;
             positionToolbar();
@@ -4259,6 +4365,7 @@ function setupTool(root) {
     }
 
     function startMarquee(event, additive, fallbackId) {
+        if (editLocked()) return;
         const start = stagePoint(event);
         if (!start || !overlay) return;
         const baseSelection = additive ? [...selectedIds] : [];
@@ -4315,7 +4422,7 @@ function setupTool(root) {
     }
 
     function startDrag(event, el, div) {
-        if (!editorIsOpen()) return;
+        if (!editorIsOpen() || editLocked()) return;
         if (inlineEditor && !inlineEditor.hidden) return;
         /*
          * Element presses never reach the stage: without this the
@@ -4606,6 +4713,11 @@ function setupTool(root) {
 
     function renderToolbar() {
         if (!toolbar) return;
+        if (editLocked()) {
+            toolbar.hidden = true;
+            toolbar.innerHTML = '';
+            return;
+        }
         const el = elementById(selectedId);
         if (!el || el.hidden) {
             toolbar.hidden = true;
@@ -5060,6 +5172,7 @@ function setupTool(root) {
     }
 
     function openInlineEdit(el) {
+        if (editLocked()) return;
         if (!inlineEditor
             || (!isTextElement(el) && !isCaptionElement(el))) return;
         if (inlineSession) finishInlineEdit(true);
@@ -5156,10 +5269,155 @@ function setupTool(root) {
     }
 
     function openTextEdit(el) {
+        if (editLocked()) return;
         openInlineEdit(el);
     }
 
+    let syncingEditLock = false;
+    /*
+     * View-only lock from the left rail. While locked the design
+     * can be panned, zoomed, paged, previewed and exported, but
+     * every editing surface is closed and disabled and the
+     * landing options/templates cannot change it either. The
+     * flag is global to the design (never per page), persisted
+     * with the saved design and mirrored to localStorage so the
+     * landing is already locked before the editor lazy-loads.
+     */
+    function syncEditLock() {
+        if (syncingEditLock) return;
+        syncingEditLock = true;
+        try {
+            const locked = editLocked();
+            const app = root.querySelector('[data-pkcal-app]');
+            root.classList.toggle('is-edit-locked', locked);
+            if (app) app.classList.toggle('is-edit-locked', locked);
+            const note = root.querySelector('[data-pkcal-lock-note]');
+            if (note) note.hidden = !locked;
+            const lockBtn = root.querySelector('[data-pkcal-lock-edit]');
+            if (lockBtn) {
+                lockBtn.classList.toggle('is-active', locked);
+                lockBtn.setAttribute('aria-pressed',
+                    locked ? 'true' : 'false');
+                const label = locked ? config.labels.unlock_editing
+                    : config.labels.lock_editing;
+                lockBtn.setAttribute('aria-label', label);
+                lockBtn.title = label;
+                const text = lockBtn.querySelector(
+                    '[data-pkcal-lock-label]');
+                if (text) {
+                    text.textContent = locked ? config.labels.unlock
+                        : config.labels.lock;
+                }
+                const icon = lockBtn.querySelector(
+                    '[data-pkcal-lock-icon]');
+                if (icon) {
+                    icon.innerHTML = '<svg viewBox="0 0 24 24" width="21"'
+                        + ' height="21" fill="none" stroke="currentColor"'
+                        + ' stroke-width="2" stroke-linecap="round"'
+                        + ' stroke-linejoin="round" aria-hidden="true">'
+                        + '<rect x="5" y="11" width="14" height="9"/>'
+                        + (locked
+                            ? '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+                            : '<path d="M8 11V7a4 4 0 0 1 7.8-1.2"/>')
+                        + '</svg>';
+                }
+            }
+            root.querySelectorAll('[data-pkcal-rail]').forEach((btn) => {
+                btn.disabled = locked;
+                if (locked) btn.classList.remove('is-active');
+            });
+            root.querySelectorAll('[data-pkcal-undo], [data-pkcal-redo],'
+                + ' [data-pkcal-history-open]').forEach((btn) => {
+                btn.disabled = locked;
+            });
+            root.querySelectorAll(
+                '[data-pkcal-dropdown][data-pkcal-setting="country"]'
+                + ' .pkcal-dropdown__trigger,'
+                + ' [data-pkcal-dropdown][data-pkcal-setting="language"]'
+                + ' .pkcal-dropdown__trigger').forEach((btn) => {
+                btn.disabled = locked;
+            });
+            const gear = root.querySelector(
+                '[data-pkcal-settings-gear]');
+            if (gear) gear.disabled = locked;
+            root.querySelectorAll('[data-pkcal-gallery-template],'
+                + ' [data-pkcal-templates-open]').forEach((btn) => {
+                btn.disabled = locked;
+            });
+            root.querySelectorAll('[data-pkcal-size]').forEach((input) => {
+                input.disabled = locked;
+            });
+            if (locked) {
+                selectedIds = []; selectedId = null;
+                enteredGroupKey = null;
+                if (inlineSession) finishInlineEdit(false);
+                const drawer = root.querySelector('[data-pkcal-drawer]');
+                if (drawer && !drawer.hidden) {
+                    const close = drawer.querySelector(
+                        '[data-pkcal-drawer-close]');
+                    if (close) close.click();
+                    else drawer.hidden = true;
+                }
+                const panel = root.querySelector('[data-pkcal-panel]');
+                if (panel && !panel.hidden) {
+                    const close = panel.querySelector(
+                        '[data-pkcal-gear-close]');
+                    if (close) close.click();
+                    else panel.hidden = true;
+                }
+                const settings = root.querySelector(
+                    '[data-pkcal-settings-panel]');
+                if (settings) settings.hidden = true;
+                if (gear) gear.setAttribute('aria-expanded', 'false');
+                if (templatePopupApi) templatePopupApi.close();
+                ['[data-pkcal-fonts]', '[data-pkcal-history]',
+                    '[data-pkcal-upload]', '[data-pkcal-confirm]']
+                    .forEach((selector) => {
+                        closePopup(root.querySelector(selector));
+                    });
+                document.querySelectorAll('.pkcal-context')
+                    .forEach((menu) => { menu.hidden = true; });
+                if (toolbar) toolbar.hidden = true;
+                if (overlay) overlay.innerHTML = '';
+                closeMenus(null);
+            }
+            root.querySelectorAll('[data-pkcal-panel] input,'
+                + ' [data-pkcal-panel] button,'
+                + ' [data-pkcal-panel] textarea,'
+                + ' [data-pkcal-drawer] input,'
+                + ' [data-pkcal-drawer] button,'
+                + ' [data-pkcal-drawer] textarea')
+                .forEach((control) => { control.disabled = locked; });
+            if (locked && document.activeElement
+                && document.activeElement.disabled
+                && root.contains(document.activeElement)) {
+                document.activeElement.blur();
+            }
+        } finally {
+            syncingEditLock = false;
+        }
+    }
+    function setEditLocked(locked) {
+        if (editLocked() === !!locked) return;
+        state.editLocked = !!locked;
+        storeEditLock(state.editLocked);
+        selectedIds = []; selectedId = null; enteredGroupKey = null;
+        /* Locking is a view mode, not an edit: it must not land
+         * on the undo stack. */
+        applyingHistory = true;
+        try {
+            render();
+        } finally {
+            applyingHistory = false;
+        }
+        historyBaseline();
+        flushSave();
+        setStatus(state.editLocked
+            ? config.labels.editing_locked_note : '');
+    }
+
     function openUpload(elementId, create) {
+        if (editLocked()) return;
         pendingUpload = { elementId, blob: null, img: null, create: !!create,
             results: [] };
         const popup = openPopup('[data-pkcal-upload]');
@@ -5472,6 +5730,7 @@ function setupTool(root) {
     }
 
     function openFontPicker(targetId) {
+        if (editLocked()) return;
         fontTargetId = targetId;
         setFontUploadOpen(false);
         fontQuery = '';
@@ -5596,11 +5855,13 @@ function setupTool(root) {
     }
 
     function openResetConfirm() {
+        if (editLocked()) return;
         openPopup('[data-pkcal-confirm]');
     }
 
     function resetDesign() {
         const done = () => {
+            storeEditLock(false);
             state = freshState();
             customFonts = [];
             Object.keys(images).forEach((key) => delete images[key]);
@@ -5665,6 +5926,13 @@ function setupTool(root) {
             if (!saved || !saved.state || !Array.isArray(saved.state.elements)) return null;
             state = normalizeOptionDefaults(
                 { ...freshState(), ...saved.state });
+            let storedLock = null;
+            try {
+                storedLock = localStorage.getItem('pkcal-edit-locked');
+            } catch (error) { storedLock = null; }
+            state.editLocked = storedLock === null
+                ? !!saved.state.editLocked : storedLock === '1';
+            storeEditLock(state.editLocked);
             ensurePages(state);
             const coreOnly = (state.elements || []).every((el) =>
                 ['background','headerImage','title','subtitle','year','calendar','list','footer'].includes(el.id));
@@ -5740,6 +6008,7 @@ function setupTool(root) {
     }
 
     function addImageFiles(fileList, point) {
+        if (editLocked()) return;
         const files = [...(fileList || [])]
             .filter((file) => file.type.indexOf('image/') === 0);
         if (!files.length) return;
@@ -5839,6 +6108,7 @@ function setupTool(root) {
     }
 
     function openUploadsPanel() {
+        if (editLocked()) return;
         const btn = root.querySelector('[data-pkcal-rail="uploads"]');
         const drawer = root.querySelector('[data-pkcal-drawer]');
         const view = root.querySelector('[data-pkcal-drawer-view="uploads"]');
@@ -5883,6 +6153,7 @@ function setupTool(root) {
     function bindEditor() {
         root.querySelectorAll('[data-pkcal-add-calendar]').forEach((btn) =>
             btn.addEventListener('click', () => {
+                if (editLocked()) return;
                 const id = uniqueElementId('calendar');
                 const widgetW = Math.min(560, Math.max(240, design.w - 64));
                 const widgetH = Math.min(520, Math.max(240, design.h - 64));
@@ -5898,6 +6169,7 @@ function setupTool(root) {
             }));
         root.querySelectorAll('[data-pkcal-blank-canvas]').forEach((btn) =>
             btn.addEventListener('click', () => {
+                if (editLocked()) return;
                 state.blank = true;
                 state.showHeader = false;
                 state.showList = false;
@@ -5915,6 +6187,7 @@ function setupTool(root) {
             }));
         root.querySelectorAll('[data-pkcal-add-text]').forEach((addText) =>
             addText.addEventListener('click', () => {
+            if (editLocked()) return;
             const id = uniqueElementId('text');
             const el = { id, type: 'text', x: design.w / 2 - 160, y: design.h / 2 - 30,
                 w: 320, h: 60, z: nextLayerZ(state.elements), hidden: false, dirty: true,
@@ -5929,6 +6202,7 @@ function setupTool(root) {
             addImage.addEventListener('click', openUploadsPanel));
         root.querySelectorAll('[data-pkcal-add-shape]').forEach((addShape) =>
             addShape.addEventListener('click', () => {
+                if (editLocked()) return;
                 const kind = addShape.getAttribute('data-pkcal-add-shape');
                 const id = uniqueElementId(kind);
                 const el = { id, type: kind === 'line' ? 'line' : 'shape',
@@ -5943,7 +6217,7 @@ function setupTool(root) {
         const viewport = root.querySelector('[data-pkcal-viewport]');
         if (viewport) {
             viewport.addEventListener('dragover', (event) => {
-                if (!editorIsOpen()) return;
+                if (!editorIsOpen() || editLocked()) return;
                 if (event.dataTransfer
                     && [...event.dataTransfer.types].indexOf('Files') !== -1) {
                     event.preventDefault();
@@ -5951,7 +6225,7 @@ function setupTool(root) {
                 }
             });
             viewport.addEventListener('drop', (event) => {
-                if (!editorIsOpen()) return;
+                if (!editorIsOpen() || editLocked()) return;
                 if (!event.dataTransfer || !event.dataTransfer.files.length) {
                     return;
                 }
@@ -5960,7 +6234,7 @@ function setupTool(root) {
             });
         }
         document.addEventListener('paste', (event) => {
-            if (!editorIsOpen()) return;
+            if (!editorIsOpen() || editLocked()) return;
             if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
                 return;
             }
@@ -5991,6 +6265,7 @@ function setupTool(root) {
                 }
                 return;
             }
+            if (editLocked()) return;
             if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
             const el = elementById(selectedId);
             const modifier = event.ctrlKey || event.metaKey;
@@ -6199,8 +6474,10 @@ function setupTool(root) {
     }
 
     function applySnapshot(snap) {
+        const locked = editLocked();
         applyingHistory = true;
         state = JSON.parse(JSON.stringify(snap.state));
+        state.editLocked = locked;
         Object.keys(images).forEach((key) => delete images[key]);
         Object.assign(images, snap.images || {});
         state.elements = pruneEmptyImages(state.elements, images);
@@ -6236,19 +6513,19 @@ function setupTool(root) {
     }
 
     function undo() {
-        if (!undoStack.length) return;
+        if (editLocked() || !undoStack.length) return;
         redoStack.push(snapshot());
         applySnapshot(undoStack.pop());
     }
 
     function redo() {
-        if (!redoStack.length) return;
+        if (editLocked() || !redoStack.length) return;
         undoStack.push(snapshot());
         applySnapshot(redoStack.pop());
     }
 
     function saveSnapshot() {
-        if (!store) return Promise.resolve();
+        if (editLocked() || !store) return Promise.resolve();
         const off = document.createElement('canvas');
         draw(off, 240 / design.w);
         const blobs = {};
@@ -6454,6 +6731,20 @@ function setupTool(root) {
                         '[data-pkcal-drawer-view="' + key + '"]:not([hidden])');
                 setDrawer(current ? '' : key);
             });
+        });
+        const lockBtn = root.querySelector('[data-pkcal-lock-edit]');
+        if (lockBtn) {
+            lockBtn.addEventListener('click', () => {
+                setEditLocked(!editLocked());
+            });
+        }
+        window.addEventListener('storage', (event) => {
+            if (event.key !== 'pkcal-edit-locked') return;
+            const locked = event.newValue === '1';
+            if (locked !== editLocked()) {
+                state.editLocked = locked;
+                render();
+            }
         });
         const drawerClose = root.querySelector('[data-pkcal-drawer-close]');
         if (drawerClose) drawerClose.addEventListener('click', () => setDrawer(''));
@@ -6698,11 +6989,13 @@ function setupTool(root) {
 
         root.querySelectorAll('[data-pkcal-history-open]').forEach((historyOpen) =>
             historyOpen.addEventListener('click', () => {
+                if (editLocked()) return;
                 openPopup('[data-pkcal-history]');
                 renderHistory();
             }));
         const historySave = root.querySelector('[data-pkcal-history-save]');
         if (historySave) historySave.addEventListener('click', () => {
+            if (editLocked()) return;
             saveSnapshot().then(renderHistory);
         });
 
@@ -6746,7 +7039,9 @@ function setupTool(root) {
                     || event.target.hasAttribute('data-pkcal-overlay');
                 if (!emptyStage) return;
                 event.preventDefault();
-                if (spaceHeld || event.button === 1) startPan(event);
+                if (spaceHeld || event.button === 1 || editLocked()) {
+                    startPan(event);
+                }
                 else if (event.button === 0
                     && event.pointerType !== 'mouse') {
                     startPan(event, () => clearSelection());
@@ -6973,10 +7268,42 @@ function setupTool(root) {
         if (status) status.textContent = text || '';
     }
 
-    function exportCanvas(target, scale) {
+    function exportCanvas(target, scale, captureText) {
         const off = document.createElement('canvas');
-        draw(off, scale || 2, { target: target || 'png' });
+        draw(off, scale || 2, { target: target || 'png',
+            captureText: captureText || null });
         return off;
+    }
+
+    /*
+     * The PDF page is the exact canvas raster, so it matches the
+     * design pixel for pixel; an invisible text layer on top of
+     * it (rendering mode 3) makes the same words selectable and
+     * searchable without changing anything visible.
+     */
+    function addPdfTextLayer(doc, ops, originX, originY, mmPerPx) {
+        (ops || []).forEach((op) => {
+            const text = pdfSafeText(op.text);
+            if (!text.trim() || !(op.size > 0)) return;
+            const sizePt = op.size * mmPerPx * 72 / 25.4;
+            if (sizePt < 1) return;
+            doc.setFont('helvetica', op.bold ? 'bold' : 'normal');
+            doc.setFontSize(sizePt);
+            const natural = doc.getTextWidth(text);
+            const target = op.width * mmPerPx;
+            const fontMm = sizePt * 25.4 / 72;
+            let charSpace = text.length > 1
+                ? (target - natural) / (text.length - 1) : 0;
+            charSpace = Math.max(-fontMm * 0.35,
+                Math.min(fontMm * 1.5, charSpace));
+            doc.text(text, originX + op.x * mmPerPx,
+                originY + op.y * mmPerPx, {
+                    renderingMode: 'invisible',
+                    align: op.align,
+                    angle: op.angle || 0,
+                    charSpace
+                });
+        });
     }
 
     function fileName(ext) {
@@ -7362,7 +7689,8 @@ function setupTool(root) {
         }
         viewport.addEventListener('pointerdown', (event) => {
             cancelLongPress();
-            if (!editorIsOpen() || event.pointerType === 'mouse'
+            if (!editorIsOpen() || editLocked()
+                || event.pointerType === 'mouse'
                 || (event.target.closest && event.target.closest(
                     '[data-pkcal-panel],[data-pkcal-export-panel],'
                     + '[data-pkcal-drawer],[data-pkcal-toolbar],'
@@ -7402,6 +7730,10 @@ function setupTool(root) {
             viewport.addEventListener(name, cancelLongPress, true));
         viewport.addEventListener('contextmenu', (event) => {
             if (!editorIsOpen()) return;
+            if (editLocked()) {
+                event.preventDefault();
+                return;
+            }
             if (Date.now() - longPressAt < 800) {
                 event.preventDefault();
                 return;
@@ -7527,7 +7859,7 @@ function setupTool(root) {
                     + 'fill="none" stroke="currentColor" stroke-width="1.8" '
                     + 'stroke-linecap="round" stroke-linejoin="round">'
                     + icons[key] + '</svg>';
-                b.disabled = disabled;
+                b.disabled = disabled || editLocked();
                 b.dataset.tooltip = config.labels[key];
                 b.setAttribute('aria-label', config.labels[key]);
                 b.addEventListener('click', (event) => {
@@ -7562,6 +7894,7 @@ function setupTool(root) {
             + 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round">'
             + '<path d="M12 5v14M5 12h14"/></svg><span></span>';
         add.querySelector('span').textContent = config.labels.add_page;
+        add.disabled = editLocked();
         add.dataset.tooltip = config.labels.add_page;
         add.setAttribute('aria-label', config.labels.add_page);
         add.addEventListener('click', addPage);
@@ -7571,6 +7904,7 @@ function setupTool(root) {
         const globalBox = document.createElement('input');
         globalBox.type = 'checkbox';
         globalBox.checked = !!state.globalEdit;
+        globalBox.disabled = editLocked();
         globalBox.addEventListener('change', () => {
             state.globalEdit = globalBox.checked;
             if (state.globalEdit) applyStyleToPages(state);
@@ -7649,6 +7983,7 @@ function setupTool(root) {
         fitStage();
     }
     function addPage() {
+        if (editLocked()) return;
         syncActivePage(state);
         const copy = pageSnapshot(state);
         copy.startMonth = (copy.startMonth % 12) + 1;
@@ -7658,6 +7993,7 @@ function setupTool(root) {
         switchPage(state.pages.length - 1);
     }
     function duplicatePage(index) {
+        if (editLocked()) return;
         syncActivePage(state);
         const copy = JSON.parse(JSON.stringify(state.pages[index]));
         copy.id = uniqueElementId('page');
@@ -7665,7 +8001,7 @@ function setupTool(root) {
         switchPage(index + 1);
     }
     function deletePage(index) {
-        if (state.pages.length < 2) return;
+        if (editLocked() || state.pages.length < 2) return;
         syncActivePage(state);
         state.pages.splice(index, 1);
         state.activePage = Math.max(0, Math.min(index, state.pages.length - 1));
@@ -7676,6 +8012,7 @@ function setupTool(root) {
         syncPanel(); render(); fitStage();
     }
     function movePage(index, dir) {
+        if (editLocked()) return;
         const next = index + dir;
         if (next < 0 || next >= state.pages.length) return;
         syncActivePage(state);
@@ -7797,7 +8134,7 @@ function setupTool(root) {
             });
         });
 
-        function exportWithOptions() {
+        function exportWithOptions(captureText) {
             const transparent = panel.querySelector(
                 '[data-pkcal-export-transparent]');
             const previousMode = state.bgMode;
@@ -7805,7 +8142,7 @@ function setupTool(root) {
                 state.bgMode = transparent.checked ? 'transparent' : 'color';
             }
             try {
-                return exportCanvas(opts.format, opts.scale);
+                return exportCanvas(opts.format, opts.scale, captureText);
             } finally {
                 state.bgMode = previousMode;
             }
@@ -7857,14 +8194,16 @@ function setupTool(root) {
                         pageStates.forEach((pageState, pageIndex) => {
                             state = { ...JSON.parse(JSON.stringify(pageState)),
                                 pages: savedState.pages, activePage: pageIndex };
-                            const off = exportWithOptions();
+                            const textOps = [];
+                            const off = exportWithOptions(textOps);
                             const spec = pageSpec(
                                 off.width / opts.scale,
                                 off.height / opts.scale);
                             if (!doc) {
                                 doc = new window.jspdf.jsPDF({
                                     orientation: spec.orientation,
-                                    unit: 'mm', format: spec.format
+                                    unit: 'mm', format: spec.format,
+                                    compress: true
                                 });
                             } else {
                                 doc.addPage(spec.format, spec.orientation);
@@ -7874,8 +8213,20 @@ function setupTool(root) {
                             const scale = Math.min(pageW / off.width, pageH / off.height);
                             const w = off.width * scale;
                             const h = off.height * scale;
-                            doc.addImage(off.toDataURL('image/jpeg', opts.quality / 100),
-                                'JPEG', (pageW - w) / 2, (pageH - h) / 2, w, h);
+                            const imageX = (pageW - w) / 2;
+                            const imageY = (pageH - h) / 2;
+                            /* Quality 100 embeds a lossless PNG, so
+                             * the PDF page is the canvas itself,
+                             * not a recompressed copy of it. */
+                            const lossless = opts.quality >= 100;
+                            doc.addImage(lossless
+                                ? off.toDataURL('image/png')
+                                : off.toDataURL('image/jpeg',
+                                    opts.quality / 100),
+                                lossless ? 'PNG' : 'JPEG',
+                                imageX, imageY, w, h);
+                            addPdfTextLayer(doc, textOps, imageX, imageY,
+                                w / (off.width / opts.scale));
                         });
                         state = savedState;
                         design = savedDesign;
@@ -7988,6 +8339,7 @@ function setupTool(root) {
     });
 
     function applyPreset(preset) {
+        if (editLocked()) return;
         delete images.background;
         if (state.globalEdit && state.pages && state.pages.length > 1) {
             syncActivePage(state);
@@ -8119,6 +8471,7 @@ function setupTool(root) {
         }));
     root.querySelectorAll('[data-pkcal-gallery-template]').forEach((card) =>
         card.addEventListener('click', () => {
+            if (editLocked()) return;
             const preset = (config.templates || []).find((item) =>
                 item.id === card.getAttribute('data-pkcal-gallery-template'));
             if (!preset) return;
@@ -8137,12 +8490,13 @@ function setupTool(root) {
         const years = config.years || [];
         const prev = root.querySelector('[data-pkcal-year-prev]');
         const next = root.querySelector('[data-pkcal-year-next]');
-        if (prev) prev.disabled = !years.length
+        if (prev) prev.disabled = editLocked() || !years.length
             || state.year <= Math.min(...years);
-        if (next) next.disabled = !years.length
+        if (next) next.disabled = editLocked() || !years.length
             || state.year >= Math.max(...years);
     }
     function setYear(year) {
+        if (editLocked()) return;
         const years = config.years || [];
         if (!years.length || years.indexOf(year) === -1
             || year === state.year) return;
@@ -8227,6 +8581,7 @@ function setupTool(root) {
         const panel = root.querySelector('[data-pkcal-settings-panel]');
         if (gear && panel) {
             gear.addEventListener('click', () => {
+                if (editLocked()) return;
                 panel.hidden = !panel.hidden;
                 gear.setAttribute('aria-expanded',
                     panel.hidden ? 'false' : 'true');

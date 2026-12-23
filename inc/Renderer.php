@@ -137,6 +137,7 @@ final class Renderer
             'designWidth' => 0,
             'designHeight' => 0,
             'lockAspect' => true,
+            'editLocked' => false,
             'dayNames' => ['', '', '', '', '', '', ''],
             'monthNames' => array_fill(0, 12, ''),
         ];
@@ -763,6 +764,10 @@ final class Renderer
             ],
             'lock' => __('Lock', 'padangkita-calendar-page'),
             'unlock' => __('Unlock', 'padangkita-calendar-page'),
+            'lock_editing' => __('Lock editing', 'padangkita-calendar-page'),
+            'unlock_editing' => __('Unlock editing', 'padangkita-calendar-page'),
+            'view_only' => __('View only', 'padangkita-calendar-page'),
+            'editing_locked_note' => __('View only. Editing is locked; unlock it in the left sidebar to make changes.', 'padangkita-calendar-page'),
             'opacity' => __('Opacity', 'padangkita-calendar-page'),
             'rotation' => __('Rotation', 'padangkita-calendar-page'),
             'select_all' => __('Select all', 'padangkita-calendar-page'),
@@ -940,6 +945,11 @@ final class Renderer
             . 'M7.4 16.6l-1.8 1.8"/>', 17);
         $html .= '<aside class="pkcal-action-panel" aria-label="'
             . esc_attr__('Download and edit', $t) . '">'
+            . '<p class="pkcal-lock-note" data-pkcal-lock-note hidden>'
+            . self::icon('<rect x="5" y="11" width="14" height="9"/>'
+                . '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 16)
+            . '<span>' . esc_html__('View only. Editing is locked; unlock it in the left sidebar to make changes.', $t)
+            . '</span></p>'
             . '<section class="pkcal-side-section" data-pkcal-side-section="options">'
             . '<div class="pkcal-side-section__head">'
             . '<button type="button" class="pkcal-side-section__toggle"'
@@ -1070,7 +1080,8 @@ final class Renderer
         $html .= '<noscript><style>.pkcal-app{display:none}'
             . '.pkcal-fallback{display:block}</style></noscript>';
         $html .= '<div class="pkcal-fallback">'
-            . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays)
+            . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays,
+                $defaults['language'])
             . '</div>';
         $html .= self::templatesPopupHtml();
         $html .= self::editorPopupsHtml();
@@ -1123,6 +1134,12 @@ final class Renderer
             'names' => self::calendarNames(),
             'legend' => self::legendLabels(),
             'holidays' => $holidays,
+            'holidayNameMode' => Admin::supported()['holidayNameMode'],
+            'holidayNames' => HolidayNames::translationsFor(
+                array_map(static fn (array $holiday): string => $holiday['name'],
+                    array_values($holidays)),
+                Admin::supported()['languages']
+            ),
             'decrees' => $decrees,
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'pdfUrl' => PKCAL_URL . 'assets/vendor/jspdf-2.5.2.umd.min.js',
@@ -1518,6 +1535,16 @@ final class Renderer
                 . self::icon($path, 21)
                 . '<span>' . esc_html($label) . '</span></button>';
         }
+        $html .= '<button type="button"'
+            . ' class="pkcal-rail__btn pkcal-rail__btn--lock"'
+            . ' data-pkcal-lock-edit aria-pressed="false"'
+            . ' aria-label="' . esc_attr__('Lock editing', $t) . '"'
+            . ' title="' . esc_attr__('Lock editing', $t) . '">'
+            . '<span data-pkcal-lock-icon aria-hidden="true">'
+            . self::icon('<rect x="5" y="11" width="14" height="9"/>'
+                . '<path d="M8 11V7a4 4 0 0 1 7.8-1.2"/>', 21)
+            . '</span><span data-pkcal-lock-label>'
+            . esc_html__('Lock', $t) . '</span></button>';
         return $html . '</nav>';
     }
 
@@ -2050,19 +2077,26 @@ final class Renderer
     }
 
     /** @param array<string, array{name:string, type:string}> $holidays */
-    private static function monthHtml(int $year, int $month, array $holidays): string
+    private static function monthHtml(
+        int $year, int $month, array $holidays, string $language = 'en'
+    ): string
     {
         $today = Frontend::today();
         $first = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month), $today->getTimezone());
         $lead = (int) $first->format('N') - 1;
         $cells = (int) (ceil(($lead + (int) $first->format('t')) / 7) * 7);
         $cursor = $first->modify("-{$lead} days");
-        $html = '<section><h2>' . esc_html(self::monthNames('id')[$month - 1] . ' ' . $year)
+        $html = '<section><h2>' . esc_html(self::monthNames($language)[$month - 1] . ' ' . $year)
             . '</h2><div class="pkcal-fallback__grid">';
         for ($cell = 0; $cell < $cells; $cell++) {
             $iso = $cursor->format('Y-m-d');
             $holiday = $holidays[$iso] ?? null;
-            $html .= '<span' . ($holiday ? ' title="' . esc_attr($holiday['name']) . '"' : '')
+            $mode = Admin::supported()['holidayNameMode'];
+            $holidayName = $holiday === null ? '' : ($mode === 'official'
+                ? $holiday['name']
+                : HolidayNames::translate($holiday['name'],
+                    $mode === 'english' ? 'en' : $language));
+            $html .= '<span' . ($holiday ? ' title="' . esc_attr($holidayName) . '"' : '')
                 . '>' . esc_html($cursor->format('j')) . '</span>';
             $cursor = $cursor->modify('+1 day');
         }
