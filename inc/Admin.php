@@ -17,8 +17,8 @@ final class Admin
 
     /** @var array<string, string> */
     public const LANGUAGES = [
-        'id' => 'Bahasa Indonesia',
         'en' => 'English',
+        'id' => 'Bahasa Indonesia',
     ];
 
     /** @var string[] */
@@ -201,16 +201,15 @@ final class Admin
     }
 
     /*
-     * Base language follows the site locale when the admin supports it;
-     * otherwise the first supported language. The visitor can switch
-     * the calendar language on the front page without touching the
-     * site language.
+     * English is the default calendar language when the admin supports
+     * it; otherwise the first supported language. The visitor can
+     * switch the calendar language on the front page without touching
+     * the site language.
      */
     public static function initialLanguage(): string
     {
         $languages = self::supported()['languages'];
-        $site = strtolower(substr((string) get_locale(), 0, 2));
-        return in_array($site, $languages, true) ? $site : $languages[0];
+        return in_array('en', $languages, true) ? 'en' : $languages[0];
     }
 
     public static function renderPage(): void

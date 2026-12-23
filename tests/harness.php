@@ -337,16 +337,18 @@ check('years ahead clamped 1-10', Admin::sanitize(['yearsAhead' => 99])['yearsAh
     && Admin::sanitize(['yearsAhead' => 0])['yearsAhead'] === 1);
 check('bad year mode falls back', Admin::sanitize(['yearMode' => 'nope'])['yearMode'] === 'ahead');
 
-// Initial language follows site locale within supported list.
+// English is the default initial language when supported.
 $GLOBALS['option'] = ['countries' => ['id', 'us'], 'languages' => ['en', 'id']];
 $GLOBALS['locale'] = 'id_ID';
-check('initial language id from site locale', Admin::initialLanguage() === 'id');
+check('initial language en by default on id site', Admin::initialLanguage() === 'en');
 $GLOBALS['locale'] = 'en_US';
 check('initial language en from site locale', Admin::initialLanguage() === 'en');
+$GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id']];
+check('initial language falls back to first supported', Admin::initialLanguage() === 'id');
 $GLOBALS['option'] = ['countries' => ['us'], 'languages' => ['en']];
-check('initial language falls back to first supported', Admin::initialLanguage() === 'id' || Admin::initialLanguage() === 'en');
 $GLOBALS['locale'] = 'id_ID';
 check('initial language en when id unsupported', Admin::initialLanguage() === 'en');
+check('english listed first', array_key_first(Admin::LANGUAGES) === 'en');
 
 // Holiday data.
 $years = Holidays::years();
@@ -372,7 +374,7 @@ check('templates cover layouts', count(array_unique(array_column(
     array_column($templates, 'settings'), 'layout'))) >= 4);
 check('payload templates shape', ($payload['templates'][0]['id'] ?? '') === 'year-grid'
     && isset($payload['templates'][0]['settings']['colors']['headerBg']));
-check('defaults language follows site', $defaults['language'] === 'id');
+check('defaults language falls back when en unsupported', $defaults['language'] === 'id');
 check('defaults saturday not red, sunday red',
     $defaults['colors']['saturday'] === '#2563eb' && $defaults['colors']['sunday'] === '#d92323'
     && $defaults['colors']['headerBg'] === '#ffffff'
