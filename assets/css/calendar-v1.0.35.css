@@ -1969,13 +1969,21 @@ html body .padangkita-calendar-page .pkcal-app.is-preview .pkcal-canvas-box,
 html body .padangkita-calendar-page .pkcal-app.is-preview .pkcal-canvas { touch-action: none;
     overscroll-behavior: none; }
 
-/* Landing swipe turns the month page; vertical stays page scroll. */
+/* Landing swipe turns the month page; vertical stays page scroll.
+ * Pinch zoom is handled in JS (pan-y excludes browser pinch zoom);
+ * once zoomed the sheet owns touch so one finger pans it. */
 html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-viewport,
 html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-transform,
 html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-canvas-box,
 html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-canvas,
 html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-overlay {
     touch-action: pan-y; }
+html body .padangkita-calendar-page .pkcal-app.is-landing-zoomed:not(.is-editor-open):not(.is-preview) .pkcal-viewport,
+html body .padangkita-calendar-page .pkcal-app.is-landing-zoomed:not(.is-editor-open):not(.is-preview) .pkcal-transform,
+html body .padangkita-calendar-page .pkcal-app.is-landing-zoomed:not(.is-editor-open):not(.is-preview) .pkcal-canvas-box,
+html body .padangkita-calendar-page .pkcal-app.is-landing-zoomed:not(.is-editor-open):not(.is-preview) .pkcal-canvas,
+html body .padangkita-calendar-page .pkcal-app.is-landing-zoomed:not(.is-editor-open):not(.is-preview) .pkcal-overlay {
+    touch-action: none; overscroll-behavior: none; }
 
 /* Editor touch: the stage owns touch gestures, panels keep
  * their own scrolling, handles get a finger-sized hit area. */

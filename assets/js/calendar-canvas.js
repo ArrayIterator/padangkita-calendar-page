@@ -2154,6 +2154,7 @@ function setupTool(root) {
             }
         }
         viewTouched = false;
+        if (app) app.classList.remove('is-landing-zoomed');
         applyView();
     }
 
@@ -8852,28 +8853,152 @@ function setupTool(root) {
     const pagerNext = root.querySelector('[data-pkcal-preview-next]');
     if (pagerNext) pagerNext.addEventListener('click', () =>
         switchPage(state.activePage + 1));
-    /* Landing swipe turns the month page, never pans the sheet:
-     * swipe left for the next month, right for the previous.
-     * Vertical movement stays page scroll (touch-action: pan-y
-     * in CSS hands it to the browser, which cancels the swipe). */
+    /*
+     * Landing preview gestures: at fit size a horizontal swipe
+     * turns the month page and vertical movement stays page
+     * scroll (touch-action: pan-y hands it to the browser,
+     * which cancels the swipe). Two fingers pinch zoom the
+     * sheet around their midpoint instead of zooming the page;
+     * while zoomed, one finger pans the sheet and pinching back
+     * to fit size restores swipe and page scroll.
+     */
     const landingViewport = root.querySelector('[data-pkcal-viewport]');
     if (landingViewport) {
+        const landingPointers = new Map();
         let swipe = null;
+        let landingPinch = null;
+        let landingFitScale = 0;
+        let suppressActionClickUntil = 0;
+        const landingApp = () => root.querySelector('[data-pkcal-app]');
+        const landingZoomed = () => {
+            const app = landingApp();
+            return !!(app && app.classList.contains('is-landing-zoomed'));
+        };
+        function clampLandingView(next) {
+            const w = design.w * next.scale;
+            const h = design.h * next.scale;
+            const vw = landingViewport.clientWidth;
+            const vh = landingViewport.clientHeight;
+            return { scale: next.scale,
+                x: w <= vw ? (vw - w) / 2
+                    : Math.min(0, Math.max(vw - w, next.x)),
+                y: h <= vh ? (vh - h) / 2
+                    : Math.min(0, Math.max(vh - h, next.y)) };
+        }
+        function syncLandingZoom() {
+            const app = landingApp();
+            if (!app) return;
+            const zoomed = landingFitScale > 0
+                && view.scale > landingFitScale * 1.02;
+            app.classList.toggle('is-landing-zoomed', zoomed);
+            if (zoomed) {
+                app.classList.remove('is-preview-actions-visible');
+            }
+        }
         landingViewport.addEventListener('pointerdown', (event) => {
             if (editorIsOpen() || previewIsOpen()) return;
             if (event.pointerType === 'mouse') return;
-            if (event.target.closest
-                && event.target.closest('.pkcal-preview-actions')) return;
-            swipe = { id: event.pointerId, x: event.clientX,
-                y: event.clientY, time: event.timeStamp };
+            const onActions = !!(event.target.closest
+                && event.target.closest('.pkcal-preview-actions'));
+            if (landingZoomed()) {
+                try {
+                    landingViewport.setPointerCapture(event.pointerId);
+                } catch (err) { /* capture is best effort */ }
+            }
+            landingPointers.set(event.pointerId, {
+                x: event.clientX, y: event.clientY,
+                time: event.timeStamp
+            });
+            if (landingPointers.size === 2) {
+                swipe = null;
+                suppressActionClickUntil = event.timeStamp + 500;
+                landingPointers.forEach((point, id) => {
+                    try {
+                        landingViewport.setPointerCapture(id);
+                    } catch (err) { /* capture is best effort */ }
+                });
+                if (!landingZoomed()) landingFitScale = view.scale;
+                const [a, b] = [...landingPointers.values()];
+                landingPinch = {
+                    distance: Math.hypot(a.x - b.x, a.y - b.y),
+                    midX: (a.x + b.x) / 2,
+                    midY: (a.y + b.y) / 2
+                };
+            } else if (landingPointers.size === 1 && !landingZoomed()
+                && !onActions) {
+                swipe = { id: event.pointerId, x: event.clientX,
+                    y: event.clientY, time: event.timeStamp };
+            }
+        });
+        landingViewport.addEventListener('pointermove', (event) => {
+            if (!landingPointers.has(event.pointerId)
+                || editorIsOpen() || previewIsOpen()) return;
+            const prev = landingPointers.get(event.pointerId);
+            landingPointers.set(event.pointerId, { ...prev,
+                x: event.clientX, y: event.clientY });
+            if (landingPointers.size === 2 && landingPinch) {
+                event.preventDefault();
+                suppressActionClickUntil = event.timeStamp + 500;
+                const [a, b] = [...landingPointers.values()];
+                const distance = Math.hypot(a.x - b.x, a.y - b.y);
+                const midX = (a.x + b.x) / 2;
+                const midY = (a.y + b.y) / 2;
+                const rect = landingViewport.getBoundingClientRect();
+                if (landingPinch.distance > 0 && distance > 0
+                    && landingFitScale > 0) {
+                    const maxScale = Math.min(4,
+                        Math.max(1, landingFitScale * 4));
+                    const scale = Math.max(landingFitScale,
+                        Math.min(maxScale,
+                            view.scale * distance / landingPinch.distance));
+                    view = zoomAt(view, midX - rect.left,
+                        midY - rect.top, scale / view.scale);
+                }
+                view = clampLandingView({ ...view,
+                    x: view.x + midX - landingPinch.midX,
+                    y: view.y + midY - landingPinch.midY });
+                landingPinch = { distance, midX, midY };
+                viewTouched = true;
+                syncLandingZoom();
+                applyView();
+            } else if (landingPointers.size === 1 && landingZoomed()) {
+                event.preventDefault();
+                view = clampLandingView({ ...view,
+                    x: view.x + event.clientX - prev.x,
+                    y: view.y + event.clientY - prev.y });
+                viewTouched = true;
+                applyView();
+            }
         });
         ['pointerup', 'pointercancel'].forEach((name) =>
-            landingViewport.addEventListener(name, (event) => {
+            window.addEventListener(name, (event) => {
+                if (!landingPointers.has(event.pointerId)) return;
+                const wasPinch = !!landingPinch;
+                landingPointers.delete(event.pointerId);
+                if (landingPointers.size < 2) landingPinch = null;
+                if (landingPointers.size === 1) {
+                    /* The remaining finger pans from where it is;
+                     * it must not jump or turn into a page swipe. */
+                    const [id, point] = [...landingPointers.entries()][0];
+                    landingPointers.set(id, { ...point,
+                        time: event.timeStamp });
+                    swipe = null;
+                }
+                if (wasPinch) {
+                    swipe = null;
+                    suppressActionClickUntil = event.timeStamp + 500;
+                    if (!landingPointers.size && landingFitScale > 0
+                        && view.scale <= landingFitScale * 1.02
+                        && !editorIsOpen() && !previewIsOpen()) {
+                        fitStage();
+                    }
+                    return;
+                }
                 if (!swipe || event.pointerId !== swipe.id) return;
                 const start = swipe;
                 swipe = null;
                 if (name !== 'pointerup' || editorIsOpen()
-                    || previewIsOpen()) return;
+                    || previewIsOpen() || landingZoomed()) return;
                 const dx = event.clientX - start.x;
                 const dy = event.clientY - start.y;
                 if (Math.abs(dx) < 48
@@ -8882,11 +9007,21 @@ function setupTool(root) {
                 const total = (state.pages || []).length;
                 const next = state.activePage + (dx < 0 ? 1 : -1);
                 if (total < 2 || next < 0 || next >= total) return;
-                const app = root.querySelector('[data-pkcal-app]');
+                const app = landingApp();
                 if (app) app.classList.remove(
                     'is-preview-actions-visible');
                 switchPage(next);
-            }));
+            }, true));
+        /* A pinch that starts on the center preview buttons
+         * must not fire their click when the fingers lift. */
+        landingViewport.addEventListener('click', (event) => {
+            if (event.timeStamp >= suppressActionClickUntil) return;
+            if (event.target.closest
+                && event.target.closest('.pkcal-preview-actions')) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, true);
     }
     root.querySelectorAll('[data-pkcal-download-default]').forEach((btn) => {
         btn.addEventListener('click', () => {
