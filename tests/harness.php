@@ -1387,6 +1387,13 @@ check('download export loading disables trigger and items',
     str_contains($canvasJs, '[data-pkcal-download-trigger]')
     && str_contains($canvasJs, 'landingBtns.forEach')
     && str_contains($canvasJs, 'run(btn,'));
+check('repeat downloads use in-document anchor and bounded waits',
+    str_contains($canvasJs, 'function saveBlob(blob, name)')
+    && str_contains($canvasJs, 'wrapper.appendChild(a);')
+    && str_contains($canvasJs, "saveBlob(doc.output('blob'), fileName('pdf'));")
+    && !str_contains($canvasJs, 'doc.save(')
+    && str_contains($canvasJs, 'setTimeout(finish, 120);')
+    && str_contains($canvasJs, "'encode timeout'"));
 check('button contrast and year control narrow width',
     str_contains($css, '.pkcal-action-panel .pkcal-btn { background: #fff; color: #052962;')
     && str_contains($css, '.pkcal-action-panel .pkcal-open-editor { background: #052962; color: #fff;')

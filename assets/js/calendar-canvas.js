@@ -7368,6 +7368,24 @@ function setupTool(root) {
             + String(state.startMonth).padStart(2, '0') + '.' + ext;
     }
 
+    /* The anchor must live in the document when clicked: a
+     * detached anchor downloads once on Chrome Android and
+     * silently does nothing on the next click. The blob URL
+     * also outlives the click by a minute, because the phone
+     * download manager may only start reading it after the
+     * download dialog is confirmed. */
+    function saveBlob(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.style.display = 'none';
+        wrapper.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
     /*
      * Right-click menu, Canva style: actions depend on the element
      * under the cursor. Native menu is suppressed on the stage only.
@@ -8221,16 +8239,31 @@ function setupTool(root) {
         }
 
         /* Hand the main thread back so the spinner paints and the
-         * page stays responsive between heavy export steps. */
+         * page stays responsive between heavy export steps. The
+         * timeout race matters on phones: requestAnimationFrame
+         * stops while the download dialog or another app is in
+         * front, and a frame that never comes would leave the
+         * export marked busy, so every later download click
+         * would do nothing. */
         function yieldFrame() {
             return new Promise((resolve) => {
-                requestAnimationFrame(() => setTimeout(resolve, 0));
+                let done = false;
+                const finish = () => {
+                    if (done) return;
+                    done = true;
+                    setTimeout(resolve, 0);
+                };
+                requestAnimationFrame(finish);
+                setTimeout(finish, 120);
             });
         }
 
         function canvasBlob(canvas, type, quality) {
             return new Promise((resolve, reject) => {
+                const timer = setTimeout(
+                    () => reject(new Error('encode timeout')), 30000);
                 canvas.toBlob((blob) => {
+                    clearTimeout(timer);
                     if (blob) resolve(blob);
                     else reject(new Error('encode'));
                 }, type, quality);
@@ -8263,26 +8296,23 @@ function setupTool(root) {
                     const indexes = scope === 'all'
                         ? state.pages.map((page, index) => index)
                         : [state.activePage || 0];
-                    const savePage = (index) => new Promise((resolve, reject) => {
+                    const savePage = (index) => {
                         const pageState = savedState.pages[index].state;
                         state = { ...JSON.parse(JSON.stringify(pageState)),
                             pages: savedState.pages, activePage: index };
-                        exportWithOptions().toBlob((blob) => {
-                            if (!blob) { reject(new Error('png')); return; }
-                            const a = document.createElement('a');
-                            a.href = URL.createObjectURL(blob);
-                            a.download = indexes.length > 1
-                                ? fileName('png').replace(/\.png$/,
-                                    '-page-' + (index + 1) + '.png')
-                                : fileName('png');
-                            a.click();
-                            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-                            setTimeout(resolve, 350);
-                        }, 'image/png');
-                    });
+                        return canvasBlob(exportWithOptions(), 'image/png')
+                            .then((blob) => {
+                                saveBlob(blob, indexes.length > 1
+                                    ? fileName('png').replace(/\.png$/,
+                                        '-page-' + (index + 1) + '.png')
+                                    : fileName('png'));
+                                return new Promise((resolve) =>
+                                    setTimeout(resolve, 350));
+                            });
+                    };
                     return indexes.reduce((chain, index) =>
                         chain.then(() => savePage(index)), Promise.resolve())
-                        .then(() => {
+                        .finally(() => {
                             state = savedState;
                             design = savedDesign;
                             render();
@@ -8374,7 +8404,10 @@ function setupTool(root) {
                             render();
                         }
                         await yieldFrame();
-                        doc.save(fileName('pdf'));
+                        /* Not the jsPDF save helper: it clicks a
+                         * detached anchor, which Chrome Android
+                         * honours once and then ignores. */
+                        saveBlob(doc.output('blob'), fileName('pdf'));
                     });
                 }
                 return null;
@@ -8720,13 +8753,12 @@ function setupTool(root) {
             btn.innerHTML = '<span class="pkcal-btn__spinner"'
                 + ' aria-hidden="true"></span> ' + config.labels.preparing;
             ensureDesignFonts().then(() => new Promise((resolve, reject) => {
+                const timer = setTimeout(
+                    () => reject(new Error('png timeout')), 30000);
                 exportCanvas('png', 2).toBlob((blob) => {
+                    clearTimeout(timer);
                     if (!blob) { reject(new Error('png')); return; }
-                    const a = document.createElement('a');
-                    a.href = URL.createObjectURL(blob);
-                    a.download = fileName('png');
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                    saveBlob(blob, fileName('png'));
                     resolve();
                 }, 'image/png');
             })).catch(() => setStatus(config.labels.export_failed))
