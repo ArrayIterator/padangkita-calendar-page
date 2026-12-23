@@ -45,6 +45,28 @@ final class Frontend
     }
 
     /*
+     * SEO plugins print their own robots meta and ignore wp_robots,
+     * so the editor switch must speak their filters too.
+     *
+     * @param array<string, string> $robots
+     * @return array<string, string>
+     */
+    public static function seoRobots(array $robots): array
+    {
+        if (self::isEditorRequest()) {
+            $robots = array_diff($robots, ['index', 'follow']);
+            $robots['index'] = 'noindex';
+            $robots['follow'] = 'nofollow';
+        }
+        return $robots;
+    }
+
+    public static function yoastRobots(string $robots): string
+    {
+        return self::isEditorRequest() ? 'noindex, nofollow' : $robots;
+    }
+
+    /*
      * The editor page is a tool, not a page view: ad network
      * scripts printed into wp_head/wp_footer by other plugins
      * (Site Kit AdSense and friends) are removed so auto ads can

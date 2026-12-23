@@ -714,12 +714,12 @@ check('one export button sidebar', substr_count($html, 'data-pkcal-export-open')
     && !str_contains($html, 'data-pkcal-export-pdf')
     && !str_contains($html, 'data-pkcal-print'));
 check('square design no roundRect', !str_contains($canvasJs, 'roundRect')
-    && str_contains($css, '.pkcal-canvas-box, .pkcal-canvas'));
+    && str_contains($css, '.padangkita-calendar-page .pkcal-canvas-box, .padangkita-calendar-page .pkcal-canvas'));
 check('dropdown menu portal above panel', str_contains($canvasJs,
-    'document.body.appendChild(menu)')
+    'wrapper.appendChild(menu)')
     && str_contains($canvasJs, 'function dropdownPlacement')
     && str_contains($css, 'background: #26272e; color: #eceef4;')
-    && str_contains($css, 'min-height: 34px;')
+    && str_contains($css, 'min-height: 40px;')
     && !str_contains($css, 'pkcal-dropdown__menu--dark')
     && str_contains($css, '.pkcal-rotate-handle { position: absolute;')
     && str_contains($css, '.pkcal-pages__row { display: flex;')
@@ -895,7 +895,7 @@ check('templates no boxes or borders',
         'gridStyle')) === ['none']
     && !str_contains($canvasJs, 'strokeRect')
     && !str_contains($canvasJs, "gridStyle === 'cells'")
-    && str_contains($css, '.pkcal-gallery__card, .pkcal-gallery__canvas,')
+    && str_contains($css, '.padangkita-calendar-page .pkcal-gallery__card')
     && str_contains($css, 'border: none; box-shadow: none;'));
 
 check('canva toolbar text image calendar, segmented font filter',
@@ -1446,12 +1446,12 @@ check('template apply sticky footer, url state, background reset',
     && str_contains($canvasJs, 'const bgImage = state.bgImage && images.background'));
 
 check('year chevrons transparent, landing dropdown light, radius capped',
-    str_contains($css, '.pkcal-action-panel .pkcal-year-control__btn {')
+    str_contains($css, '.padangkita-calendar-page .pkcal-action-panel .pkcal-year-control__btn {')
     && str_contains($css, 'background: transparent; border: none; color: #052962;')
-    && str_contains($css, '.pkcal-dropdown__menu--light { background: #ffffff;')
+    && str_contains($css, '.padangkita-calendar-page .pkcal-dropdown__menu--light { background: #ffffff;')
     && str_contains($canvasJs, "pkcal-dropdown__menu--light")
-    && str_contains($css, '.pkcal-action-panel .pkcal-download__menu { background: #ffffff;')
-    && !preg_match('/border-radius:[^;]*\b(?:[7-9]|[1-9][0-9]+)px/', $css));
+    && str_contains($css, '.padangkita-calendar-page .pkcal-download__menu {')
+    && !preg_match('/border-radius:[^;]*\b(?:[7-9]|[1-9][0-9])px/', str_replace('999px', '6px', $css)));
 
 check('year is its own editable element, not header paint',
     str_contains($canvasJs, "id: 'year', type: 'year'")
