@@ -615,6 +615,11 @@ check('no native select or color input in render', !str_contains($html, '<select
     && !str_contains($html, 'type="color"'));
 $canvasJs = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
 $css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
+check('topbar actions right, new design visible in topbar',
+    str_contains($css, '.pkcal-topbar__actions {')
+    && str_contains($css, 'margin-left: auto; justify-content: flex-end;')
+    && substr_count($html, 'data-pkcal-reset') >= 2
+    && strpos($html, 'data-pkcal-reset') < strpos($html, 'data-pkcal-undo'));
 check('dark landing contrast for dark themes',
     str_contains($css, 'html[data-color-scheme="dark"] body .padangkita-calendar-page.pkcal-shell')
     && str_contains($css, '@media (prefers-color-scheme: dark)')

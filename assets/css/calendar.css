@@ -2278,3 +2278,10 @@ html body .padangkita-calendar-page.pkcal-shell .pkcal-action-panel .pkcal-downl
     border: 1px solid #052962; }
 html body .padangkita-calendar-page.pkcal-shell .pkcal-action-panel .pkcal-download__trigger:hover {
     background: #0a3a7d; color: #ffffff; }
+
+/* Topbar actions pinned right even when the title is hidden
+ * on narrow screens; new-design sits with the other actions. */
+html body .padangkita-calendar-page .pkcal-topbar {
+    justify-content: space-between; }
+html body .padangkita-calendar-page .pkcal-topbar__actions {
+    margin-left: auto; justify-content: flex-end; }

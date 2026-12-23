@@ -3702,8 +3702,9 @@ function setupTool(root) {
                     Number(input.value));
             });
         });
-        const reset = root.querySelector('[data-pkcal-reset]');
-        if (reset) reset.addEventListener('click', openResetConfirm);
+        root.querySelectorAll('[data-pkcal-reset]').forEach((reset) => {
+            reset.addEventListener('click', openResetConfirm);
+        });
         const fontOpen = root.querySelector('[data-pkcal-font-open]');
         if (fontOpen) fontOpen.addEventListener('click', () => openFontPicker(null));
     }
