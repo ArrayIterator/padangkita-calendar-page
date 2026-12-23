@@ -1007,12 +1007,14 @@ final class Renderer
             . (count(Admin::supportedCountries()) > 1
                 ? self::select('country', __('Country', 'padangkita-calendar-page'),
                     $countryOptions, $defaults['countryChoice']) : '')
-            . self::select('language', __('Language', 'padangkita-calendar-page'),
-                array_intersect_key(Admin::LANGUAGES,
-                    array_flip(Admin::supported()['languages'])),
-                $defaults['language'])
+            . (count(Admin::supported()['languages']) > 1
+                ? self::select('language', __('Language', 'padangkita-calendar-page'),
+                    array_intersect_key(Admin::LANGUAGES,
+                        array_flip(Admin::supported()['languages'])),
+                    $defaults['language']) : '')
             . '</div>'
-            . '<div class="pkcal-year-control" role="group" aria-label="'
+            . (count(Admin::allowedYears()) > 1
+                ? '<div class="pkcal-year-control" role="group" aria-label="'
             . esc_attr__('Year', 'padangkita-calendar-page') . '">'
             . '<span class="pkcal-year-control__label">'
             . esc_html__('Year', 'padangkita-calendar-page') . '</span>'
@@ -1026,7 +1028,7 @@ final class Renderer
             . '<button type="button" class="pkcal-btn pkcal-year-control__btn"'
             . ' data-pkcal-year-next aria-label="'
             . esc_attr__('Next year', 'padangkita-calendar-page')
-            . '">&rsaquo;</button></div>'
+            . '">&rsaquo;</button></div>' : '')
             . '<button type="button" class="pkcal-settings-toggle"'
             . ' data-pkcal-settings-gear aria-expanded="false"'
             . ' aria-controls="pkcal-settings-panel">'
@@ -1778,9 +1780,11 @@ final class Renderer
             (count(Admin::supportedCountries()) > 1
                 ? self::select('country', __('Country', $t), $countryOptions,
                     $d['countryChoice']) : '')
-            . self::select('language', __('Language', $t),
-                array_intersect_key(Admin::LANGUAGES, array_flip(Admin::supported()['languages'])),
-                $d['language'])
+            . (count(Admin::supported()['languages']) > 1
+                ? self::select('language', __('Language', $t),
+                    array_intersect_key(Admin::LANGUAGES,
+                        array_flip(Admin::supported()['languages'])),
+                    $d['language']) : '')
             . self::check('showHolidays', __('Show holidays', $t), true)
             . self::check('showHolidayLabel', __('Holiday label on date', $t),
                 $d['showHolidayLabel'])

@@ -33,7 +33,7 @@ final class Admin
     ];
 
     /** @var string[] */
-    public const YEAR_MODES = ['this_year', 'ahead', 'custom'];
+    public const YEAR_MODES = ['only_year', 'this_year', 'ahead', 'custom'];
 
     /** @var string[] */
     public const DEFAULT_YEAR_MODES = ['auto', 'current', 'next'];
@@ -93,7 +93,7 @@ final class Admin
 
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
+     *     onlyYear:int, yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
      *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
      *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
      *     holidayNameMode:string}
@@ -105,6 +105,7 @@ final class Admin
             'countries' => array_keys(Holidays::countries()),
             'languages' => array_keys(self::LANGUAGES),
             'yearMode' => 'ahead',
+            'onlyYear' => $thisYear + 1,
             'yearsAhead' => 1,
             'yearFrom' => $thisYear,
             'yearTo' => $thisYear + 1,
@@ -122,7 +123,7 @@ final class Admin
     /**
      * @param mixed $value
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
+     *     onlyYear:int, yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
      *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
      *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
      *     holidayNameMode:string}
@@ -168,6 +169,7 @@ final class Admin
             'countries' => $countries !== [] ? $countries : $defaults['countries'],
             'languages' => $languages !== [] ? $languages : $defaults['languages'],
             'yearMode' => in_array($mode, self::YEAR_MODES, true) ? $mode : $defaults['yearMode'],
+            'onlyYear' => self::clampInt($value['onlyYear'] ?? $defaults['onlyYear'], 1900, 2200),
             'yearsAhead' => self::clampInt($value['yearsAhead'] ?? $defaults['yearsAhead'], 1, 10),
             'yearFrom' => $from,
             'yearTo' => min($to, $from + 50),
@@ -218,7 +220,7 @@ final class Admin
 
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
+     *     onlyYear:int, yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
      *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
      *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
      *     holidayNameMode:string}
@@ -247,6 +249,9 @@ final class Admin
     public static function allowedYearsFor(array $config, int $thisYear): array
     {
         $mode = (string) ($config['yearMode'] ?? 'ahead');
+        if ($mode === 'only_year') {
+            return [self::clampInt($config['onlyYear'] ?? $thisYear + 1, 1900, 2200)];
+        }
         if ($mode === 'this_year') {
             return [$thisYear];
         }
@@ -355,6 +360,7 @@ final class Admin
         }
         echo '<h2>' . esc_html__('Supported Years', $t) . '</h2>';
         $modes = [
+            'only_year' => __('Only year', $t),
             'this_year' => __('This year only', $t),
             'ahead' => __('This year and years ahead', $t),
             'custom' => __('Custom range, from year to year', $t),
@@ -365,6 +371,9 @@ final class Admin
                 . ($supported['yearMode'] === $mode ? ' checked' : '')
                 . '> ' . esc_html($label) . '</label>';
         }
+        echo '<p><label>' . esc_html__('Only year', $t)
+            . ' <input type="number" name="' . esc_attr(self::OPTION) . '[onlyYear]"'
+            . ' value="' . (int) $supported['onlyYear'] . '" min="1900" max="2200"></label></p>';
         echo '<p><label>' . esc_html__('Years ahead', $t)
             . ' <input type="number" name="' . esc_attr(self::OPTION) . '[yearsAhead]"'
             . ' value="' . (int) $supported['yearsAhead'] . '" min="1" max="10"></label></p>';

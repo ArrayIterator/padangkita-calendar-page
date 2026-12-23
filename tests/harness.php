@@ -376,6 +376,8 @@ check('sanitize non-array falls back', Admin::sanitize('x') === Admin::defaults(
 // Supported years modes.
 check('default years this year +1', Admin::allowedYears() === [2026, 2027]);
 check('this year only', Admin::allowedYearsFor(['yearMode' => 'this_year'], 2026) === [2026]);
+check('only year 2027', Admin::allowedYearsFor(['yearMode' => 'only_year', 'onlyYear' => 2027], 2026) === [2027]);
+check('only year sanitize clamp', Admin::sanitize(['yearMode' => 'only_year', 'onlyYear' => 9999])['onlyYear'] === 2200);
 check('years ahead 3', Admin::allowedYearsFor(['yearMode' => 'ahead', 'yearsAhead' => 3], 2026)
     === [2026, 2027, 2028, 2029]);
 check('custom range past and future',

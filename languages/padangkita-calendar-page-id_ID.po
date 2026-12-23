@@ -1852,3 +1852,6 @@ msgstr "PNG - Semua halaman"
 
 msgid "PNG - Current page"
 msgstr "PNG - Halaman ini"
+
+msgid "Only year"
+msgstr "Hanya tahun"
