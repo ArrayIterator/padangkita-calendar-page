@@ -585,19 +585,19 @@ check('no native select or color input in render', !str_contains($html, '<select
 $canvasJs = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
 $css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
 check('dark landing contrast for dark themes',
-    str_contains($css, 'html[data-color-scheme="dark"] .padangkita-calendar.pkcal-shell')
+    str_contains($css, 'html[data-color-scheme="dark"] .padangkita-calendar-page.pkcal-shell')
     && str_contains($css, '@media (prefers-color-scheme: dark)')
     && str_contains($css, '--pkcal-landing-ink: #f2f2f0;')
-    && str_contains($css, '.padangkita-calendar.pkcal-shell .pkcal-tool__head .pkcal-tool__title {')
-    && str_contains($css, '.padangkita-calendar:not(.padangkita-calendar--editor) {')
+    && str_contains($css, '.padangkita-calendar-page.pkcal-shell .pkcal-tool__head .pkcal-tool__title {')
+    && str_contains($css, '.padangkita-calendar-page:not(.padangkita-calendar-page--editor) {')
     && str_contains($css, 'background: var(--kk-paper, #f4f6f9);')
     && str_contains($css, 'background: var(--kk-paper, #121212);')
     && str_contains($css, '.pkcal-side-section { background: var(--pkcal-landing-surface);'));
-check('all css scoped inside padangkita-calendar wrapper',
+check('all css scoped inside padangkita-calendar-page wrapper',
     !str_contains($css, "\n.pkcal-")
     && !str_contains($css, 'body.pkcal-body')
-    && str_contains($css, '.padangkita-calendar .pkcal-tool__title {')
-    && str_contains($css, 'body:has(.padangkita-calendar--scroll-lock)'));
+    && str_contains($css, '.padangkita-calendar-page .pkcal-tool__title {')
+    && str_contains($css, 'body:has(.padangkita-calendar-page--scroll-lock)'));
 check('no dashed lines in css', !str_contains($css, 'dashed'));
 check('flat buttons, no translate or scale theatrics',
     !str_contains($css, 'translateY(')
@@ -630,7 +630,7 @@ check('shell pinned below admin bar, page cannot scroll',
     str_contains($css, '--pkcal-admin-bar: 32px')
     && str_contains($css, '--pkcal-admin-bar: 46px')
     && str_contains($css, 'top: var(--pkcal-admin-bar, 0px)')
-    && str_contains($css, '.padangkita-calendar--editor { margin: 0; overflow: hidden;'));
+    && str_contains($css, '.padangkita-calendar-page--editor { margin: 0; overflow: hidden;'));
 check('custom dropdown and color popover in js',
     str_contains($canvasJs, 'function createDropdown')
     && str_contains($canvasJs, 'function wireSwatch')
@@ -1014,7 +1014,7 @@ check('page first preview, editor overlay on demand',
     && str_contains($canvasJs, 'setEditorOpen(true)')
     && str_contains($canvasJs, 'setEditorOpen(false)')
     && str_contains($css, '.pkcal-app.is-editor-open { position: fixed;')
-    && str_contains($css, '.padangkita-calendar--editor { overflow: auto; }'));
+    && str_contains($css, '.padangkita-calendar-page--editor { overflow: auto; }'));
 check('landing preview clean, editor stage only when open',
     str_contains($css, '.pkcal-app:not(.is-editor-open) { background: transparent;')
     && str_contains($css, '.pkcal-app:not(.is-editor-open) .pkcal-viewport::before { content: none; }')

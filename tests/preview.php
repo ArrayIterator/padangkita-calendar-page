@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 
 define('ABSPATH', '/tmp/');
-define('PKCAL_VERSION', '1.0.6');
+define('PKCAL_VERSION', '1.0.7');
 define('PKCAL_FILE', dirname(__DIR__) . '/padangkita-calendar-page.php');
 define('PKCAL_DIR', dirname(__DIR__) . '/');
 define('PKCAL_URL', '');
@@ -99,7 +99,7 @@ $tool = Renderer::render('Kalender');
 $html = "<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n<meta charset=\"UTF-8\">\n"
     . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
     . "<title>Calendar Builder preview</title>\n<style>\n" . $css . "\n</style>\n</head>\n"
-    . "<body class=\"pkcal-body\">\n<main class=\"pkcal-shell padangkita-calendar\">\n" . $tool
+    . "<body class=\"pkcal-body\">\n<main class=\"pkcal-shell padangkita-calendar-page\">\n" . $tool
     . "\n</main>\n<script>\n" . $js . "\n</script>\n</body>\n</html>\n";
 file_put_contents(PKCAL_DIR . 'preview.html', $html);
 echo 'preview.html ' . strlen($html) . " bytes\n";

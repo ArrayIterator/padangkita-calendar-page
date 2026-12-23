@@ -1722,7 +1722,7 @@ function init() {
 }
 
 function setupTool(root) {
-    const wrapper = root.closest('.padangkita-calendar') || root;
+    const wrapper = root.closest('.padangkita-calendar-page') || root;
     const configEl = root.querySelector('[data-pkcal-config]');
     const canvas = root.querySelector('[data-pkcal-canvas]');
     if (!configEl || !canvas) return;
@@ -2086,7 +2086,7 @@ function setupTool(root) {
     let scrollLocks = 0;
     function lockScroll(on) {
         scrollLocks = Math.max(0, scrollLocks + (on ? 1 : -1));
-        wrapper.classList.toggle('padangkita-calendar--scroll-lock', scrollLocks > 0);
+        wrapper.classList.toggle('padangkita-calendar-page--scroll-lock', scrollLocks > 0);
     }
     function guardScrollSurface(el) {
         if (!el || el.dataset.pkcalScrollGuard) return;
