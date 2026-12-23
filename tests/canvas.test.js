@@ -5,7 +5,8 @@ const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geo
     defaultElements: auditElements,
     pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages,
     normalizeOptionDefaults, legendEntries, readableOn, contrastRatio,
-    headerSurface, pdfSafeText } =
+    headerSurface, pdfSafeText, holidayNoteGroups, partitionHolidayNotes,
+    monthNotesUnderMonths } =
     require('../assets/js/calendar-canvas.js');
 
 assert.strictEqual(parseTrace('fl=1\nloc=ID\n'), 'id');
@@ -146,11 +147,16 @@ assert.ok(header.h > noHeader.h);
             const dayFont = Math.min(30,
                 Math.max(13, g.baseCellH * 0.36)) * 1.12;
             assert.ok(dayFont * 1.15 <= g.cellH - 2, tag + ' day font');
-            if (state.showList) {
+            if (state.showList
+                && monthNotesUnderMonths(state, g.months.length)) {
+                /* Per month notes sit under each month in one
+                 * uniform area, never as a list under the sheet. */
+                assert.strictEqual(g.listH, 0, tag + ' no bottom list');
+                assert.ok(g.monthNoteH >= 40,
+                    tag + ' month note height ' + g.monthNoteH);
+                assert.ok(byId.list.hidden, tag + ' list element hidden');
+            } else if (state.showList) {
                 assert.ok(g.listH >= 48, tag + ' list height ' + g.listH);
-                /* Full readable list type, never tiny: the list
-                 * keeps its natural height on every template,
-                 * Navy and Corporate included. */
                 assert.ok(g.listScale >= 0.98,
                     tag + ' list scale ' + g.listScale);
                 assert.ok(16 * g.listScale * 1.08 >= 16,
@@ -995,6 +1001,70 @@ assert.ok(deskGeom.listH > 0,
     'desk holidays on reserves month notes space');
 assert.strictEqual(geometry({ ...gridState, showList: false }, 30).listH, 0,
     'notes off reserves no month notes space');
+/* Per month notes sit under each month in one uniform area;
+ * per year is one balanced list under the sheet. Month blocks
+ * keep equal width and height and the bottom margin is pad. */
+{
+    const idItems = [
+        ['2027-01-01', 'Tahun Baru 2027 Masehi', 'national'],
+        ['2027-01-05', 'Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah', 'national'],
+        ['2027-03-08', 'Hari Suci Nyepi (Tahun Baru Saka 1949)', 'national'],
+        ['2027-03-09', 'Idul Fitri 1448 Hijriah', 'joint_leave'],
+        ['2027-03-10', 'Idul Fitri 1448 Hijriah', 'national'],
+        ['2027-03-11', 'Idul Fitri 1448 Hijriah', 'national'],
+        ['2027-03-12', 'Idul Fitri 1448 Hijriah', 'joint_leave'],
+        ['2027-03-15', 'Idul Fitri 1448 Hijriah', 'joint_leave'],
+        ['2027-03-25', 'Wafat Yesus Kristus', 'joint_leave'],
+        ['2027-03-26', 'Wafat Yesus Kristus', 'national'],
+        ['2027-03-28', 'Kebangkitan Yesus Kristus (Paskah)', 'national'],
+        ['2027-12-24', 'Kelahiran Yesus Kristus', 'joint_leave'],
+        ['2027-12-25', 'Kelahiran Yesus Kristus', 'national']
+    ].map(([date, name, type]) => ({ date, name, type }));
+    const monthNamesId = ['Januari', 'Februari', 'Maret', 'April', 'Mei',
+        'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November',
+        'Desember'];
+    const groups = holidayNoteGroups(idItems, 12, 'month',
+        (i) => monthNamesId[i], (item) => item.name);
+    assert.deepStrictEqual(groups.map((group) => group.heading),
+        ['Januari 2027', 'Maret 2027', 'Desember 2027'],
+        'per month groups only months with holidays');
+    assert.strictEqual(groups[0].entries[0].dateLabel, '1',
+        'per month date is the day only');
+    const yearGroups = holidayNoteGroups(idItems, 12, 'year',
+        (i) => monthNamesId[i], (item) => item.name);
+    assert.strictEqual(yearGroups[0].entries[0].dateLabel, '1 Jan',
+        'per year date carries a short month');
+    const columns = partitionHolidayNotes(
+        [{ height: 9 }, { height: 2 }, { height: 2 }, { height: 2 },
+            { height: 2 }], 2);
+    assert.deepStrictEqual(columns.map((column) => column.length), [1, 4],
+        'columns balance by height in reading order');
+    const perMonth = geometry({ ...gridState, holidayNotesMode: 'month',
+        footerText: 'padangkita.com' }, idItems);
+    assert.strictEqual(perMonth.listH, 0,
+        'per month has no list under the sheet');
+    assert.ok(perMonth.monthNoteH > 0,
+        'per month reserves notes under each month');
+    const perMonthEls = auditElements({ ...gridState,
+        holidayNotesMode: 'month', footerText: 'padangkita.com',
+        colors: { text: '#111111', bg: '#ffffff' } },
+        perMonth);
+    const calendarEl = perMonthEls.find((el) => el.id === 'calendar');
+    const footerEl = perMonthEls.find((el) => el.id === 'footer');
+    assert.ok(perMonthEls.find((el) => el.id === 'list').hidden,
+        'per month list element hidden');
+    assert.ok(Math.abs(perMonth.h - (footerEl.y + footerEl.h)
+        - perMonth.pad) <= 2, 'bottom margin equals pad');
+    const monthW = (calendarEl.w - 3 * perMonth.gap) / 4;
+    const monthH = (calendarEl.h - perMonth.gap - perMonth.legendH
+        - 2 * perMonth.gap) / 3;
+    assert.ok(monthW > 0 && monthH > perMonth.monthNoteH,
+        'equal month blocks hold grid plus notes');
+    const perYear = geometry({ ...gridState, holidayNotesMode: 'year',
+        footerText: 'padangkita.com' }, idItems);
+    assert.ok(perYear.listH > 0 && perYear.monthNoteH === 0,
+        'per year keeps one list under the sheet');
+}
 const stripped = stripLegacySubtitle({
     subtitle: 'Hari libur nasional dan cuti bersama',
     elements: [{ type: 'subtitle',

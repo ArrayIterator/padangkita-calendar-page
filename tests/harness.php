@@ -1142,7 +1142,9 @@ check('multi page editor strip and export all pdf',
 check('print wraps full, no decree or ellipsis in design',
     !str_contains($canvasJs, 'truncate(')
     && !str_contains($canvasJs, 'decrees')
-    && str_contains($canvasJs, 'entry.heading || entry.label, colW)')
+    && str_contains($canvasJs, 'function drawMonthNotes')
+    && str_contains($canvasJs, 'monthNotesUnderMonths(state, months.length)')
+    && str_contains($canvasJs, 'partitionHolidayNotes(units, cols)')
     && !str_contains($html, 'pkcal-seo-list')
     && !str_contains($html, 'Public holidays this month'));
 check('blank subtitle default and legacy migration',

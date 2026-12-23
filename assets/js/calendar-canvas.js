@@ -246,6 +246,95 @@ function holidayNotesVisible(state) {
         || state.holidayNotesMode === 'year' || !!state.showList;
 }
 
+/* Notes columns follow the width the notes actually get, so a
+ * side layout never squeezes three columns into half a sheet. */
+function holidayNoteColumns(width) {
+    return width >= 1050 ? 3 : width >= 620 ? 2 : 1;
+}
+
+/* Per month on a multi-month sheet means the notes sit under
+ * each month itself, like a printed wall calendar. Per year
+ * stays one list under the whole sheet. */
+function monthNotesUnderMonths(state, monthCount) {
+    return holidayNotesVisible(state)
+        && state.holidayNotesMode === 'month' && monthCount > 1;
+}
+
+/*
+ * Per month notes are one group per month with a heading, and
+ * the date inside a group is just the day. Per year is one flat
+ * list, so each entry carries a short month. A single month
+ * page needs neither heading nor month name.
+ */
+function holidayNoteGroups(items, monthCount, mode, monthName, displayName) {
+    const grouped = monthCount > 1 && mode !== 'year';
+    const groups = [];
+    (items || []).forEach((item) => {
+        const month = Number(item.date.slice(5, 7));
+        const name = monthName(month - 1);
+        const entry = { item,
+            dateLabel: grouped || monthCount === 1
+                ? String(Number(item.date.slice(8)))
+                : Number(item.date.slice(8)) + ' '
+                    + (name.length > 4 ? name.slice(0, 3) : name),
+            name: displayName(item) };
+        const key = item.date.slice(0, 7);
+        const last = groups[groups.length - 1];
+        if (grouped && (!last || last.key !== key)) {
+            groups.push({ key,
+                heading: name + ' ' + item.date.slice(0, 4),
+                entries: [entry] });
+        } else if (grouped) {
+            last.entries.push(entry);
+        } else {
+            groups.push({ key: item.date, heading: '', entries: [entry] });
+        }
+    });
+    return groups;
+}
+
+/*
+ * Split note units into columns in reading order, keeping each
+ * unit whole and the tallest column as short as possible. A
+ * month group never breaks across columns or leaves its
+ * heading stranded at a column foot.
+ */
+function partitionHolidayNotes(units, cols) {
+    const count = Math.max(1, Math.min(cols || 1, units.length || 1));
+    if (!units.length) return [[]];
+    const prefix = [0];
+    units.forEach((unit) => {
+        prefix.push(prefix[prefix.length - 1] + unit.height);
+    });
+    const best = [];
+    const cut = [];
+    for (let k = 0; k <= count; k++) {
+        best.push(new Array(units.length + 1).fill(Infinity));
+        cut.push(new Array(units.length + 1).fill(0));
+    }
+    best[0][0] = 0;
+    for (let k = 1; k <= count; k++) {
+        for (let i = k; i <= units.length; i++) {
+            for (let j = k - 1; j < i; j++) {
+                const value = Math.max(best[k - 1][j],
+                    prefix[i] - prefix[j]);
+                if (value < best[k][i]) {
+                    best[k][i] = value;
+                    cut[k][i] = j;
+                }
+            }
+        }
+    }
+    const columns = [];
+    let end = units.length;
+    for (let k = count; k >= 1; k--) {
+        const start = cut[k][end];
+        columns.unshift(units.slice(start, end));
+        end = start;
+    }
+    return columns;
+}
+
 /*
  * Legend entries for the picked language and country. Joint leave
  * is an Indonesian pack entry only; today is marked on the date
@@ -510,13 +599,14 @@ function defaultElements(state, g) {
     const sideW = state.layout === 'month-side' ? Math.round(g.w * 0.34) : 0;
     const gridW = g.w - pad * 2 - (sideW ? sideW + gap : 0);
     const rows = Math.ceil(g.months.length / g.cols);
-    const blockH = g.titleH + g.weekdayH + 6 * g.cellH;
+    const blockH = g.titleH + g.weekdayH + 6 * g.cellH
+        + (g.monthNoteH || 0);
     const monthsH = rows * blockH + (rows - 1) * gap;
     const headerY = sideW ? pad : 0;
     const calendarY = g.headerH ? g.headerH + gap : pad;
     const calendarH = monthsH + (g.legendH ? gap + g.legendH : 0);
     const listY = calendarY + calendarH + (g.listH ? gap : 0);
-    const footerY = listY + (g.listH ? g.listH + gap : 0);
+    const footerY = listY + (g.listH ? g.listH + gap : gap);
     const headerBoxW = sideW || g.w - pad * 2;
     const headerBoxH = sideW ? blockH : g.headerH;
     const headerInset = Math.min(36, Math.max(16, headerBoxW * 0.055));
@@ -556,7 +646,8 @@ function defaultElements(state, g) {
             hidden: !!state.blank },
         { ...base, id: 'list', type: 'list', x: pad, y: listY,
             w: gridW, h: g.listH || 60, z: 2, sectionId: 'holidays',
-            hidden: !holidayNotesVisible(state) },
+            hidden: !holidayNotesVisible(state)
+                || monthNotesUnderMonths(state, g.months.length) },
         { ...base, id: 'title', type: 'title', z: 3, bold: true,
             sectionId: headSection,
             x: (sideW ? g.w - sideW : pad) + headerInset,
@@ -1611,7 +1702,7 @@ function geometry(state, holidayCount) {
     let cellH = Math.round(spec.cellH * widthScale
         * Math.max(0.75, Math.min(1.7, cellFactor)));
     const blockH = titleH + weekdayH + 6 * cellH;
-    const monthsH = rows * blockH + (rows - 1) * gap;
+    let monthsH = rows * blockH + (rows - 1) * gap;
     let headerH = 0;
     if (state.showHeader && state.layout !== 'month-side') {
         const styleHeader = { yeargrid: 190, modular: 220, blackposter: 250,
@@ -1629,31 +1720,90 @@ function geometry(state, holidayCount) {
     let legendH = state.showHolidays && state.showLegend !== false
         && state.country !== 'none'
         ? Math.round(36 * Math.max(0.8, Math.min(1.8, typo.list.size / 100))) : 0;
-    const listCols = designW >= 1200 ? 3 : 2;
+    const listW = designW - pad * 2
+        - (state.layout === 'month-side'
+            ? Math.round(designW * 0.34) + gap : 0);
+    const listCols = holidayNoteColumns(listW);
+    const underMonths = monthNotesUnderMonths(state, months.length);
     let listH = 0;
-    if (holidayNotesVisible(state)) {
-        const listW = designW - pad * 2
-            - (state.layout === 'month-side'
-                ? Math.round(designW * 0.34) + gap : 0);
-        const colW = (listW - (listCols - 1) * gap) / listCols;
-        const chars = Math.max(12, colW / (8.2 * typo.list.size / 100));
-        const linesPerItem = Math.max(1, Math.ceil(52 / chars));
-        /* Match drawList exactly: heading offset, wrapped lines,
-         * and entry spacing at full readable type size. */
+    let monthNoteH = 0;
+    if (underMonths) {
+        /* Every month block keeps the same width and height:
+         * the notes area under each month is one uniform height,
+         * sized for the busiest month, and a dense month shrinks
+         * its note type to fit instead of growing taller. */
+        const monthW = (listW - (spec.cols - 1) * gap) / spec.cols;
+        /* Notes flow as one compact paragraph under the month,
+         * like a printed calendar, so a busy month needs a few
+         * lines instead of a column of entries. */
+        const chars = Math.max(16,
+            monthW / (7.6 * typo.list.size / 100));
         const listLineH = 16 * typo.list.size / 100
             * typo.list.lineHeight / 100;
-        /* Multi-month sheets group the notes under a heading per
-         * month, so those headings take lines too. */
-        const monthHeadings = months.length > 1
-            && state.holidayNotesMode !== 'year' ? months.length : 0;
-        listH = Math.round(48 * typo.list.size / 100
-            + Math.ceil(Math.max(1, holidayCount + monthHeadings)
-                / listCols)
-            * (linesPerItem * listLineH + listLineH * 0.28) + 8);
+        const items = Array.isArray(holidayCount) ? holidayCount : null;
+        let maxLines = 0;
+        if (items) {
+            const groups = holidayNoteGroups(items, months.length,
+                'month', () => 'Month',
+                (item) => item.name
+                    + (item.type === 'joint_leave'
+                        ? ' joint leave' : ''));
+            groups.forEach((group) => {
+                const total = group.entries.reduce((sum, entry) =>
+                    sum + entry.dateLabel.length + entry.name.length + 3, 0);
+                maxLines = Math.max(maxLines,
+                    Math.ceil(total / chars));
+            });
+        } else {
+            const perMonth = Math.ceil(holidayCount / months.length);
+            maxLines = Math.ceil(perMonth * 45 / chars);
+        }
+        monthNoteH = maxLines
+            ? Math.round(12 + maxLines * listLineH) : 0;
+        monthsH += rows * monthNoteH;
+    } else if (holidayNotesVisible(state)) {
+        const colW = (listW - (listCols - 1) * gap) / listCols;
+        /* The date sits in its own gutter and the name wraps
+         * beside it, matching drawList. */
+        const gutter = (months.length > 1
+            && state.holidayNotesMode === 'year' ? 68 : 38)
+            * typo.list.size / 100;
+        const chars = Math.max(12,
+            (colW - gutter) / (7.6 * typo.list.size / 100));
+        const listLineH = 16 * typo.list.size / 100
+            * typo.list.lineHeight / 100;
+        const items = Array.isArray(holidayCount) ? holidayCount : null;
+        let tallest;
+        if (items) {
+            const groups = holidayNoteGroups(items, months.length,
+                state.holidayNotesMode, () => 'Month',
+                (item) => item.name
+                    + (item.type === 'joint_leave'
+                        ? ' joint leave' : ''));
+            const units = groups.map((group) => ({
+                height: (group.heading ? 1.5 : 0)
+                    + group.entries.reduce((sum, entry) => sum
+                        + Math.max(1, Math.ceil(entry.name.length / chars))
+                        + 0.32, 0)
+            }));
+            tallest = partitionHolidayNotes(units, listCols)
+                .reduce((max, column) => Math.max(max,
+                    column.reduce((sum, unit) => sum + unit.height, 0)), 0);
+        } else {
+            const headings = months.length > 1
+                && state.holidayNotesMode !== 'year'
+                ? Math.min(months.length, holidayCount) : 0;
+            const linesPerItem = Math.max(1, Math.ceil(42 / chars));
+            tallest = Math.ceil(Math.max(1, holidayCount + headings)
+                / listCols) * (linesPerItem + 0.32);
+        }
+        listH = Math.round(44 * typo.list.size / 100
+            + tallest * listLineH + 6);
     }
     let footerH = state.footerText
         ? Math.round(38 * Math.max(0.8, Math.min(1.9, typo.footer.size / 100))) : 0;
     const naturalListH = listH;
+    const naturalMonthNoteH = monthNoteH;
     let baseScale = 1;
     const sections = (headerH ? 1 : 0) + (legendH ? 1 : 0) + (listH ? 1 : 0) + (footerH ? 1 : 0);
     let h = pad + (headerH ? 0 : pad) + headerH + monthsH + legendH + listH + footerH + sections * gap;
@@ -1663,7 +1813,8 @@ function geometry(state, holidayCount) {
         if (naturalH <= contentH) {
             const available = contentH - (naturalH - monthsH);
             cellH = Math.max(12,
-                ((available - (rows - 1) * gap) / rows - titleH - weekdayH) / 6);
+                ((available - (rows - 1) * gap) / rows
+                    - monthNoteH - titleH - weekdayH) / 6);
         } else {
             /* Exact sheet height wins: shrink every section into
              * the sheet instead of forcing a minimum cell height
@@ -1695,17 +1846,22 @@ function geometry(state, holidayCount) {
             if (listH) listH = Math.round(listAlloc);
             const blockAlloc = Math.max(12,
                 (monthsAlloc - (rows - 1) * gap) / rows);
-            const monthScale = Math.min(1, blockAlloc / Math.max(1, blockH));
+            const monthScale = Math.min(1,
+                blockAlloc / Math.max(1, blockH + monthNoteH));
             baseScale = monthScale;
-            titleH = Math.min(titleH * monthScale, blockAlloc * 0.2);
-            weekdayH = Math.min(weekdayH * monthScale, blockAlloc * 0.16);
-            cellH = Math.max(1, (blockAlloc - titleH - weekdayH) / 6);
+            monthNoteH = Math.round(monthNoteH * monthScale);
+            const gridAlloc = Math.max(12, blockAlloc - monthNoteH);
+            titleH = Math.min(titleH * monthScale, gridAlloc * 0.2);
+            weekdayH = Math.min(weekdayH * monthScale, gridAlloc * 0.16);
+            cellH = Math.max(1, (gridAlloc - titleH - weekdayH) / 6);
         }
         h = size.height;
     }
     return { w: designW, h: Math.round(h), pad, gap, cols: spec.cols, cellH,
         titleH, weekdayH, headerH, legendH,
-        listH, listCols, footerH, months,
+        listH, listCols, footerH, months, monthNoteH,
+        monthNoteScale: naturalMonthNoteH
+            ? Math.min(1, monthNoteH / naturalMonthNoteH) : 1,
         listScale: naturalListH ? Math.min(1, listH / naturalListH) : 1,
         /* Base sizes drive the month, weekday, and day fonts.
          * They shrink with the sheet, or the month title font
@@ -1884,6 +2040,8 @@ if (typeof module !== 'undefined' && module.exports) {
         holidayDisplayName, holidayCellLayout,
         dayNumberSize, adjacentDays, isLegacySubtitle, stripLegacySubtitle,
         normalizeOptionDefaults, monthBasedLayout, holidayNotesVisible,
+        holidayNoteColumns, holidayNoteGroups, partitionHolidayNotes,
+        monthNotesUnderMonths,
         javaneseDate, javaneseYearLength, arabicHijriDay,
         legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
@@ -2068,7 +2226,7 @@ function setupTool(root) {
     function draw(target, scale, opts) {
         const months = monthSequence(state.year, state.startMonth, state.months);
         const items = visibleHolidays(months);
-        const g = geometry(state, items.length);
+        const g = geometry(state, items);
         ensureElements(g);
         /*
          * Design size comes from layout geometry alone. Element
@@ -2812,18 +2970,36 @@ function setupTool(root) {
         const blockH = (el.h - headingH - legendH
             - (rows - 1) * g.gap) / rows;
         const colW = (el.w - (g.cols - 1) * g.gap) / g.cols;
-        const scaleY = blockH / (g.titleH + g.weekdayH + 6 * g.cellH);
+        /* Per month notes live under each month, inside the
+         * same equal block every month gets. */
+        const underMonths = el.id === 'calendar'
+            && monthNotesUnderMonths(state, months.length)
+            && g.monthNoteH > 0;
+        const naturalBlockH = g.titleH + g.weekdayH + 6 * g.cellH
+            + (underMonths ? g.monthNoteH : 0);
+        const noteH = underMonths
+            ? blockH * g.monthNoteH / Math.max(1, naturalBlockH) : 0;
+        const gridH = blockH - noteH;
+        const scaleY = gridH / (g.titleH + g.weekdayH + 6 * g.cellH);
         const scaled = { ...g,
             titleH: g.titleH * scaleY, weekdayH: g.weekdayH * scaleY,
             cellH: g.cellH * scaleY,
             baseTitleH: (g.baseTitleH || g.titleH) * scaleY,
             baseWeekdayH: (g.baseWeekdayH || g.weekdayH) * scaleY,
             baseCellH: (g.baseCellH || g.cellH) * scaleY };
+        const noteItems = underMonths ? visibleHolidays(months) : [];
         months.forEach(([year, month], i) => {
             const x = el.x + (i % g.cols) * (colW + g.gap);
             const y = el.y + headingH
                 + Math.floor(i / g.cols) * (blockH + g.gap);
             drawMonth(ctx, x, y, colW, year, month, scaled, el);
+            if (underMonths) {
+                const prefix = year + '-'
+                    + String(month).padStart(2, '0') + '-';
+                drawMonthNotes(ctx, x, y + gridH, colW, noteH,
+                    noteItems.filter((item) =>
+                        item.date.indexOf(prefix) === 0), el);
+            }
         });
         if (g.legendH) {
             drawLegend(ctx, el.x, el.y + el.h - g.legendH, g.legendH,
@@ -3208,29 +3384,84 @@ function setupTool(root) {
         ctx.letterSpacing = '0px';
     }
 
+    /* Notes under one month flow as one compact paragraph,
+     * like a printed calendar: bold date, holiday name in its
+     * color, entries separated by semicolons. The area height
+     * is the same for every month, so a busy month shrinks
+     * its type instead of growing taller than the others. */
+    function drawMonthNotes(ctx, x, y, w, h, items, el) {
+        if (!items.length || h < 18) return;
+        const c = state.colors;
+        const typo = typoFor(state, 'list');
+        let scale = Math.max(0.5, Math.min(1.6,
+            (el && el.fontSize ? el.fontSize : 100) / 100));
+        let lines = [];
+        let size = 16;
+        let lineHeight = 20;
+        for (let attempt = 0; attempt < 40; attempt++) {
+            size = typoSize(16 * scale, typo);
+            lineHeight = size * typo.lineHeight / 100;
+            ctx.letterSpacing = typo.letterSpacing + 'px';
+            const words = [];
+            items.forEach((item, index) => {
+                words.push({ text: String(Number(item.date.slice(8))),
+                    bold: true, type: '' });
+                displayHolidayName(item).split(/\s+/).filter(Boolean)
+                    .forEach((word, wordIndex, all) => {
+                        words.push({
+                            text: word + (wordIndex === all.length - 1
+                                && index < items.length - 1 ? ';' : ''),
+                            bold: !!typo.bold, type: item.type });
+                    });
+            });
+            lines = [];
+            let line = [];
+            let lineW = 0;
+            words.forEach((word) => {
+                ctx.font = font(word.bold ? '700' : '500', size,
+                    el && el.font);
+                word.width = ctx.measureText(word.text).width;
+                const space = line.length ? size * 0.32 : 0;
+                if (line.length && lineW + space + word.width > w) {
+                    lines.push(line);
+                    line = [];
+                    lineW = 0;
+                }
+                word.x = lineW + (line.length ? size * 0.32 : 0);
+                line.push(word);
+                lineW = word.x + word.width;
+            });
+            if (line.length) lines.push(line);
+            if (12 + lines.length * lineHeight <= h || scale <= 0.3) break;
+            scale *= 0.94;
+        }
+        lines.forEach((line, index) => {
+            const ly = y + 12 + size * 0.82 + index * lineHeight;
+            line.forEach((word) => {
+                ctx.font = font(word.bold ? '700' : '500', size,
+                    el && el.font);
+                ctx.fillStyle = readableOn(!word.type ? c.text
+                    : word.type === 'joint_leave' ? c.joint : c.holiday,
+                    c.bg, 4.5);
+                ctx.fillText(word.text, x + word.x, ly);
+            });
+        });
+        ctx.letterSpacing = '0px';
+    }
+
+    /* Per year is one flat list under the sheet, and a single
+     * month page lists its notes under the month. Dates sit in
+     * a fixed gutter, names wrap beside them, and columns are
+     * balanced in reading order instead of sliced by count. */
     function drawList(ctx, g, el, months, items) {
         const c = state.colors;
         const names = monthNames();
         const typo = typoFor(state, 'list');
-        const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
-        /* Per month notes group under a month heading, like a
-         * printed calendar. Per year is one flat list for the
-         * whole year. A single month page needs no heading. */
-        const flat = [];
-        let lastMonth = '';
-        items.forEach((item) => {
-            const monthKey = item.date.slice(0, 7);
-            if (months.length > 1
-                && state.holidayNotesMode !== 'year'
-                && monthKey !== lastMonth) {
-                flat.push({ heading: names[Number(item.date.slice(5, 7)) - 1]
-                    + ' ' + item.date.slice(0, 4) });
-                lastMonth = monthKey;
-            }
-            flat.push({ item, label: Number(item.date.slice(8)) + ' '
-                + names[Number(item.date.slice(5, 7)) - 1] + ' - '
-                + displayHolidayName(item) });
-        });
+        const cols = holidayNoteColumns(el.w);
+        const colW = (el.w - (cols - 1) * g.gap) / cols;
+        const groups = holidayNoteGroups(items, months.length,
+            state.holidayNotesMode, (i) => names[i],
+            (item) => displayHolidayName(item));
         let scale = Math.max(0.35, Math.min(1.6,
             (g.listScale || 1) * el.h / Math.max(1, g.listH || el.h)
             * Math.max(0.5, Math.min(2.2,
@@ -3238,29 +3469,42 @@ function setupTool(root) {
         let columns = [];
         let size = 16;
         let lineHeight = 20;
-        /* Print never truncates: wrap every label in full and
-         * shrink the list type until all wrapped lines fit. */
+        let gutter = 68;
+        /* Print never truncates: wrap every name in full and
+         * shrink the list type until all lines fit the box,
+         * leaving the bottom margin below it untouched. */
         for (let attempt = 0; attempt < 40; attempt++) {
             size = typoSize(16 * scale, typo);
             lineHeight = size * typo.lineHeight / 100;
+            ctx.font = font('700', size, el.font);
+            const labels = groups.flatMap((group) =>
+                group.entries.map((entry) => entry.dateLabel));
+            gutter = labels.length
+                ? Math.min(colW * 0.34,
+                    Math.max(...labels.map((label) =>
+                        ctx.measureText(label).width)) + 14 * scale)
+                : 38;
             ctx.font = font(typo.bold ? '700' : '500', size, el.font);
             ctx.letterSpacing = typo.letterSpacing + 'px';
-            const perCol = Math.ceil(Math.max(1, flat.length) / g.listCols);
-            columns = [];
-            let tallest = 0;
-            for (let col = 0; col < g.listCols; col++) {
-                const entries = flat.slice(col * perCol, (col + 1) * perCol)
-                    .map((entry) => ({
-                        ...entry,
-                        lines: textLines(ctx,
-                            entry.heading || entry.label, colW)
-                    }));
-                columns.push(entries);
-                tallest = Math.max(tallest, entries.reduce((sum, entry) =>
-                    sum + entry.lines.length * lineHeight + lineHeight * 0.28, 0));
-            }
-            const headingH = 48 * scale * typo.size / 100;
-            if (!items.length || headingH + tallest <= el.h || scale <= 0.12) break;
+            const units = groups.map((group) => {
+                const entries = group.entries.map((entry) => {
+                    const lines = textLines(ctx, entry.name,
+                        colW - gutter);
+                    return { ...entry, lines,
+                        height: lines.length * lineHeight
+                            + lineHeight * 0.32 };
+                });
+                return { heading: group.heading, entries,
+                    height: (group.heading ? lineHeight * 1.5 : 0)
+                        + entries.reduce((sum, entry) =>
+                            sum + entry.height, 0) };
+            });
+            columns = partitionHolidayNotes(units, cols);
+            const tallest = columns.reduce((max, column) => Math.max(max,
+                column.reduce((sum, unit) => sum + unit.height, 0)), 0);
+            const headingH = 44 * scale * typo.size / 100;
+            if (!items.length || headingH + tallest + 6 <= el.h
+                || scale <= 0.12) break;
             scale *= 0.94;
         }
         ctx.fillStyle = readableOn(el.color || c.text, c.bg, 4.5);
@@ -3276,24 +3520,35 @@ function setupTool(root) {
         if (!items.length) {
             ctx.fillText(config.labels.no_holidays, el.x, el.y + 48 * scale);
         }
-        columns.forEach((entries, col) => {
+        columns.forEach((column, col) => {
             const x = el.x + col * (colW + g.gap);
-            let ly = el.y + 48 * scale * typo.size / 100;
-            entries.forEach((entry) => {
-                if (entry.heading) {
+            let ly = el.y + 44 * scale * typo.size / 100 + size * 0.82;
+            column.forEach((unit) => {
+                if (unit.heading) {
                     ctx.font = font('700', size, el.font);
-                    ctx.fillStyle = readableOn(el.color || c.text, c.bg, 4.5);
-                } else {
-                    ctx.font = font(typo.bold ? '700' : '500', size, el.font);
+                    ctx.fillStyle = readableOn(el.color || c.text,
+                        c.bg, 4.5);
+                    ctx.fillText(unit.heading, x, ly);
+                    ly += lineHeight * 1.5;
+                }
+                unit.entries.forEach((entry) => {
+                    ctx.font = font('700', size, el.font);
+                    ctx.fillStyle = readableOn(c.text, c.bg, 4.5);
+                    ctx.textAlign = 'right';
+                    ctx.fillText(entry.dateLabel,
+                        x + gutter - 12 * scale, ly);
+                    ctx.textAlign = 'left';
+                    ctx.font = font(typo.bold ? '700' : '500', size,
+                        el.font);
                     ctx.fillStyle = readableOn(
                         entry.item.type === 'joint_leave'
                             ? c.joint : c.holiday, c.bg, 4.5);
-                }
-                entry.lines.forEach((line) => {
-                    ctx.fillText(line, x, ly);
-                    ly += lineHeight;
+                    entry.lines.forEach((line) => {
+                        ctx.fillText(line, x + gutter, ly);
+                        ly += lineHeight;
+                    });
+                    ly += lineHeight * 0.32;
                 });
-                ly += lineHeight * 0.28;
             });
         });
         ctx.letterSpacing = '0px';
@@ -4090,7 +4345,7 @@ function setupTool(root) {
             state = preview;
             Object.keys(images).forEach((key) => delete images[key]);
             const months = monthSequence(state.year, state.startMonth, state.months);
-            const g = geometry(state, visibleHolidays(months).length);
+            const g = geometry(state, visibleHolidays(months));
             draw(previewCanvas, 960 / g.w);
             state = savedState;
             Object.assign(images, savedImages);
@@ -9094,7 +9349,7 @@ function setupTool(root) {
         state.elements = (state.elements || []).filter((el) =>
             el.type === 'text' || (el.type === 'image' && images[el.id]));
         const months = monthSequence(state.year, state.startMonth, state.months);
-        const g = geometry(state, visibleHolidays(months).length);
+        const g = geometry(state, visibleHolidays(months));
         state.elements.forEach((el) => fitElementToSheet(el, g));
         selectedIds = []; selectedId = null; enteredGroupKey = null;
         state.templateId = preset.id;
@@ -9134,7 +9389,7 @@ function setupTool(root) {
             state = preview;
             Object.keys(images).forEach((key) => delete images[key]);
             const months = monthSequence(state.year, state.startMonth, state.months);
-            const g = geometry(state, visibleHolidays(months).length);
+            const g = geometry(state, visibleHolidays(months));
             draw(cv, 480 / g.w);
             state = savedState;
             Object.assign(images, savedImages);
