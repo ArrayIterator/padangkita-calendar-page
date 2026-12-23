@@ -1288,6 +1288,8 @@ check('zoom cluster clear above page strip',
     str_contains($css, '.pkcal-app.is-editor-open .pkcal-pages { height: 184px;')
     && str_contains($css, '.pkcal-app.is-editor-open .pkcal-zoombar { bottom: 212px; z-index: 36; }')
     && str_contains($css, '.pkcal-app.is-editor-open .pkcal-pages-toggle { bottom: 184px; }'));
+check('export panel above zoom and page strip',
+    str_contains($css, '.pkcal-export { z-index: 40; }'));
 check('center hover actions and full page gallery pagination',
     str_contains($html, 'data-pkcal-fullscreen-center')
     && str_contains($html, 'data-pkcal-fullpage')

@@ -2165,3 +2165,6 @@ html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pk
     cursor: pointer; }
 .padangkita-calendar-page .pkcal-stage__status-close:hover {
     background: rgba(255,255,255,0.14); }
+
+/* Export panel sits above the zoom cluster and page strip. */
+.padangkita-calendar-page .pkcal-export { z-index: 40; }
