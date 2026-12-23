@@ -1082,7 +1082,7 @@ final class Renderer
             . '<div class="pkcal-side-toggles">'
             . self::check('showHolidayLabel', __('Holiday label on date', $t),
                 $defaults['showHolidayLabel'])
-            . self::check('showList', __('Show holiday list', $t),
+            . self::check('showList', __('Show holiday labels per month', $t),
                 $defaults['showList'])
             . self::check('showLegend', __('Show legend', $t),
                 $defaults['showLegend'])
@@ -1844,7 +1844,7 @@ final class Renderer
             . self::check('showHolidays', __('Show holidays', $t), true)
             . self::check('showHolidayLabel', __('Holiday label on date', $t),
                 $d['showHolidayLabel'])
-            . self::check('showList', __('Show holiday list', $t), $d['showList'])
+            . self::check('showList', __('Show holiday labels per month', $t), $d['showList'])
             . self::check('showLegend', __('Show legend', $t), $d['showLegend'])
             . self::check('showHijri', __('Show Hijri month', $t), $d['showHijri'])
             . self::check('showJavanese', __('Javanese calendar', $t), $d['showJavanese'])

@@ -1479,8 +1479,8 @@ msgid "Holiday label on date"
 msgstr "Label hari libur di tanggal"
 
 #: inc/Renderer.php:996 inc/Renderer.php:1705
-msgid "Show holiday list"
-msgstr "Tampilkan daftar hari libur"
+msgid "Show holiday labels per month"
+msgstr "Tampilkan label hari libur per bulan"
 
 #: inc/Renderer.php:998 inc/Renderer.php:1706
 msgid "Show legend"

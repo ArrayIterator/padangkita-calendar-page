@@ -1141,7 +1141,7 @@ check('multi page editor strip and export all pdf',
 check('print wraps full, no decree or ellipsis in design',
     !str_contains($canvasJs, 'truncate(')
     && !str_contains($canvasJs, 'decrees')
-    && str_contains($canvasJs, 'textLines(ctx, label, colW)')
+    && str_contains($canvasJs, 'entry.heading || entry.label, colW)')
     && !str_contains($html, 'pkcal-seo-list')
     && !str_contains($html, 'Public holidays this month'));
 check('blank subtitle default and legacy migration',
@@ -1349,6 +1349,11 @@ check('sidebar option toggles landing and editor',
     && substr_count($html, 'data-pkcal-setting="showHijri"') === 2
     && substr_count($html, 'data-pkcal-setting="showJavanese"') === 2
     && str_contains($html, 'Holiday label on date')
+    && substr_count($html, 'Show holiday labels per month') === 2
+    && !str_contains($html, 'Show holiday list')
+    && str_contains($canvasJs, 'function holidayNotesVisible(state)')
+    && str_contains($canvasJs, 'row.hidden = monthBasedLayout(state)')
+    && str_contains($css, '.pkcal-field--check[hidden] { display: none; }')
     && str_contains($html, 'Show legend')
     && str_contains($html, 'Show Hijri month')
     && str_contains($html, 'Javanese calendar')

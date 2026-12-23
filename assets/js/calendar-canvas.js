@@ -221,6 +221,23 @@ function normalizeOptionDefaults(state) {
     return state;
 }
 
+/* Desk layouts are one month per page, so holiday notes under
+ * the month need no separate per-month choice there: either
+ * holiday toggle being on shows them. Multi-month wall layouts
+ * use the per-month toggle alone. */
+function monthBasedLayout(state) {
+    return !!state && (state.layout === 'month'
+        || state.layout === 'month-side');
+}
+
+function holidayNotesVisible(state) {
+    if (!state || state.blank || state.coverPage
+        || state.holidayNotesOff || !state.showHolidays
+        || state.country === 'none') return false;
+    if (state.showList) return true;
+    return monthBasedLayout(state) && !!state.showHolidayLabel;
+}
+
 /*
  * Legend entries for the picked language and country. Joint leave
  * is an Indonesian pack entry only; today is marked on the date
@@ -405,6 +422,7 @@ function applyTemplate(state, preset, monthCounts, years, defaults) {
     if (keepHolidayLabel !== undefined) {
         state.showHolidayLabel = keepHolidayLabel;
     }
+    delete state.holidayNotesOff;
     state.colors = { ...state.colors, ...(settings.colors || {}) };
     state.typography = normalizeTypography(settings.typography);
     if (!settings.bgMode) state.bgMode = 'color';
@@ -507,7 +525,7 @@ function defaultElements(state, g) {
             hidden: !!state.blank },
         { ...base, id: 'list', type: 'list', x: pad, y: listY,
             w: gridW, h: g.listH || 60, z: 2, sectionId: 'holidays',
-            hidden: !(state.showHolidays && state.showList && state.country !== 'none') },
+            hidden: !holidayNotesVisible(state) },
         { ...base, id: 'title', type: 'title', z: 3, bold: true,
             sectionId: headSection,
             x: (sideW ? g.w - sideW : pad) + headerInset,
@@ -1591,7 +1609,7 @@ function geometry(state, holidayCount) {
         ? Math.round(36 * Math.max(0.8, Math.min(1.8, typo.list.size / 100))) : 0;
     const listCols = designW >= 1200 ? 3 : 2;
     let listH = 0;
-    if (state.showHolidays && state.showList && state.country !== 'none') {
+    if (holidayNotesVisible(state)) {
         const listW = designW - pad * 2
             - (state.layout === 'month-side'
                 ? Math.round(designW * 0.34) + gap : 0);
@@ -1602,8 +1620,12 @@ function geometry(state, holidayCount) {
          * and entry spacing at full readable type size. */
         const listLineH = 16 * typo.list.size / 100
             * typo.list.lineHeight / 100;
+        /* Multi-month sheets group the notes under a heading per
+         * month, so those headings take lines too. */
+        const monthHeadings = months.length > 1 ? months.length : 0;
         listH = Math.round(48 * typo.list.size / 100
-            + Math.ceil(Math.max(1, holidayCount) / listCols)
+            + Math.ceil(Math.max(1, holidayCount + monthHeadings)
+                / listCols)
             * (linesPerItem * listLineH + listLineH * 0.28) + 8);
     }
     let footerH = state.footerText
@@ -1863,7 +1885,7 @@ if (typeof module !== 'undefined' && module.exports) {
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
         holidayDisplayName, holidayCellLayout, holidayLabelSize,
         dayNumberSize, isLegacySubtitle, stripLegacySubtitle,
-        normalizeOptionDefaults,
+        normalizeOptionDefaults, monthBasedLayout, holidayNotesVisible,
         javaneseDate, javaneseYearLength,
         legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
@@ -3174,9 +3196,22 @@ function setupTool(root) {
         const names = monthNames();
         const typo = typoFor(state, 'list');
         const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
-        const labels = items.map((item) => Number(item.date.slice(8)) + ' '
-            + names[Number(item.date.slice(5, 7)) - 1] + ' - '
-            + displayHolidayName(item));
+        /* Notes are grouped per month, like a printed calendar:
+         * a month heading, then that month's holidays. A single
+         * month page needs no heading, the month title is above. */
+        const flat = [];
+        let lastMonth = '';
+        items.forEach((item) => {
+            const monthKey = item.date.slice(0, 7);
+            if (months.length > 1 && monthKey !== lastMonth) {
+                flat.push({ heading: names[Number(item.date.slice(5, 7)) - 1]
+                    + ' ' + item.date.slice(0, 4) });
+                lastMonth = monthKey;
+            }
+            flat.push({ item, label: Number(item.date.slice(8)) + ' '
+                + names[Number(item.date.slice(5, 7)) - 1] + ' - '
+                + displayHolidayName(item) });
+        });
         let scale = Math.max(0.35, Math.min(1.6,
             (g.listScale || 1) * el.h / Math.max(1, g.listH || el.h)
             * Math.max(0.5, Math.min(2.2,
@@ -3191,14 +3226,15 @@ function setupTool(root) {
             lineHeight = size * typo.lineHeight / 100;
             ctx.font = font(typo.bold ? '700' : '500', size, el.font);
             ctx.letterSpacing = typo.letterSpacing + 'px';
-            const perCol = Math.ceil(Math.max(1, items.length) / g.listCols);
+            const perCol = Math.ceil(Math.max(1, flat.length) / g.listCols);
             columns = [];
             let tallest = 0;
             for (let col = 0; col < g.listCols; col++) {
-                const entries = labels.slice(col * perCol, (col + 1) * perCol)
-                    .map((label, i) => ({
-                        item: items[col * perCol + i],
-                        lines: textLines(ctx, label, colW)
+                const entries = flat.slice(col * perCol, (col + 1) * perCol)
+                    .map((entry) => ({
+                        ...entry,
+                        lines: textLines(ctx,
+                            entry.heading || entry.label, colW)
                     }));
                 columns.push(entries);
                 tallest = Math.max(tallest, entries.reduce((sum, entry) =>
@@ -3225,8 +3261,15 @@ function setupTool(root) {
             const x = el.x + col * (colW + g.gap);
             let ly = el.y + 48 * scale * typo.size / 100;
             entries.forEach((entry) => {
-                ctx.fillStyle = readableOn(entry.item.type === 'joint_leave'
-                    ? c.joint : c.holiday, c.bg, 4.5);
+                if (entry.heading) {
+                    ctx.font = font('700', size, el.font);
+                    ctx.fillStyle = readableOn(el.color || c.text, c.bg, 4.5);
+                } else {
+                    ctx.font = font(typo.bold ? '700' : '500', size, el.font);
+                    ctx.fillStyle = readableOn(
+                        entry.item.type === 'joint_leave'
+                            ? c.joint : c.holiday, c.bg, 4.5);
+                }
                 entry.lines.forEach((line) => {
                     ctx.fillText(line, x, ly);
                     ly += lineHeight;
@@ -3743,9 +3786,23 @@ function setupTool(root) {
                         if (el) el.hiddenByUser = false;
                     });
                 }
-                if (checked && key === 'showList') {
+                if (checked && (key === 'showList'
+                    || key === 'showHolidayLabel')) {
+                    delete state.holidayNotesOff;
+                    (state.pages || []).forEach((page) => {
+                        if (page.state) delete page.state.holidayNotesOff;
+                    });
                     const list = elementById('list');
                     if (list) list.hiddenByUser = false;
+                    /* Desk is per month already: switching the date
+                     * label on also switches the month notes on. */
+                    if (key === 'showHolidayLabel'
+                        && monthBasedLayout(state)) {
+                        state.showList = true;
+                        (state.pages || []).forEach((page) => {
+                            if (page.state) page.state.showList = true;
+                        });
+                    }
                 }
             } else if (key === 'months') {
                 state.months = Number(value) || defaults.months;
@@ -3904,6 +3961,13 @@ function setupTool(root) {
     }
 
     function syncPanel() {
+        /* Desk pages are one month each, so the per-month notes
+         * choice does not apply there and its toggle is hidden. */
+        root.querySelectorAll(
+            'input[data-pkcal-setting="showList"]').forEach((input) => {
+            const row = input.closest('.pkcal-field--check');
+            if (row) row.hidden = monthBasedLayout(state);
+        });
         root.querySelectorAll('input[data-pkcal-setting]').forEach((input) => {
             const key = input.getAttribute('data-pkcal-setting');
             if (input.type === 'checkbox') {
@@ -4933,7 +4997,10 @@ function setupTool(root) {
             }
         });
         if (members.some((el) => el.id === 'calendar')) state.blank = true;
-        if (members.some((el) => el.id === 'list')) state.showList = false;
+        if (members.some((el) => el.id === 'list')) {
+            state.showList = false;
+            state.holidayNotesOff = true;
+        }
         state.elements = deleteElements(state.elements, [...removeIds]);
         selectedIds = [];
         selectedId = null;

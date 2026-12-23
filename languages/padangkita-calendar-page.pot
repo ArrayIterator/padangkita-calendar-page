@@ -1461,7 +1461,7 @@ msgid "Holiday label on date"
 msgstr ""
 
 #: inc/Renderer.php:996 inc/Renderer.php:1705
-msgid "Show holiday list"
+msgid "Show holiday labels per month"
 msgstr ""
 
 #: inc/Renderer.php:998 inc/Renderer.php:1706

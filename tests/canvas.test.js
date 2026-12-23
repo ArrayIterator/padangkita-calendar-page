@@ -877,7 +877,8 @@ console.log('EDITOR TESTS PASSED');
 // that is switched on always renders: the dot band is not reserved
 // under it and the type shrinks to wrap inside the cell.
 const { holidayDisplayName, holidayCellLayout, holidayLabelSize,
-    dayNumberSize, stripLegacySubtitle } =
+    dayNumberSize, stripLegacySubtitle, monthBasedLayout,
+    holidayNotesVisible } =
     require('../assets/js/calendar-canvas.js');
 const dayTypo = normalizeTypography(null).day;
 assert.ok(dayNumberSize(172, 232, dayTypo, 1) > 30,
@@ -943,6 +944,42 @@ assert.ok(gridOn.cellH >= 47, 'cells hold two label lines');
 assert.strictEqual(gridOn.h, 1754, 'sheet height stays exact');
 assert.ok(gridOn.listH < gridOff.listH,
     'list gives the space, it repeats the label');
+/* Desk is one month per page: no per-month choice there, either
+ * holiday toggle on shows the notes under the month. Wall
+ * multi-month layouts use the per-month toggle alone. */
+const deskNotes = { layout: 'month', country: 'id',
+    showHolidays: true, showList: false, showHolidayLabel: true };
+assert.strictEqual(monthBasedLayout(deskNotes), true);
+assert.strictEqual(monthBasedLayout({ layout: 'month-side' }), true);
+assert.strictEqual(monthBasedLayout({ layout: 'twelve-grid' }), false);
+assert.strictEqual(holidayNotesVisible(deskNotes), true,
+    'desk label on shows month notes');
+assert.strictEqual(holidayNotesVisible(
+    { ...deskNotes, showHolidayLabel: false }), false,
+    'desk both toggles off hides month notes');
+assert.strictEqual(holidayNotesVisible(
+    { ...deskNotes, layout: 'twelve-grid' }), false,
+    'wall label alone does not show month notes');
+assert.strictEqual(holidayNotesVisible(
+    { ...deskNotes, layout: 'twelve-grid', showList: true }), true,
+    'wall per-month toggle shows month notes');
+assert.strictEqual(holidayNotesVisible(
+    { ...deskNotes, holidayNotesOff: true }), false,
+    'deleted notes stay deleted');
+assert.strictEqual(holidayNotesVisible(
+    { ...deskNotes, blank: true }), false,
+    'blank canvas has no month notes');
+const deskGeom = geometry({ year: 2027, startMonth: 12, months: 1,
+    layout: 'month', country: 'id', language: 'id',
+    showHolidays: true, showList: false, showHolidayLabel: true,
+    showLegend: true, showHeader: true, designStyle: 'numerals',
+    sizePreset: 'custom', designWidth: 1754, designHeight: 1240,
+    headerTitle: 'Padangkita', subtitle: '', footerText: '' }, 2);
+assert.ok(deskGeom.listH > 0,
+    'desk label on reserves month notes space');
+assert.strictEqual(geometry({ ...gridState, showList: false,
+    showHolidayLabel: true }, 30).listH, 0,
+    'wall label alone reserves no month notes space');
 const stripped = stripLegacySubtitle({
     subtitle: 'Hari libur nasional dan cuti bersama',
     elements: [{ type: 'subtitle',
