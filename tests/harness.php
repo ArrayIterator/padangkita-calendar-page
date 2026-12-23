@@ -1185,24 +1185,25 @@ check('sidebar compact collapsible, not full height',
     && str_contains($html, 'data-pkcal-side-body="templates" hidden')
     && str_contains($css, '.pkcal-action-panel { position: static; max-height: none;')
     && str_contains($canvasJs, 'function bindSidebar()'));
-check('download split button, gear settings collapsible closed',
+check('download pills centered icon left, gear settings collapsible closed',
     str_contains($css, '.pkcal-action { min-height: 42px;')
-    && substr_count($html, 'data-pkcal-download-trigger') === 1
+    && substr_count($html, 'pkcal-download__pill') === 2
     && substr_count($html, 'data-pkcal-download-main') === 1
-    && str_contains($html, 'pkcal-download__split')
-    && str_contains($css, '.pkcal-download__main { flex: 1;')
-    && str_contains($css, 'border-left: 1px solid rgba(255,255,255,0.35);')
-    && str_contains($html, 'aria-haspopup="menu" aria-expanded="false"')
-    && str_contains($html, 'data-pkcal-download-menu role="menu" hidden')
-    && substr_count($html, 'role="menuitem"') === 2
+    && str_contains($css, 'justify-content: center; gap: 10px;')
+    && str_contains($css, '.pkcal-download__pill { flex: 1 1 150px;')
+    && str_contains($css, 'border-radius: 999px;')
+    && !str_contains($html, 'data-pkcal-download-trigger')
+    && str_contains($html, 'data-pkcal-landing-export="pdf"')
+    && str_contains($html, 'data-pkcal-landing-export="png"')
+    && substr_count($html, 'data-pkcal-landing-export=') === 2
     && str_contains($html, 'Download PDF')
-    && str_contains($html, 'Download PNG image')
+    && str_contains($html, 'Download PNG')
     && str_contains($html, 'data-pkcal-settings-gear aria-expanded="false"')
     && str_contains($html, 'data-pkcal-settings-panel hidden')
     && !str_contains($html, 'pkcal-text-popover')
     && substr_count($html, 'data-pkcal-setting="subtitle"') === 1
     && substr_count($html, 'data-pkcal-setting="footerText"') === 1
-    && str_contains($css, '.pkcal-download__menu[hidden] { display: none; }')
+    && str_contains($css, '.pkcal-download__pill svg { flex: none; }')
     && str_contains($css, '.pkcal-settings-panel[hidden] { display: none; }')
     && str_contains($canvasJs, 'dropdownNextIndex(index, event.key, items.length)')
     && str_contains($canvasJs, "event.key === 'Escape'"));

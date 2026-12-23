@@ -1474,8 +1474,8 @@ msgid "Download PDF"
 msgstr "Unduh PDF"
 
 #: inc/Renderer.php:1039
-msgid "Download PNG image"
-msgstr "Unduh gambar PNG"
+msgid "Download PNG"
+msgstr "Unduh PNG"
 
 #: inc/Renderer.php:1043
 msgid "Make your own version"

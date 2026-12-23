@@ -1460,7 +1460,7 @@ msgid "Download PDF"
 msgstr ""
 
 #: inc/Renderer.php:1039
-msgid "Download PNG image"
+msgid "Download PNG"
 msgstr ""
 
 #: inc/Renderer.php:1043
