@@ -1313,15 +1313,21 @@ console.log('SECTION GROUP TESTS PASSED');
 // URL state: hash first, query fallback, invalid values dropped.
 const { parseUrlState, formatUrlState } =
     require('../assets/js/calendar-canvas.js');
+const emptyShare = { template: null, year: null, country: null,
+    lang: null, holidays: null, legend: null, hijri: null,
+    jawa: null, arab: null, adjacent: null, title: null,
+    subtitle: null, footer: null, share: false };
 assert.deepStrictEqual(
     parseUrlState('#template=wall-a3&editor=1&popup=templates', ''),
-    { template: 'wall-a3', editor: true, popup: 'templates' });
+    { ...emptyShare, template: 'wall-a3', share: true,
+        editor: true, popup: 'templates' });
 assert.deepStrictEqual(
     parseUrlState('', '?template=desk-a4&popup=preview'),
-    { template: 'desk-a4', editor: false, popup: 'preview' });
+    { ...emptyShare, template: 'desk-a4', share: true,
+        editor: false, popup: 'preview' });
 assert.deepStrictEqual(
     parseUrlState('#template=../x&editor=yes&popup=upload', ''),
-    { template: null, editor: false, popup: null });
+    { ...emptyShare, share: true, editor: false, popup: null });
 assert.strictEqual(
     formatUrlState({ template: 'wall-a3', editor: true, popup: null }),
     '#template=wall-a3');
@@ -1330,7 +1336,31 @@ assert.strictEqual(
 assert.deepStrictEqual(
     parseUrlState(formatUrlState(
         { template: 'a-1', editor: false, popup: 'fonts' }), ''),
-    { template: 'a-1', editor: false, popup: 'fonts' });
+    { ...emptyShare, template: 'a-1', share: true,
+        editor: false, popup: 'fonts' });
+// Shared landing choices round-trip, including a default-on
+// toggle switched off and an explicitly emptied subtitle.
+const shared = { template: 'year-grid', year: 2027, country: 'id',
+    lang: 'id', holidays: 'month', legend: false, hijri: true,
+    jawa: true, arab: true, adjacent: false,
+    title: 'Kalender Saya', subtitle: '', footer: 'padangkita.com',
+    share: true, editor: false, popup: null };
+assert.strictEqual(formatUrlState(shared),
+    '#template=year-grid&year=2027&country=ID&lang=id'
+    + '&holidays=month&legend=0&hijri=1&jawa=1&arab=1&adjacent=0'
+    + '&title=Kalender+Saya&subtitle=&footer=padangkita.com');
+assert.deepStrictEqual(
+    parseUrlState(formatUrlState(shared), ''), shared);
+const invalidShare = parseUrlState(
+    '#year=27&country=Indonesia&lang=ind&holidays=weekly'
+    + '&legend=yes&hijri=2&title=' + 'x'.repeat(200), '');
+assert.strictEqual(invalidShare.year, null);
+assert.strictEqual(invalidShare.country, null);
+assert.strictEqual(invalidShare.lang, null);
+assert.strictEqual(invalidShare.holidays, null);
+assert.strictEqual(invalidShare.legend, null);
+assert.strictEqual(invalidShare.hijri, null);
+assert.strictEqual(invalidShare.title.length, 160);
 // Template apply resets background photo flag.
 const bgTemplateState = { ...base, bgImage: true, bgMode: 'transparent',
     bgPattern: 'dots', colors: { bg: '#000000' } };

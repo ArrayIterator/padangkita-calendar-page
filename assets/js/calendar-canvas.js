@@ -1982,16 +1982,45 @@ function editorFingerprint(state, assets) {
 }
 
 const URL_POPUPS = ['templates', 'fonts', 'history', 'preview'];
+const URL_SHARE_KEYS = ['template', 'year', 'country', 'lang',
+    'holidays', 'legend', 'hijri', 'jawa', 'arab', 'adjacent',
+    'title', 'subtitle', 'footer'];
+const URL_TEXT_MAX = 160;
 function parseUrlState(hash, search) {
     const fromHash = new URLSearchParams(
         String(hash || '').replace(/^#/, ''));
     const fromQuery = new URLSearchParams(
         String(search || '').replace(/^\?/, ''));
-    const pick = (key) => fromHash.get(key) || fromQuery.get(key) || '';
+    const has = (key) => fromHash.has(key) || fromQuery.has(key);
+    const pick = (key) => fromHash.has(key)
+        ? fromHash.get(key) : fromQuery.get(key) || '';
     const template = pick('template');
     const popup = pick('popup');
+    const year = pick('year');
+    const country = pick('country').toLowerCase();
+    const lang = pick('lang').toLowerCase();
+    const holidays = pick('holidays');
+    const toggle = (key) => pick(key) === '1' ? true
+        : pick(key) === '0' ? false : null;
+    const text = (key) => has(key)
+        ? pick(key).slice(0, URL_TEXT_MAX) : null;
     return {
         template: /^[a-z0-9][a-z0-9-]*$/i.test(template) ? template : null,
+        year: /^\d{4}$/.test(year) ? Number(year) : null,
+        country: country === 'auto' || country === 'none'
+            || /^[a-z]{2}$/.test(country) ? country : null,
+        lang: /^[a-z]{2}$/.test(lang) ? lang : null,
+        holidays: ['off', 'month', 'year'].indexOf(holidays) !== -1
+            ? holidays : null,
+        legend: toggle('legend'),
+        hijri: toggle('hijri'),
+        jawa: toggle('jawa'),
+        arab: toggle('arab'),
+        adjacent: toggle('adjacent'),
+        title: text('title'),
+        subtitle: text('subtitle'),
+        footer: text('footer'),
+        share: URL_SHARE_KEYS.some(has),
         editor: ['1', 'true', 'open'].indexOf(pick('editor')) !== -1,
         popup: URL_POPUPS.indexOf(popup) !== -1 ? popup : null
     };
@@ -2008,6 +2037,24 @@ function pdfSafeText(text) {
 function formatUrlState(urlState) {
     const params = new URLSearchParams();
     if (urlState.template) params.set('template', urlState.template);
+    if (urlState.year) params.set('year', String(urlState.year));
+    if (urlState.country) {
+        params.set('country', urlState.country === 'auto'
+            || urlState.country === 'none'
+            ? urlState.country : urlState.country.toUpperCase());
+    }
+    if (urlState.lang) params.set('lang', urlState.lang);
+    if (urlState.holidays) params.set('holidays', urlState.holidays);
+    ['legend', 'hijri', 'jawa', 'arab', 'adjacent'].forEach((key) => {
+        if (urlState[key] === true || urlState[key] === false) {
+            params.set(key, urlState[key] ? '1' : '0');
+        }
+    });
+    ['title', 'subtitle', 'footer'].forEach((key) => {
+        if (urlState[key] !== null && urlState[key] !== undefined) {
+            params.set(key, String(urlState[key]).slice(0, URL_TEXT_MAX));
+        }
+    });
     if (urlState.popup) params.set('popup', urlState.popup);
     const text = params.toString();
     return text ? '#' + text : '';
@@ -2077,6 +2124,7 @@ function setupTool(root) {
     let state = freshState();
     state.editLocked = storedEditLock();
     let holidays = config.holidays || {};
+    let holidaysCountry = defaults.country;
     const images = {};
     const status = root.querySelector('[data-pkcal-status]');
     const note = root.querySelector('[data-pkcal-country-note]');
@@ -2120,8 +2168,14 @@ function setupTool(root) {
      * hands the landing its own variables back untouched. */
     let landingMemory = null;
     let editorMemory = null;
-    let urlState = { template: null, editor: false, popup: null };
+    let urlState = { template: null, year: null, country: null,
+        lang: null, holidays: null, legend: null, hijri: null,
+        jawa: null, arab: null, adjacent: null, title: null,
+        subtitle: null, footer: null, share: false,
+        editor: false, popup: null };
     let applyingUrl = false;
+    let shareSyncTimer = null;
+    const shareBaselines = {};
     let lastAppliedUrl = null;
     let templatePopupApi = null;
     let applyDefaultTemplate = null;
@@ -3573,6 +3627,7 @@ function setupTool(root) {
     }
 
     function fetchHolidays(country) {
+        holidaysCountry = country;
         const years = [...new Set(monthSequence(state.year, state.startMonth, state.months)
             .map((m) => m[0]))];
         holidays = {};
@@ -4040,6 +4095,16 @@ function setupTool(root) {
             'showAdjacent',
             'headerTitle',
             'subtitle', 'footerText'];
+        function syncShare(key) {
+            const shareKeys = ['year', 'country', 'language',
+                'holidayNotesMode', 'showLegend', 'showHijri',
+                'showJavanese', 'showArabic', 'showAdjacent',
+                'headerTitle', 'subtitle', 'footerText'];
+            if (editorIsOpen() || shareKeys.indexOf(key) === -1) return;
+            if (['headerTitle', 'subtitle', 'footerText']
+                .indexOf(key) !== -1) scheduleLandingShareSync();
+            else syncLandingShare(false);
+        }
         function applySetting(key, value, checked) {
             if (editorIsOpen() && editLocked()) return;
             if (checked !== undefined) {
@@ -4085,10 +4150,12 @@ function setupTool(root) {
                     setCountry(defaults.autoCountry || defaults.country);
                     detectCountry();
                     syncPanel();
+                    syncShare(key);
                     return;
                 }
                 setCountry(value);
                 syncPanel();
+                syncShare(key);
                 return;
             } else if (key === 'language') {
                 if (!editorIsOpen()) landingDirty = true;
@@ -4100,6 +4167,7 @@ function setupTool(root) {
                 syncPanel();
                 render();
                 idle(() => drawGallery());
+                syncShare(key);
                 return;
             } else if (key.indexOf('dayName') === 0) {
                 state.dayNames[Number(key.slice(7))] = String(value).trim();
@@ -4157,10 +4225,12 @@ function setupTool(root) {
             if (key === 'year' || key === 'startMonth' || key === 'months') {
                 if (state.country !== 'none') {
                     fetchHolidays(state.country).then(render);
+                    syncShare(key);
                     return;
                 }
             }
             render();
+            syncShare(key);
         }
         root.querySelectorAll('input[data-pkcal-setting]').forEach((input) => {
             input.addEventListener('input', () => {
@@ -4420,7 +4490,10 @@ function setupTool(root) {
             if (!popup.hidden || (editorIsOpen() && editLocked())) return;
             lastFocus = document.activeElement;
             popup.hidden = false;
-            if (!editorIsOpen()) activatePopupAd();
+            if (!editorIsOpen()) {
+                activatePopupAd();
+                flushLandingShareSync();
+            }
             setUrlState({ popup: 'templates' });
             lockScroll(true);
             guardScrollSurface(popup);
@@ -4447,8 +4520,14 @@ function setupTool(root) {
             applyingUrl = true;
             close();
             applyingUrl = false;
+            if (!editorIsOpen()) landingDirty = true;
             applyPreset(preset);
-            setUrlState({ template: preset.id, popup: null });
+            if (editorIsOpen()) {
+                setUrlState({ popup: null });
+            } else {
+                urlState = { ...urlState, popup: null };
+                syncLandingShare(true);
+            }
         }
         templatePopupApi = {
             open,
@@ -4555,19 +4634,237 @@ function setupTool(root) {
         return !!(app && app.classList.contains('is-preview'));
     }
 
+    function presetById(id) {
+        return (config.templates || [])
+            .find((item) => item.id === id) || null;
+    }
+    function markTemplateCard(id) {
+        root.querySelectorAll('[data-pkcal-gallery-template]')
+            .forEach((card) => card.classList.toggle('is-active',
+                card.getAttribute('data-pkcal-gallery-template') === id));
+        if (templatePopupApi) templatePopupApi.selectById(id);
+    }
+    /*
+     * The share baseline is what a fresh landing already shows:
+     * admin defaults with the picked template applied. Hash values
+     * only carry choices that differ from that, so a template that
+     * already turns Hijri on does not repeat hijri=1 in the link.
+     */
+    function shareBaseline(templateId) {
+        const preset = presetById(templateId)
+            || presetById(defaults.templateId)
+            || (config.templates || [])[0] || null;
+        const key = preset ? preset.id : '';
+        if (!shareBaselines[key]) {
+            const base = freshState();
+            if (preset) {
+                applyTemplate(base, preset, config.monthCounts,
+                    config.years, defaults);
+            }
+            base.templateId = key || defaults.templateId;
+            shareBaselines[key] = normalizeOptionDefaults(base);
+        }
+        return shareBaselines[key];
+    }
+    function shareStateFromLanding() {
+        normalizeOptionDefaults(state);
+        const baseline = shareBaseline(state.templateId);
+        const diff = (value, base) => value === base ? null : value;
+        const text = (value, base) => {
+            const clean = String(value || '').slice(0, URL_TEXT_MAX);
+            return clean === String(base || '') ? null : clean;
+        };
+        return {
+            template: state.templateId || baseline.templateId || null,
+            year: diff(state.year, baseline.year),
+            country: supported.length === 1 ? null
+                : diff(state.countryChoice || 'auto',
+                    baseline.countryChoice || 'auto'),
+            lang: Object.keys(config.languages || {}).length === 1
+                ? null : diff(state.language, baseline.language),
+            holidays: diff(state.holidayNotesMode,
+                baseline.holidayNotesMode),
+            legend: diff(!!state.showLegend, !!baseline.showLegend),
+            hijri: diff(!!state.showHijri, !!baseline.showHijri),
+            jawa: diff(!!state.showJavanese, !!baseline.showJavanese),
+            arab: diff(!!state.showArabic, !!baseline.showArabic),
+            adjacent: diff(!!state.showAdjacent,
+                !!baseline.showAdjacent),
+            title: text(state.headerTitle, baseline.headerTitle),
+            subtitle: text(state.subtitle, baseline.subtitle),
+            footer: text(state.footerText, baseline.footerText),
+            share: true
+        };
+    }
+    function syncLandingShare(push) {
+        if (applyingUrl || editorIsOpen()) return;
+        clearTimeout(shareSyncTimer);
+        shareSyncTimer = null;
+        urlState = { ...urlState, ...shareStateFromLanding() };
+        writeUrlState(push === true);
+    }
+    function scheduleLandingShareSync() {
+        if (applyingUrl || editorIsOpen()) return;
+        clearTimeout(shareSyncTimer);
+        /* Typing a title must not spam replaceState per keystroke. */
+        shareSyncTimer = setTimeout(() => syncLandingShare(false), 250);
+    }
+    function flushLandingShareSync() {
+        if (shareSyncTimer) syncLandingShare(false);
+    }
+    function applyShareState(next, resetAbsent, deferRender) {
+        normalizeOptionDefaults(state);
+        const before = {
+            templateId: state.templateId, year: state.year,
+            countryChoice: state.countryChoice, country: state.country,
+            language: state.language,
+            holidayNotesMode: state.holidayNotesMode,
+            showLegend: !!state.showLegend, showHijri: !!state.showHijri,
+            showJavanese: !!state.showJavanese,
+            showArabic: !!state.showArabic,
+            showAdjacent: !!state.showAdjacent,
+            headerTitle: state.headerTitle || '',
+            subtitle: state.subtitle || '',
+            footerText: state.footerText || ''
+        };
+        const sharedPreset = next.template
+            ? presetById(next.template) : null;
+        const targetTemplate = sharedPreset ? sharedPreset.id
+            : !next.template && resetAbsent ? defaults.templateId
+            : state.templateId;
+        const baseline = shareBaseline(targetTemplate);
+        const pick = (value, base, current) => value !== null
+            && value !== undefined ? value
+            : resetAbsent ? base : current;
+        const years = config.years || [];
+        const year = next.year !== null && years.indexOf(next.year) !== -1
+            ? next.year : pick(null, baseline.year, state.year);
+        const countryValid = supported.length > 1 && next.country
+            && (next.country === 'auto' || next.country === 'none'
+                || supported.indexOf(next.country) !== -1);
+        const countryChoice = countryValid ? next.country
+            : pick(null, baseline.countryChoice || 'auto',
+                state.countryChoice || 'auto');
+        const languages = Object.keys(config.languages || {});
+        const language = languages.length > 1 && next.lang
+            && languages.indexOf(next.lang) !== -1 ? next.lang
+            : pick(null, baseline.language, state.language);
+        const resolvedCountry = supported.length === 1 ? supported[0]
+            : countryChoice === 'auto'
+                ? defaults.autoCountry || defaults.country
+                : countryChoice;
+        /* Country, year, language and header text survive a
+         * template pick, so set them first and let the preset
+         * fetch holidays for the shared country, not the old one. */
+        state.year = year;
+        state.countryChoice = supported.length === 1
+            ? supported[0] : countryChoice;
+        state.country = resolvedCountry;
+        state.language = language;
+        state.headerTitle = pick(next.title, baseline.headerTitle,
+            state.headerTitle || '');
+        state.subtitle = pick(next.subtitle, baseline.subtitle,
+            state.subtitle || '');
+        let templateChanged = false;
+        if (targetTemplate && targetTemplate !== state.templateId) {
+            const preset = presetById(targetTemplate);
+            if (preset) {
+                applyPreset(preset);
+                markTemplateCard(preset.id);
+                templateChanged = true;
+            }
+        }
+        const fields = {
+            year,
+            countryChoice: state.countryChoice,
+            country: resolvedCountry,
+            language,
+            holidayNotesMode: pick(next.holidays,
+                baseline.holidayNotesMode, state.holidayNotesMode),
+            showLegend: pick(next.legend, !!baseline.showLegend,
+                !!state.showLegend),
+            showHijri: pick(next.hijri, !!baseline.showHijri,
+                !!state.showHijri),
+            showJavanese: pick(next.jawa, !!baseline.showJavanese,
+                !!state.showJavanese),
+            showArabic: pick(next.arab, !!baseline.showArabic,
+                !!state.showArabic),
+            showAdjacent: pick(next.adjacent, !!baseline.showAdjacent,
+                !!state.showAdjacent),
+            headerTitle: state.headerTitle,
+            subtitle: state.subtitle,
+            footerText: pick(next.footer, baseline.footerText,
+                state.footerText || '')
+        };
+        fields.showList = fields.holidayNotesMode !== 'off';
+        syncActivePage(state);
+        Object.assign(state, fields);
+        (state.pages || []).forEach((page) => {
+            if (!page.state) return;
+            Object.assign(page.state, fields);
+            if (page.state.coverPage) {
+                page.state.holidayNotesMode = 'off';
+                page.state.showList = false;
+            } else if (fields.showList) {
+                delete page.state.holidayNotesOff;
+            }
+            (page.state.elements || []).forEach((el) => {
+                if (el.type === 'calendar' && el.settings) {
+                    el.settings.year = year;
+                }
+            });
+        });
+        if (fields.showList) delete state.holidayNotesOff;
+        (state.elements || []).forEach((el) => {
+            if (el.type === 'calendar' && el.settings) {
+                el.settings.year = year;
+            }
+        });
+        clampToYears(state, years);
+        const changed = templateChanged
+            || Object.keys(before).some((key) => before[key] !== state[key]);
+        if (changed) landingDirty = true;
+        syncPanel();
+        if (resolvedCountry === 'none') {
+            holidays = {};
+            holidaysCountry = 'none';
+        } else if (resolvedCountry !== holidaysCountry) {
+            holidays = {};
+            fetchHolidays(resolvedCountry).then(() => {
+                if (!editorIsOpen()) render();
+                idle(() => drawGallery());
+            });
+        }
+        if (countryChoice === 'auto' && supported.length > 1
+            && (before.countryChoice !== 'auto'
+                || (deferRender && next.country === 'auto'))) {
+            detectCountry();
+        }
+        if (!deferRender) {
+            render();
+            if (templateChanged || before.year !== state.year
+                || before.country !== state.country
+                || before.language !== state.language) {
+                idle(() => drawGallery());
+            }
+        }
+        return changed;
+    }
+
     /*
      * Shareable URL state: editor in the query string (the server
-     * serves it without theme header/footer, noindex), template and
-     * popup in the hash.
-     * User actions push one history entry each, so Back and
-     * Forward walk template, editor and popup changes. Applying
-     * a URL never writes one back.
+     * serves it without theme header/footer, noindex), landing
+     * choices and popup in the hash. Landing option changes
+     * replace the hash in place; template, editor and popup
+     * actions push one history entry each, so Back and Forward
+     * walk those. Applying a URL never writes one back.
      */
     function writeUrlState(push) {
         if (applyingUrl) return;
         const hash = formatUrlState(urlState);
         const query = new URLSearchParams(window.location.search);
-        ['template', 'popup'].forEach((key) => query.delete(key));
+        URL_SHARE_KEYS.concat('popup')
+            .forEach((key) => query.delete(key));
         if (urlState.editor) query.set('editor', '1');
         else query.delete('editor');
         const search = query.toString();
@@ -4585,35 +4882,45 @@ function setupTool(root) {
     function setUrlState(patch, push) {
         if (applyingUrl) return;
         urlState = { ...urlState, ...patch };
+        if (URL_SHARE_KEYS.some((key) => key in patch)) {
+            urlState.share = true;
+        }
         writeUrlState(push !== false);
     }
     function applyUrlState(next) {
+        const previousShare = urlState.share;
+        let canonicalShare = false;
         applyingUrl = true;
         try {
             urlState = { ...next };
-            if (next.template
-                && next.template !== state.templateId) {
-                const preset = (config.templates || [])
-                    .find((item) => item.id === next.template);
-                if (preset) {
-                    if (!editorIsOpen()) landingDirty = true;
-                    applyPreset(preset);
-                    root.querySelectorAll('[data-pkcal-gallery-template]')
-                        .forEach((card) => card.classList.toggle('is-active',
-                            card.getAttribute('data-pkcal-gallery-template')
-                                === preset.id));
-                    if (templatePopupApi) {
-                        templatePopupApi.selectById(preset.id);
-                    }
-                }
-            }
             const wantEditor = next.editor
                 || (!editLocked() && (next.popup === 'fonts'
                     || next.popup === 'history'));
             const app = root.querySelector('[data-pkcal-app]');
             const editorNow = !!(app
                 && app.classList.contains('is-editor-open'));
-            if (wantEditor !== editorNow) setEditorOpen(wantEditor);
+            /* Share fields describe the landing, never the editor
+             * design. Apply them to the landing before seeding the
+             * editor, or after restoring the landing on the way
+             * back; an editor that stays open keeps its own state
+             * and the landing picks the hash up when it closes. */
+            const resetAbsent = next.share || previousShare;
+            if (editorNow && !wantEditor) {
+                setEditorOpen(false);
+                if (resetAbsent) applyShareState(next, true, false);
+                canonicalShare = !!next.share;
+            } else if (!editorNow) {
+                if (resetAbsent) applyShareState(next, true, false);
+                canonicalShare = !!next.share;
+                if (canonicalShare) {
+                    urlState = { ...urlState,
+                        ...shareStateFromLanding() };
+                }
+                if (wantEditor) setEditorOpen(true);
+            }
+            if (canonicalShare && editorNow && !wantEditor) {
+                urlState = { ...urlState, ...shareStateFromLanding() };
+            }
             if (next.popup === 'templates') {
                 if (templatePopupApi) templatePopupApi.open();
             } else if (templatePopupApi) {
@@ -4634,6 +4941,10 @@ function setupTool(root) {
         } finally {
             applyingUrl = false;
         }
+        /* A pasted hash may carry invalid or default values that
+         * were ignored above; replace it with the exact landing
+         * state so copying the address still shares this calendar. */
+        if (canonicalShare) writeUrlState(false);
         lastAppliedUrl = window.location.search + window.location.hash;
     }
     function onUrlNavigate() {
@@ -6479,7 +6790,6 @@ function setupTool(root) {
             Object.keys(images).forEach((key) => delete images[key]);
             selectedIds = []; selectedId = null; enteredGroupKey = null;
             undoStack = []; redoStack = [];
-            setUrlState({ template: null });
             syncPanel();
             setCountry(defaults.country);
             detectCountry();
@@ -7589,6 +7899,9 @@ function setupTool(root) {
             }
             if (exit) exit.focus({ preventScroll: true });
             requestAnimationFrame(fitStage);
+            if (!app.classList.contains('is-editor-open')) {
+                flushLandingShareSync();
+            }
             setUrlState({ popup: 'preview' });
         }
         previewApi = { set: setPreview };
@@ -9220,6 +9533,7 @@ function setupTool(root) {
         const opener = root.querySelector('[data-pkcal-open-editor]');
         if (!app) return;
         const wasOpen = app.classList.contains('is-editor-open');
+        if (open && !wasOpen && !applyingUrl) flushLandingShareSync();
         if (open && !wasOpen) {
             landingMemory = captureMemory();
             /* A landing choice made since the editor was last
@@ -9232,6 +9546,10 @@ function setupTool(root) {
             applyMemory(landingMemory);
         }
         app.classList.toggle('is-editor-open', open);
+        if (!open && wasOpen && !applyingUrl && urlState.share) {
+            applyShareState(urlState, true, true);
+            urlState = { ...urlState, ...shareStateFromLanding() };
+        }
         root.querySelectorAll('[data-pkcal-drawer], [data-pkcal-panel]')
             .forEach((surface) => { surface.hidden = true; });
         root.querySelectorAll('[data-pkcal-rail]').forEach((btn) =>
@@ -9259,8 +9577,7 @@ function setupTool(root) {
         }
         if (open !== wasOpen) render();
         requestAnimationFrame(() => { fitStage(); renderOverlay(); });
-        setUrlState({ editor: open,
-            template: state.templateId || urlState.template });
+        setUrlState({ editor: open });
     }
     root.querySelectorAll('[data-pkcal-open-editor]').forEach((btn) =>
         btn.addEventListener('click', () => setEditorOpen(true)));
@@ -9441,7 +9758,7 @@ function setupTool(root) {
             if (!preset) return;
             if (!editorIsOpen()) landingDirty = true;
             applyPreset(preset);
-            setUrlState({ template: preset.id });
+            syncLandingShare(true);
             root.querySelectorAll('[data-pkcal-gallery-template]')
                 .forEach((item) => item.classList.toggle('is-active',
                     item === card));
@@ -9486,6 +9803,7 @@ function setupTool(root) {
         if (state.country !== 'none') fetchHolidays(state.country).then(render);
         else render();
         idle(() => drawGallery());
+        syncLandingShare(false);
     }
     function openYearPicker() {
         const popup = root.querySelector('[data-pkcal-year-picker]');
@@ -9898,41 +10216,27 @@ function setupTool(root) {
     bindStage();
     bindExport();
     bindUploadsPanel();
-    /* A template in the hash is the landing design: apply it
-     * before the first render so the default never paints. */
+    /* A shared hash is the landing design: apply it before the
+     * first render so the default never paints, and mark the
+     * landing as chosen so the editor seeds from it instead of
+     * restoring a saved design over it. */
     const initialUrl = parseUrlState(window.location.hash,
         window.location.search);
-    if ((!initialUrl.template
-        || initialUrl.template === defaults.templateId)
-        && applyDefaultTemplate) {
-        applyDefaultTemplate();
-    }
-    if (initialUrl.template
-        && initialUrl.template !== state.templateId) {
-        const preset = (config.templates || [])
-            .find((item) => item.id === initialUrl.template);
-        if (preset) {
-            if (!editorIsOpen()) landingDirty = true;
-            urlState.template = preset.id;
-            applyPreset(preset);
-            root.querySelectorAll('[data-pkcal-gallery-template]')
-                .forEach((card) => card.classList.toggle('is-active',
-                    card.getAttribute('data-pkcal-gallery-template')
-                        === preset.id));
-            if (templatePopupApi) {
-                templatePopupApi.selectById(preset.id);
-            }
-        }
+    urlState = { ...initialUrl };
+    if (applyDefaultTemplate) applyDefaultTemplate();
+    if (initialUrl.share) {
+        landingDirty = true;
+        applyShareState(initialUrl, true, true);
+        urlState = { ...initialUrl, ...shareStateFromLanding() };
     }
     render();
     window.addEventListener('popstate', onUrlNavigate);
     window.addEventListener('hashchange', onUrlNavigate);
-    if (initialUrl.template || initialUrl.editor || initialUrl.popup) {
-        applyUrlState(initialUrl);
-        writeUrlState(false);
-    } else {
-        lastAppliedUrl = window.location.search + window.location.hash;
+    if (initialUrl.share) writeUrlState(false);
+    if (initialUrl.editor || initialUrl.popup) {
+        applyUrlState(urlState);
     }
+    lastAppliedUrl = window.location.search + window.location.hash;
     requestAnimationFrame(() => requestAnimationFrame(fitStage));
     window.addEventListener('load', () => {
         if (!viewTouched) fitStage();

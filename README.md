@@ -14,9 +14,12 @@ the front page itself and export it; nothing they change is stored.
    Country**, **Supported Language**, **Supported Years**, and
    **Default Options**: country, language, template, title, subtitle,
    and footer. Defaults are active on first landing load and on new
-   designs; a template in the page address overrides the default
-   template, and a saved editor design is kept. With only one
-   supported country the country select is hidden and that country is
+   designs; landing choices are kept in the page address hash
+   (template, year, country, language, holiday notes, toggles, and
+   changed title, subtitle, or footer), so a copied or shared link
+   opens the same calendar, and a saved editor design is kept.
+   With only one supported country the country select is hidden
+   and that country is
    used. Automatic country is labeled with the detected country name,
    or the fallback country name when detection is unavailable. The default title is the site title unless overridden; the
    default subtitle and footer are blank unless set. Supported Years is this year only, this year plus N

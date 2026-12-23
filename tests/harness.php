@@ -1823,6 +1823,16 @@ check('editor url query changes even when hash stays same',
         'window.location.search + window.location.hash')
     && !str_contains($canvasJs, 'lastAppliedHash'));
 
+check('shared hash carries landing choices only when non-default',
+    str_contains($canvasJs, 'function shareStateFromLanding()')
+    && str_contains($canvasJs, 'function shareBaseline(templateId)')
+    && str_contains($canvasJs, 'function applyShareState(next, resetAbsent, deferRender)')
+    && str_contains($canvasJs, 'applyShareState(initialUrl, true, true);')
+    && str_contains($canvasJs, 'syncLandingShare(false);')
+    && str_contains($canvasJs, 'scheduleLandingShareSync()')
+    && str_contains($canvasJs, "params.set('country', urlState.country === 'auto'")
+    && str_contains($canvasJs, 'if (applyingUrl || editorIsOpen()) return;'));
+
 check('landing and editor separate memory variables',
     str_contains($canvasJs, 'let landingMemory = null;')
     && str_contains($canvasJs, 'let editorMemory = null;')
@@ -1953,8 +1963,7 @@ check('ad code settings landing slot and lazy popup slot',
     && str_contains($adHtml,
         '<template data-pkcal-ad-template>' . $popupAd . '</template>')
     && str_contains($canvasJs, 'async function activatePopupAd()')
-    && str_contains($canvasJs,
-        'if (!editorIsOpen()) activatePopupAd();')
+    && str_contains($canvasJs, 'activatePopupAd();')
     && str_contains($css, '.pkcal-ad-slot--landing')
     && str_contains($css,
         '.pkcal-tool:has(.pkcal-app.is-editor-open) .pkcal-ad-slot--popup'));
