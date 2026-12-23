@@ -868,9 +868,30 @@ console.log('EDITOR TESTS PASSED');
 // Holiday names sit under the month, never on the date: the
 // cell carries the number, the marker, and the Javanese date.
 const { holidayDisplayName, holidayCellLayout, arabicHijriDay,
-    dayNumberSize, stripLegacySubtitle, monthBasedLayout,
+    dayNumberSize, adjacentDays, stripLegacySubtitle, monthBasedLayout,
     holidayNotesVisible } =
     require('../assets/js/calendar-canvas.js');
+assert.deepStrictEqual(adjacentDays(2026, 12, 'sunday'),
+    [{ cell: 0, day: 29 }, { cell: 1, day: 30 },
+        { cell: 33, day: 1 }, { cell: 34, day: 2 }],
+    'empty cells carry the adjacent month, printed-calendar style');
+assert.deepStrictEqual(adjacentDays(2027, 2, 'monday'), [],
+    'whole empty weeks stay empty, no second month underneath');
+assert.deepStrictEqual(adjacentDays(2027, 1, 'monday'),
+    [{ cell: 0, day: 28 }, { cell: 1, day: 29 },
+        { cell: 2, day: 30 }, { cell: 3, day: 31 }],
+    'leading cells wrap over the year boundary');
+assert.strictEqual(adjacentDays(2027, 5, 'monday').length, 11,
+    'May 2027 fills five leading and six trailing cells');
+assert.strictEqual(normalizeOptionDefaults({}).showAdjacent, true,
+    'adjacent month dates default on for saved designs');
+assert.strictEqual(applyTemplate(
+    { year: 2027, startMonth: 1, months: 12, layout: 'twelve-grid',
+        showAdjacent: false, colors: {} },
+    { id: 'y', kind: 'wall', settings: { layout: 'twelve-grid',
+        showAdjacent: true, colors: {} } },
+    { 'twelve-grid': 12 }, [2027]).showAdjacent, false,
+    'template pick never overrides the adjacent dates toggle');
 assert.strictEqual(arabicHijriDay(2026, 12, 1),
     String.fromCharCode(0x662, 0x661),
     '1 Dec 2026 is 21 Jumada II in Arabic numerals');

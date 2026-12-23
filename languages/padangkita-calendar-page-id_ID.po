@@ -1896,3 +1896,7 @@ msgstr "Per tahun"
 #: inc/Renderer.php
 msgid "Arabic calendar"
 msgstr "Kalender Arab"
+
+#: inc/Renderer.php
+msgid "Adjacent month dates"
+msgstr "Tanggal bulan sebelah"

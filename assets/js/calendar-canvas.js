@@ -216,6 +216,7 @@ function normalizeOptionDefaults(state) {
     delete state.showHolidayLabel;
     state.showList = state.holidayNotesMode !== 'off';
     if (state.showLegend === undefined) state.showLegend = true;
+    if (state.showAdjacent === undefined) state.showAdjacent = true;
     if (state.showJavanese === undefined) {
         state.showJavanese = !!state.showWeton;
     }
@@ -341,6 +342,31 @@ function javaneseDate(year, month, day) {
 }
 
 /*
+ * Adjacent-month days for the partial first and last weeks, like a
+ * printed calendar: the empty cells before the 1st show the tail of
+ * the previous month and the empty cells after the last day show
+ * the head of the next. Whole empty weeks stay empty, so a short
+ * month never grows a second month underneath it.
+ */
+function adjacentDays(year, month, weekStart) {
+    const first = new Date(Date.UTC(year, month - 1, 1));
+    const lead = weekStart === 'sunday'
+        ? first.getUTCDay() : (first.getUTCDay() + 6) % 7;
+    const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const prevDays = new Date(Date.UTC(year, month - 1, 0)).getUTCDate();
+    const cells = [];
+    for (let cell = 0; cell < lead; cell++) {
+        cells.push({ cell, day: prevDays - lead + 1 + cell });
+    }
+    const lastCell = lead + days - 1;
+    const trail = (7 - (lastCell % 7) - 1) % 7;
+    for (let i = 1; i <= trail; i++) {
+        cells.push({ cell: lastCell + i, day: i });
+    }
+    return cells;
+}
+
+/*
  * One size for every date in the month, holiday or not. The size
  * follows the cell, so a big single-month sheet gets big numbers
  * instead of stopping at a fixed cap, and the cell width bounds it
@@ -412,11 +438,13 @@ function clampToYears(state, years) {
 function applyTemplate(state, preset, monthCounts, years, defaults) {
     const settings = (preset && preset.settings) || {};
     Object.keys(settings).forEach((key) => {
-        if (key !== 'colors' && key !== 'showHolidayLabel') {
+        if (key !== 'colors' && key !== 'showHolidayLabel'
+            && key !== 'showAdjacent') {
             state[key] = settings[key];
         }
     });
     delete state.showHolidayLabel;
+    if (state.showAdjacent === undefined) state.showAdjacent = true;
     if (settings.holidayNotesMode === undefined
         && settings.showList !== undefined) {
         state.holidayNotesMode = settings.showList ? 'month' : 'off';
@@ -1726,7 +1754,7 @@ const STYLE_KEYS = ['font', 'colors', 'typography', 'bgMode', 'bgColor',
     'bgPattern', 'bgPatternColor', 'designStyle', 'accentStyle',
     'gridStyle', 'markerStyle', 'headerColor', 'titleColor',
     'subtitleColor', 'titleAlign', 'size', 'showHijri', 'showJavanese',
-    'showArabic',
+    'showArabic', 'showAdjacent',
     'showList', 'holidayNotesMode', 'showLegend'];
 function applyStyleToPages(state) {
     syncActivePage(state);
@@ -1854,7 +1882,7 @@ if (typeof module !== 'undefined' && module.exports) {
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
         holidayDisplayName, holidayCellLayout,
-        dayNumberSize, isLegacySubtitle, stripLegacySubtitle,
+        dayNumberSize, adjacentDays, isLegacySubtitle, stripLegacySubtitle,
         normalizeOptionDefaults, monthBasedLayout, holidayNotesVisible,
         javaneseDate, javaneseYearLength, arabicHijriDay,
         legendEntries,
@@ -3052,6 +3080,23 @@ function setupTool(root) {
         const cellLayout = holidayCellLayout(g.cellH, numSize,
             state.holidayStyle, javSize ? javSize + 5 : 0,
             !!state.showJavanese);
+        /* Adjacent-month days sit faint in the empty cells, number
+         * only: no holiday colour, marker, Arabic or Javanese, so
+         * the month itself stays the loud one. */
+        ctx.fillStyle = hexA(readableOn(elColor || c.text, c.bg, 4.5), 0.3);
+        ctx.font = font(dayTypo.bold ? '800' : '600', numSize, elFont);
+        ctx.letterSpacing = dayTypo.letterSpacing + 'px';
+        ctx.textAlign = 'center';
+        (state.showAdjacent === false ? []
+            : adjacentDays(year, month, state.weekStart)
+        ).forEach((adjacent) => {
+            const cx = x + (adjacent.cell % 7) * cellW;
+            const cy = y + g.titleH + g.weekdayH
+                + Math.floor(adjacent.cell / 7) * g.cellH;
+            ctx.fillText(String(adjacent.day), cx + cellW / 2,
+                cy + cellLayout.numberBaseline);
+        });
+        ctx.textAlign = 'left';
         for (let day = 1; day <= days; day++) {
             const cell = lead + day - 1;
             const cx = x + (cell % 7) * cellW;
@@ -3737,6 +3782,7 @@ function setupTool(root) {
     function bindPanel() {
         const pageOptionKeys = ['showList', 'holidayNotesMode',
             'showLegend', 'showHijri', 'showJavanese', 'showArabic',
+            'showAdjacent',
             'headerTitle',
             'subtitle', 'footerText'];
         function applySetting(key, value, checked) {

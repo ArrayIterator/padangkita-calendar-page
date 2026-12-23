@@ -1871,3 +1871,7 @@ msgstr ""
 #: inc/Renderer.php
 msgid "Arabic calendar"
 msgstr ""
+
+#: inc/Renderer.php
+msgid "Adjacent month dates"
+msgstr ""

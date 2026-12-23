@@ -115,6 +115,7 @@ final class Renderer
             'showHijri' => false,
             'showJavanese' => false,
             'showArabic' => false,
+            'showAdjacent' => true,
             'bgMode' => 'color',
             'bgPattern' => 'plain',
             'headerStyle' => 'flat',
@@ -1089,6 +1090,8 @@ final class Renderer
                 $defaults['showJavanese'])
             . self::check('showArabic', __('Arabic calendar', $t),
                 $defaults['showArabic'])
+            . self::check('showAdjacent', __('Adjacent month dates', $t),
+                $defaults['showAdjacent'])
             . '</div>'
             . self::text('headerTitle', __('Title', $t), $defaults['headerTitle'])
             . self::text('subtitle', __('Subtitle', $t), $defaults['subtitle'])
@@ -1846,6 +1849,7 @@ final class Renderer
             . self::check('showHijri', __('Show Hijri month', $t), $d['showHijri'])
             . self::check('showJavanese', __('Javanese calendar', $t), $d['showJavanese'])
             . self::check('showArabic', __('Arabic calendar', $t), $d['showArabic'])
+            . self::check('showAdjacent', __('Adjacent month dates', $t), $d['showAdjacent'])
             . self::check('showToday', __('Mark today', $t), true));
 
         $bgPresets = '<div class="pkcal-bg-presets" role="group" aria-label="'

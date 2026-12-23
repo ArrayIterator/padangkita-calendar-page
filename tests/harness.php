@@ -1356,6 +1356,11 @@ check('sidebar option toggles landing and editor',
     && substr_count($html, 'data-pkcal-setting="showJavanese"') === 2
     && substr_count($html, 'data-pkcal-setting="showArabic"') === 2
     && substr_count($html, '>Arabic calendar</span>') === 2
+    && substr_count($html, 'data-pkcal-setting="showAdjacent"') === 2
+    && substr_count($html, '>Adjacent month dates</span>') === 2
+    && ($defaults['showAdjacent'] ?? null) === true
+    && str_contains($canvasJs, 'function adjacentDays(year, month, weekStart)')
+    && str_contains($canvasJs, 'state.showAdjacent === false')
     && str_contains($canvasJs, 'function arabicHijriDay(year, month, day)')
     && !str_contains($html, 'Holiday label on date')
     && substr_count($html, '>Holiday notes</span>') === 2
