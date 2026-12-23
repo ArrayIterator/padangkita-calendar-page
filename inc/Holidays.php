@@ -97,6 +97,13 @@ final class Holidays
                 $map[$date] = ['name' => $name, 'type' => 'joint_leave'];
             }
         }
+        foreach (HolidayOverrides::entries($country) as $date => $entry) {
+            if (!empty($entry['deleted'])) {
+                unset($map[$date]);
+            } else {
+                $map[$date] = ['name' => $entry['name'], 'type' => $entry['type']];
+            }
+        }
         ksort($map);
 
         return $map;

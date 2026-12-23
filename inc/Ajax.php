@@ -67,15 +67,13 @@ final class Ajax
         // of another year's holidays.
         $pack = Holidays::years($country)[$year] ?? null;
         $holidays = [];
-        if ($pack !== null) {
-            foreach (Holidays::all($country) as $date => $holiday) {
-                if ((int) substr($date, 0, 4) === $year) {
-                    $holidays[] = [
-                        'date' => $date,
-                        'name' => $holiday['name'],
-                        'type' => $holiday['type'],
-                    ];
-                }
+        foreach (Holidays::all($country) as $date => $holiday) {
+            if ((int) substr($date, 0, 4) === $year) {
+                $holidays[] = [
+                    'date' => $date,
+                    'name' => $holiday['name'],
+                    'type' => $holiday['type'],
+                ];
             }
         }
 
@@ -90,7 +88,8 @@ final class Ajax
             'holidayNames' => HolidayNames::translationsFor(
                 array_map(static fn (array $holiday): string => $holiday['name'],
                     $holidays),
-                Admin::supported()['languages']
+                Admin::supported()['languages'],
+                $country
             ),
         ];
     }

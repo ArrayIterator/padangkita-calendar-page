@@ -168,7 +168,13 @@ nationwide (balm.bund.de / berlin.de 2026, 2027), Portugal
 (kasa.go.kr / korea.kr 2026, 2027), China statutory (gov.cn 2026,
 2027), India central government Delhi (DoPT 2026, 2027), and
 Malaysia federal (kabinet.gov.my 2026, 2027). Adding a country or
-year is one new data file.
+year is one new data file. Settings > Calendar Builder > Holiday
+Management fetches a country and year pack, then lets the admin edit
+holiday names, dates, and types, add or remove holidays, and edit the
+name translation for each calendar language. Edits are stored as
+overrides in `pkcal_holiday_overrides`; official packs stay untouched
+and Restore official holidays removes the edits for the selected
+country, year, and language.
 
 ## Translations
 

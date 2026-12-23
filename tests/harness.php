@@ -18,6 +18,7 @@ $GLOBALS['hooks'] = [];
 $GLOBALS['is_calendar'] = true;
 $GLOBALS['today'] = new DateTimeImmutable('2026-12-22', new DateTimeZone('Asia/Jakarta'));
 $GLOBALS['option'] = [];
+$GLOBALS['options'] = [];
 $GLOBALS['options_pages'] = [];
 $GLOBALS['locale'] = 'id_ID';
 $GLOBALS['content'] = '<p>SEO copy about the calendar.</p>';
@@ -133,7 +134,31 @@ function the_content(): void
 }
 function get_option(string $key, $default = false)
 {
-    return $GLOBALS['option'] === [] ? $default : $GLOBALS['option'];
+    if ($key === 'pkcal_supported') {
+        return $GLOBALS['option'] === [] ? $default : $GLOBALS['option'];
+    }
+    return $GLOBALS['options'][$key] ?? $default;
+}
+function update_option(string $key, $value, $autoload = null): bool
+{
+    $GLOBALS['options'][$key] = $value;
+    return true;
+}
+function wp_create_nonce(string $action): string
+{
+    return 'nonce-' . $action;
+}
+function check_ajax_referer(string $action): bool
+{
+    return true;
+}
+function wp_send_json_success($payload = null, int $status = 200): void
+{
+    wp_send_json(['success' => true, 'data' => $payload], $status);
+}
+function wp_send_json_error($payload = null, int $status = 400): void
+{
+    wp_send_json(['success' => false, 'data' => $payload], $status);
 }
 function get_locale(): string
 {
@@ -279,6 +304,7 @@ function wp_remote_retrieve_body($response): string
 
 require PKCAL_DIR . 'inc/Holidays.php';
 require PKCAL_DIR . 'inc/HolidayNames.php';
+require PKCAL_DIR . 'inc/HolidayOverrides.php';
 require PKCAL_DIR . 'inc/Admin.php';
 require PKCAL_DIR . 'inc/Renderer.php';
 require PKCAL_DIR . 'inc/Ajax.php';
@@ -291,6 +317,7 @@ use Padangkita\CalendarPage\Ajax;
 use Padangkita\CalendarPage\Frontend;
 use Padangkita\CalendarPage\Holidays;
 use Padangkita\CalendarPage\HolidayNames;
+use Padangkita\CalendarPage\HolidayOverrides;
 use Padangkita\CalendarPage\Plugin;
 use Padangkita\CalendarPage\Updater;
 use Padangkita\CalendarPage\Renderer;
@@ -1000,7 +1027,14 @@ check('admin default text fields rendered',
     && str_contains($adminHtml, 'Translate to the calendar language')
     && str_contains($adminHtml, '[defaultYearMode]')
     && str_contains($adminHtml, 'Automatic: next year in December')
-    && str_contains($adminHtml, 'placeholder="Padangkita"'));
+    && str_contains($adminHtml, 'placeholder="Padangkita"')
+    && str_contains($adminHtml, 'Holiday Management')
+    && str_contains($adminHtml, 'data-pkcal-holiday-admin')
+    && str_contains($adminHtml, 'data-holiday-fetch')
+    && str_contains($adminHtml, 'data-holiday-save')
+    && str_contains($adminHtml, 'data-holiday-add')
+    && str_contains($adminHtml, 'data-holiday-reset')
+    && str_contains($adminHtml, 'Translation language'));
 $GLOBALS['option'] = [];
 
 check('preloader editor only, lazy editor load, preview pager',
@@ -1405,6 +1439,58 @@ check('holiday names translate per language, plugin setting modes',
         === "A\u{00f1}o Nuevo Chino 2578"
     && str_contains($canvasJs, 'config.holidayNameMode')
     && str_contains($canvasJs, 'data.holidayNames'));
+
+$holidayRows = HolidayOverrides::rows('id', 2027, 'en');
+$christmasRow = null;
+foreach ($holidayRows as $row) {
+    if ($row['date'] === '2027-12-25') {
+        $christmasRow = $row;
+    }
+}
+check('holiday management fetches official rows with translations',
+    $christmasRow !== null
+    && $christmasRow['name'] === 'Kelahiran Yesus Kristus'
+    && $christmasRow['translation'] === 'Christmas Day'
+    && isset($GLOBALS['hooks']['wp_ajax_pkcal_holidays_fetch'])
+    && isset($GLOBALS['hooks']['wp_ajax_pkcal_holidays_save'])
+    && isset($GLOBALS['hooks']['wp_ajax_pkcal_holidays_reset']));
+foreach ($holidayRows as &$row) {
+    if ($row['date'] === '2027-12-25') {
+        $row['translation'] = 'Christmas Custom';
+    }
+    if ($row['date'] === '2027-01-01') {
+        $row['deleted'] = true;
+    }
+}
+unset($row);
+$holidayRows[] = [
+    'date' => '2027-06-15', 'name' => 'Company Day', 'type' => 'national',
+    'translation' => 'Company Day EN', 'custom' => true, 'deleted' => false,
+    'originalDate' => '2027-06-15',
+];
+check('holiday management saves translation, removal, and custom holiday',
+    HolidayOverrides::save('id', 2027, 'en', $holidayRows) === ''
+    && HolidayNames::translate('Kelahiran Yesus Kristus', 'en', 'id')
+        === 'Christmas Custom'
+    && HolidayNames::translate('Kelahiran Yesus Kristus', 'en', 'us')
+        === 'Christmas Day'
+    && !isset(Holidays::all('id')['2027-01-01'])
+    && (Holidays::all('id')['2027-06-15']['name'] ?? '') === 'Company Day'
+    && (Ajax::payload('id', 2027)['holidayNames']['Kelahiran Yesus Kristus']['en'] ?? '')
+        === 'Christmas Custom');
+check('holiday management rejects duplicate dates',
+    HolidayOverrides::save('id', 2027, 'en', [
+        ['date' => '2027-06-15', 'name' => 'One', 'type' => 'national',
+            'translation' => '', 'custom' => true, 'deleted' => false],
+        ['date' => '2027-06-15', 'name' => 'Two', 'type' => 'national',
+            'translation' => '', 'custom' => true, 'deleted' => false],
+    ]) === 'duplicate_date');
+HolidayOverrides::reset('id', 2027, 'en');
+check('holiday management reset restores official pack',
+    HolidayNames::translate('Kelahiran Yesus Kristus', 'en', 'id')
+        === 'Christmas Day'
+    && isset(Holidays::all('id')['2027-01-01'])
+    && !isset(Holidays::all('id')['2027-06-15']));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

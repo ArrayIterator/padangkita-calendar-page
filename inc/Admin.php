@@ -45,6 +45,10 @@ final class Admin
     {
         add_action('admin_init', [self::class, 'registerSetting']);
         add_action('admin_menu', [self::class, 'menu']);
+        add_action('admin_enqueue_scripts', [self::class, 'enqueueAssets']);
+        add_action('wp_ajax_pkcal_holidays_fetch', [self::class, 'ajaxFetch']);
+        add_action('wp_ajax_pkcal_holidays_save', [self::class, 'ajaxSave']);
+        add_action('wp_ajax_pkcal_holidays_reset', [self::class, 'ajaxReset']);
     }
 
     public static function registerSetting(): void
@@ -54,6 +58,26 @@ final class Admin
             'sanitize_callback' => [self::class, 'sanitize'],
             'default' => self::defaults(),
         ]);
+    }
+
+    public static function enqueueAssets(string $hook): void
+    {
+        if ($hook !== 'settings_page_' . self::PAGE) {
+            return;
+        }
+        wp_enqueue_style(
+            'pkcal-admin-holidays',
+            PKCAL_URL . 'assets/css/admin-holidays.css',
+            [],
+            PKCAL_VERSION
+        );
+        wp_enqueue_script(
+            'pkcal-admin-holidays',
+            PKCAL_URL . 'assets/js/admin-holidays.js',
+            [],
+            PKCAL_VERSION,
+            true
+        );
     }
 
     public static function menu(): void
@@ -370,6 +394,183 @@ final class Admin
             $t
         ) . '</p>';
         submit_button();
-        echo '</form></div>';
+        echo '</form>';
+        self::renderHolidayManagement();
+        echo '</div>';
+    }
+
+    private static function renderHolidayManagement(): void
+    {
+        $t = 'padangkita-calendar-page';
+        $labels = [
+            'fetching' => __('Fetching holidays...', $t),
+            'fetched' => __('Holidays fetched. Edit names or translations, then save.', $t),
+            'saving' => __('Saving...', $t),
+            'saved' => __('Holiday changes saved.', $t),
+            'resetDone' => __('Official holidays restored.', $t),
+            'failed' => __('Request failed.', $t),
+            'discard' => __('Discard unsaved holiday changes?', $t),
+            'resetConfirm' => __('Restore official holidays and remove edits for this country, year, and language?', $t),
+            'national' => __('National holiday', $t),
+            'jointLeave' => __('Joint leave', $t),
+            'removed' => __('Removed', $t),
+            'custom' => __('Custom', $t),
+            'edited' => __('Edited', $t),
+            'official' => __('Official', $t),
+            'restore' => __('Restore', $t),
+            'remove' => __('Remove', $t),
+            'empty' => __('No holidays match.', $t),
+            'translation' => __('Translation', $t),
+            'source' => __('Official source', $t),
+            'officialSource' => __('Official source', $t),
+            'noPack' => __('No official pack for this year yet. Custom holidays can still be added.', $t),
+        ];
+        echo '<section class="pkcal-holiday-admin" data-pkcal-holiday-admin'
+            . ' data-ajax-url="' . esc_attr(admin_url('admin-ajax.php')) . '"'
+            . ' data-nonce="' . esc_attr(wp_create_nonce('pkcal_holidays')) . '"'
+            . ' data-labels="' . esc_attr((string) wp_json_encode($labels)) . '">';
+        echo '<h2>' . esc_html__('Holiday Management', $t) . '</h2>';
+        echo '<p>' . esc_html__(
+            'Fetch the official holiday pack for a country and year, then edit holiday names and their translation for each calendar language. Add or remove holidays when needed. Edits are stored as overrides; the official pack stays untouched and can be restored.',
+            $t
+        ) . '</p>';
+        echo '<div class="pkcal-holiday-admin__controls">';
+        echo '<label>' . esc_html__('Country', $t)
+            . '<select data-holiday-country>';
+        foreach (Holidays::countries() as $code => $name) {
+            echo '<option value="' . esc_attr($code) . '"'
+                . ($code === 'id' ? ' selected' : '') . '>'
+                . esc_html($name) . ' (' . esc_html(strtoupper($code)) . ')</option>';
+        }
+        echo '</select></label>';
+        echo '<label>' . esc_html__('Year', $t) . '<select data-holiday-year>';
+        foreach (self::holidayYears('id') as $year) {
+            echo '<option value="' . $year . '"'
+                . ($year === self::defaultYear() ? ' selected' : '') . '>'
+                . $year . '</option>';
+        }
+        echo '</select></label>';
+        echo '<label>' . esc_html__('Translation language', $t)
+            . '<select data-holiday-language>';
+        foreach (self::LANGUAGES as $code => $name) {
+            echo '<option value="' . esc_attr($code) . '"'
+                . ($code === self::initialLanguage() ? ' selected' : '') . '>'
+                . esc_html($name) . '</option>';
+        }
+        echo '</select></label>';
+        echo '<button type="button" class="button" data-holiday-fetch>'
+            . esc_html__('Fetch holidays', $t) . '</button>';
+        echo '<label class="pkcal-holiday-admin__search">'
+            . esc_html__('Search holidays', $t)
+            . '<input type="search" data-holiday-search></label>';
+        echo '</div>';
+        echo '<p class="description" data-holiday-source></p>';
+        echo '<div class="pkcal-holiday-admin__table-wrap">'
+            . '<table class="widefat striped"><thead><tr>'
+            . '<th>' . esc_html__('Date', $t) . '</th>'
+            . '<th>' . esc_html__('Holiday name', $t) . '</th>'
+            . '<th>' . esc_html__('Type', $t) . '</th>'
+            . '<th data-holiday-translation-head>'
+            . esc_html__('Translation', $t) . '</th>'
+            . '<th>' . esc_html__('Status', $t) . '</th>'
+            . '<th>' . esc_html__('Action', $t) . '</th>'
+            . '</tr></thead><tbody data-holiday-rows></tbody></table></div>';
+        echo '<div class="pkcal-holiday-admin__actions">'
+            . '<button type="button" class="button" data-holiday-add>'
+            . esc_html__('Add holiday', $t) . '</button>'
+            . '<button type="button" class="button button-primary" data-holiday-save>'
+            . esc_html__('Save holiday changes', $t) . '</button>'
+            . '<button type="button" class="button" data-holiday-reset>'
+            . esc_html__('Restore official holidays', $t) . '</button></div>';
+        echo '<p class="pkcal-holiday-admin__status" data-holiday-status'
+            . ' aria-live="polite"></p>';
+        echo '</section>';
+    }
+
+    /** @return int[] */
+    private static function holidayYears(string $country): array
+    {
+        $years = array_values(array_unique(array_merge(
+            self::allowedYears(),
+            array_keys(Holidays::years($country))
+        )));
+        sort($years);
+        return $years;
+    }
+
+    public static function ajaxFetch(): void
+    {
+        [$country, $year, $language] = self::holidayRequest();
+        wp_send_json_success(self::holidayPayload($country, $year, $language));
+    }
+
+    public static function ajaxSave(): void
+    {
+        [$country, $year, $language] = self::holidayRequest();
+        $raw = isset($_POST['rows'])
+            ? wp_unslash($_POST['rows']) : '[]';
+        $rows = is_string($raw) ? json_decode($raw, true) : null;
+        $error = HolidayOverrides::save($country, $year, $language, $rows);
+        if ($error !== '') {
+            wp_send_json_error([
+                'code' => $error,
+                'message' => __('Check the holiday rows: every holiday needs a valid date in the selected year and a name, and dates cannot repeat.', 'padangkita-calendar-page'),
+            ], 400);
+        }
+        wp_send_json_success(self::holidayPayload($country, $year, $language));
+    }
+
+    public static function ajaxReset(): void
+    {
+        [$country, $year, $language] = self::holidayRequest();
+        HolidayOverrides::reset($country, $year, $language);
+        wp_send_json_success(self::holidayPayload($country, $year, $language));
+    }
+
+    /** @return array{string, int, string} */
+    private static function holidayRequest(): array
+    {
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error([
+                'message' => __('You are not allowed to manage holidays.', 'padangkita-calendar-page'),
+            ], 403);
+        }
+        check_ajax_referer('pkcal_holidays');
+        $country = isset($_POST['country'])
+            ? strtolower(sanitize_text_field(wp_unslash($_POST['country']))) : 'id';
+        $language = isset($_POST['language'])
+            ? strtolower(sanitize_text_field(wp_unslash($_POST['language']))) : 'en';
+        $year = isset($_POST['year']) ? (int) $_POST['year'] : self::defaultYear();
+        if (!Holidays::hasCountry($country)) {
+            $country = 'id';
+        }
+        if (!isset(self::LANGUAGES[$language])) {
+            $language = 'en';
+        }
+        $years = self::holidayYears($country);
+        if (!in_array($year, $years, true)) {
+            $year = in_array(self::defaultYear(), $years, true)
+                ? self::defaultYear() : $years[0];
+        }
+        return [$country, $year, $language];
+    }
+
+    /** @return array<string, mixed> */
+    private static function holidayPayload(
+        string $country,
+        int $year,
+        string $language
+    ): array {
+        $pack = Holidays::years($country)[$year] ?? null;
+        return [
+            'country' => $country,
+            'year' => $year,
+            'years' => self::holidayYears($country),
+            'language' => $language,
+            'languageName' => self::LANGUAGES[$language],
+            'decree' => $pack !== null ? (string) $pack['decree'] : '',
+            'source' => $pack !== null ? (string) $pack['source'] : '',
+            'rows' => HolidayOverrides::rows($country, $year, $language),
+        ];
     }
 }

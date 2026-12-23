@@ -1081,7 +1081,7 @@ final class Renderer
             . '.pkcal-fallback{display:block}</style></noscript>';
         $html .= '<div class="pkcal-fallback">'
             . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays,
-                $defaults['language'])
+                $defaults['language'], $defaults['country'])
             . '</div>';
         $html .= self::templatesPopupHtml();
         $html .= self::editorPopupsHtml();
@@ -1138,7 +1138,8 @@ final class Renderer
             'holidayNames' => HolidayNames::translationsFor(
                 array_map(static fn (array $holiday): string => $holiday['name'],
                     array_values($holidays)),
-                Admin::supported()['languages']
+                Admin::supported()['languages'],
+                $defaults['country']
             ),
             'decrees' => $decrees,
             'ajaxUrl' => admin_url('admin-ajax.php'),
@@ -2078,7 +2079,8 @@ final class Renderer
 
     /** @param array<string, array{name:string, type:string}> $holidays */
     private static function monthHtml(
-        int $year, int $month, array $holidays, string $language = 'en'
+        int $year, int $month, array $holidays, string $language = 'en',
+        string $country = 'id'
     ): string
     {
         $today = Frontend::today();
@@ -2095,7 +2097,7 @@ final class Renderer
             $holidayName = $holiday === null ? '' : ($mode === 'official'
                 ? $holiday['name']
                 : HolidayNames::translate($holiday['name'],
-                    $mode === 'english' ? 'en' : $language));
+                    $mode === 'english' ? 'en' : $language, $country));
             $html .= '<span' . ($holiday ? ' title="' . esc_attr($holidayName) . '"' : '')
                 . '>' . esc_html($cursor->format('j')) . '</span>';
             $cursor = $cursor->modify('+1 day');

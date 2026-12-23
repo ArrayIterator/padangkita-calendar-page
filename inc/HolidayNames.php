@@ -18,7 +18,21 @@ final class HolidayNames
     private const LANGUAGES = ['en', 'id', 'es', 'fr', 'de', 'pt',
         'nl', 'ja', 'ko', 'zh', 'hi', 'ms'];
 
-    public static function translate(string $name, string $language): string
+    public static function translate(
+        string $name,
+        string $language,
+        ?string $country = null
+    ): string {
+        if ($country !== null) {
+            $override = HolidayOverrides::translation($country, $name, $language);
+            if ($override !== null) {
+                return $override;
+            }
+        }
+        return self::builtIn($name, $language);
+    }
+
+    public static function builtIn(string $name, string $language): string
     {
         $concept = self::concept($name);
         if ($concept === null) {
@@ -42,13 +56,16 @@ final class HolidayNames
      * @param string[] $languages Calendar languages to include.
      * @return array<string, array<string, string>>
      */
-    public static function translationsFor(array $names, array $languages): array
-    {
+    public static function translationsFor(
+        array $names,
+        array $languages,
+        ?string $country = null
+    ): array {
         $map = [];
         foreach (array_unique($names) as $name) {
             $row = [];
             foreach (array_unique(array_merge(['en'], $languages)) as $language) {
-                $row[$language] = self::translate($name, $language);
+                $row[$language] = self::translate($name, $language, $country);
             }
             $map[$name] = $row;
         }
