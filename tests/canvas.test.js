@@ -27,10 +27,14 @@ assert.deepStrictEqual(
     { year: 2027, startMonth: 12, months: 1 });
 const applied = applyTemplate(
     { year: 2027, startMonth: 11, months: 1, layout: 'month', country: 'us',
+        showHolidayLabel: true,
         colors: { bg: '#fff', accent: '#000' } },
     { id: 'x', settings: { layout: 'twelve-grid', font: 'serif',
+        showHolidayLabel: false,
         colors: { accent: '#f00', headerBg: '#123456' } } },
     { 'twelve-grid': 12 }, [2026, 2027]);
+assert.strictEqual(applied.showHolidayLabel, true,
+    'template never switches the visitor label toggle off');
 assert.strictEqual(applied.layout, 'twelve-grid');
 assert.strictEqual(applied.startMonth, 1);
 assert.strictEqual(applied.months, 12);
@@ -147,11 +151,18 @@ assert.ok(header.h > noHeader.h);
                 assert.ok(g.listH >= 48, tag + ' list height ' + g.listH);
                 /* Full readable list type, never tiny: the list
                  * keeps its natural height on every template,
-                 * Navy and Corporate included. */
-                assert.ok(g.listScale >= 0.98,
-                    tag + ' list scale ' + g.listScale);
-                assert.ok(16 * g.listScale * 1.08 >= 16,
-                    tag + ' list font readable');
+                 * Navy and Corporate included. With the date label
+                 * on, the list repeats the label and gives space
+                 * to the cells instead of hiding the label. */
+                if (state.showHolidayLabel) {
+                    assert.ok(g.listScale >= 0.4,
+                        tag + ' list scale ' + g.listScale);
+                } else {
+                    assert.ok(g.listScale >= 0.98,
+                        tag + ' list scale ' + g.listScale);
+                    assert.ok(16 * g.listScale * 1.08 >= 16,
+                        tag + ' list font readable');
+                }
             }
             assert.ok(g.legendH >= 36, tag + ' legend height');
             /* Render visibility audit: title and subtitle sit on
@@ -862,9 +873,11 @@ assert.strictEqual(editorEls[1].y + editorEls[1].h / 2, 450,
     'single align middle to page');
 console.log('EDITOR TESTS PASSED');
 
-// Holiday labels: joint leave is named as joint leave, marker and
-// label occupy separate bands inside the cell.
-const { holidayDisplayName, holidayCellLayout, dayNumberSize } =
+// Holiday labels: joint leave is named as joint leave. A label
+// that is switched on always renders: the dot band is not reserved
+// under it and the type shrinks to wrap inside the cell.
+const { holidayDisplayName, holidayCellLayout, holidayLabelSize,
+    dayNumberSize, stripLegacySubtitle } =
     require('../assets/js/calendar-canvas.js');
 const dayTypo = normalizeTypography(null).day;
 assert.ok(dayNumberSize(172, 232, dayTypo, 1) > 30,
@@ -901,8 +914,49 @@ assert.ok(holidayLayout.labelBaseline - 14
 assert.ok(holidayLayout.labelBaseline
     + (holidayLayout.maxLines - 1) * 17 <= 88 - 4,
     'label lines clamp inside cell');
-assert.strictEqual(holidayCellLayout(44, 30, 14, 17, 'dot').maxLines, 0,
-    'label omitted when it cannot fit, marker remains');
+const smallCell = holidayCellLayout(38, 14.6, 12.2, 14.6, 'dot', 0, true);
+assert.strictEqual(smallCell.markerY, null,
+    'shown label does not reserve the dot band');
+assert.ok(smallCell.maxLines >= 1,
+    'label renders in a small twelve-grid cell');
+const fittedLabel = holidayLabelSize(48, 14.6, 12.2, 120, 0);
+assert.ok(fittedLabel < 12.2 && fittedLabel >= 12.2 * 0.78,
+    'label type shrinks a little to wrap two lines');
+assert.ok(holidayCellLayout(48, 14.6, fittedLabel, fittedLabel * 1.2,
+    'dot', 0, true).maxLines >= 2, 'two label lines fit the cell');
+assert.ok(holidayLabelSize(98, 32, 15.8, 120, 20) >= 14,
+    'label still fits under the Javanese date');
+/* Exact twelve-grid sheet with a holiday list: turning the label
+ * on takes space from the list so cells can hold the label. */
+const gridState = { year: 2027, startMonth: 1, months: 12,
+    layout: 'twelve-grid', country: 'id', language: 'id',
+    showHolidays: true, showList: true, showLegend: true,
+    showHeader: true, designStyle: 'modular', sizePreset: 'custom',
+    designWidth: 2480, designHeight: 1754, headerTitle: 'Padangkita',
+    subtitle: '', footerText: '', typography: {
+        day: { size: 112 }, holiday: { size: 122 } } };
+const gridOff = geometry({ ...gridState, showHolidayLabel: false }, 30);
+const gridOn = geometry({ ...gridState, showHolidayLabel: true }, 30);
+assert.ok(gridOn.cellH > gridOff.cellH + 6,
+    'label on grows twelve-grid cells');
+assert.ok(gridOn.cellH >= 47, 'cells hold two label lines');
+assert.strictEqual(gridOn.h, 1754, 'sheet height stays exact');
+assert.ok(gridOn.listH < gridOff.listH,
+    'list gives the space, it repeats the label');
+const stripped = stripLegacySubtitle({
+    subtitle: 'Hari libur nasional dan cuti bersama',
+    elements: [{ type: 'subtitle',
+        text: 'Hari libur nasional dan cuti bersama.' }],
+    pages: [{ state: { subtitle:
+        'Public holidays and joint leave, straight from the official decree.',
+        elements: [] } }] });
+assert.strictEqual(stripped.subtitle, '',
+    'default subtitle is blank, not decree wording');
+assert.strictEqual(stripped.elements[0].text, '');
+assert.strictEqual(stripped.pages[0].state.subtitle, '');
+assert.strictEqual(stripLegacySubtitle(
+    { subtitle: 'Kalender keluarga' }).subtitle, 'Kalender keluarga',
+    'a real subtitle is kept');
 console.log('HOLIDAY LABEL TESTS PASSED');
 
 // 0.6.7 delete/undo persistence, toolbar placement, click resolution.

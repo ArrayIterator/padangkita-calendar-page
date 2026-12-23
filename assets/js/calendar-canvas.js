@@ -172,6 +172,37 @@ function typoSize(base, typo) {
     return Math.max(6, base * typo.size / 100);
 }
 
+/*
+ * The default subtitle is blank. Decree wording from old defaults
+ * never comes back through a saved design, on any page.
+ */
+const LEGACY_SUBTITLES = [
+    'public holidays and joint leave',
+    'public holidays and joint leave, straight from the official decree',
+    'hari libur nasional dan cuti bersama',
+    'hari libur nasional dan cuti bersama, langsung dari keputusan resmi'
+];
+
+function isLegacySubtitle(text) {
+    const clean = String(text || '').trim().toLowerCase()
+        .replace(/\.$/, '');
+    return LEGACY_SUBTITLES.indexOf(clean) !== -1;
+}
+
+function stripLegacySubtitle(state) {
+    if (!state) return state;
+    if (isLegacySubtitle(state.subtitle)) state.subtitle = '';
+    (state.elements || []).forEach((el) => {
+        if (el.type === 'subtitle' && isLegacySubtitle(el.text)) {
+            el.text = '';
+        }
+    });
+    (state.pages || []).forEach((page) => {
+        if (page.state) stripLegacySubtitle(page.state);
+    });
+    return state;
+}
+
 function normalizeOptionDefaults(state) {
     if (!state) return state;
     if (state.showHolidayLabel === undefined) state.showHolidayLabel = false;
@@ -278,18 +309,39 @@ function dayNumberSize(baseCellH, cellW, typo, elScale) {
 }
 
 function holidayCellLayout(cellH, numSize, labelSize, lineHeight, style,
-    extraTop) {
+    extraTop, hideMarker) {
     const numberBaseline = numSize * 1.15;
     const markerSize = Math.max(6, Math.min(16, numSize * 0.2));
-    const markerY = style === 'dot'
+    /* A shown label is its own marker: reserving the dot band as
+     * well pushed the label out of small twelve-grid cells. */
+    const markerY = style === 'dot' && !hideMarker
         ? numberBaseline + 7 + (extraTop || 0) : null;
+    const gap = Math.max(3, Math.min(8, numSize * 0.18));
     const labelBaseline = (markerY === null
-        ? numberBaseline + 8 + (extraTop || 0)
+        ? numberBaseline + gap + (extraTop || 0)
         : markerY + markerSize + 5) + labelSize;
     const maxLines = Math.max(0, Math.floor(
         (cellH - 4 - labelBaseline) / Math.max(1, lineHeight)) + 1);
     return { numberBaseline, markerY, markerSize, labelBaseline,
         maxLines: Math.min(3, maxLines) };
+}
+
+/*
+ * Label type shrinks just enough to wrap inside the cell: three
+ * lines when they stay readable, else two, else one. A label the
+ * visitor switched on must never silently vanish.
+ */
+function holidayLabelSize(cellH, numSize, desired, lineHeightPct,
+    extraTop) {
+    const ratio = Math.max(0.8, (lineHeightPct || 120) / 100);
+    const gap = Math.max(3, Math.min(8, numSize * 0.18));
+    const room = cellH - 4 - (numSize * 1.15 + gap + (extraTop || 0));
+    if (room <= 0) return Math.max(6.5, Math.min(desired, cellH * 0.22));
+    for (let lines = 3; lines >= 2; lines--) {
+        const fitted = room / (1 + (lines - 1) * ratio);
+        if (fitted >= desired * 0.78) return Math.min(desired, fitted);
+    }
+    return Math.max(6.5, Math.min(desired, room));
 }
 
 const SIZE_PRESETS = {
@@ -344,9 +396,15 @@ function clampToYears(state, years) {
  */
 function applyTemplate(state, preset, monthCounts, years, defaults) {
     const settings = (preset && preset.settings) || {};
+    /* The holiday label toggle is the visitor's choice, not part
+     * of the preset: picking a template must not switch it off. */
+    const keepHolidayLabel = state.showHolidayLabel;
     Object.keys(settings).forEach((key) => {
         if (key !== 'colors') state[key] = settings[key];
     });
+    if (keepHolidayLabel !== undefined) {
+        state.showHolidayLabel = keepHolidayLabel;
+    }
     state.colors = { ...state.colors, ...(settings.colors || {}) };
     state.typography = normalizeTypography(settings.typography);
     if (!settings.bgMode) state.bgMode = 'color';
@@ -383,7 +441,8 @@ function applyTemplate(state, preset, monthCounts, years, defaults) {
         if (!String(state.headerTitle || '').trim()) {
             state.headerTitle = defaults.headerTitle || '';
         }
-        if (!String(state.subtitle || '').trim()) {
+        if (!String(state.subtitle || '').trim()
+            && !isLegacySubtitle(defaults.subtitle)) {
             state.subtitle = defaults.subtitle || '';
         }
     }
@@ -1502,6 +1561,15 @@ function geometry(state, holidayCount) {
     const cellFactor = Math.max(typo.day.size, typo.holiday.size) / 100;
     let cellH = Math.round(spec.cellH * widthScale
         * Math.max(0.75, Math.min(1.7, cellFactor)));
+    /* A date label needs two wrapped lines under the number.
+     * Twelve-grid cells shrank below that on exact sheets, so
+     * the toggle appeared to do nothing there. */
+    const labelOn = !!(state.showHolidayLabel && state.showHolidays
+        && state.country !== 'none');
+    const labelCellMin = 31 * widthScale;
+    if (labelOn && !size.height) {
+        cellH = Math.max(cellH, Math.round(labelCellMin));
+    }
     const blockH = titleH + weekdayH + 6 * cellH;
     const monthsH = rows * blockH + (rows - 1) * gap;
     let headerH = 0;
@@ -1587,6 +1655,32 @@ function geometry(state, holidayCount) {
             titleH = Math.min(titleH * monthScale, blockAlloc * 0.2);
             weekdayH = Math.min(weekdayH * monthScale, blockAlloc * 0.16);
             cellH = Math.max(1, (blockAlloc - titleH - weekdayH) / 6);
+            if (labelOn && cellH < labelCellMin) {
+                /* The header gives space first, then the list,
+                 * which repeats what the label now says on the
+                 * date. Total height is unchanged: the sheet stays
+                 * exact and every section stays inside it. */
+                let deficit = (labelCellMin - cellH) * 6 * rows;
+                const steal = (floor, current) => {
+                    const take = Math.min(deficit,
+                        Math.max(0, current - floor));
+                    deficit -= take;
+                    return current - take;
+                };
+                if (headerH) {
+                    headerH = Math.round(steal(
+                        Math.max(140, headerH * 0.6), headerH));
+                }
+                if (deficit > 0 && listH) {
+                    listH = Math.round(steal(
+                        Math.max(110, naturalListH * 0.45), listH));
+                }
+                if (deficit > 0 && listH) {
+                    listH = Math.round(steal(
+                        Math.max(80, naturalListH * 0.3), listH));
+                }
+                cellH = labelCellMin - deficit / (6 * rows);
+            }
         }
         h = size.height;
     }
@@ -1767,7 +1861,8 @@ if (typeof module !== 'undefined' && module.exports) {
         dropdownPlacement,
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
-        holidayDisplayName, holidayCellLayout, dayNumberSize,
+        holidayDisplayName, holidayCellLayout, holidayLabelSize,
+        dayNumberSize, isLegacySubtitle, stripLegacySubtitle,
         normalizeOptionDefaults,
         javaneseDate, javaneseYearLength,
         legendEntries,
@@ -2956,6 +3051,17 @@ function setupTool(root) {
         const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
         const numSize = dayNumberSize(g.baseCellH || g.cellH, cellW,
             dayTypo, elScale);
+        const javSize = state.showJavanese
+            ? Math.max(8.5, Math.min(15, numSize * 0.54)) : 0;
+        const holidayLabelPx = holidayLabelSize(g.cellH, numSize,
+            typoSize(Math.max(10, (g.baseCellH || g.cellH) * 0.16),
+                holidayTypo) * elScale,
+            holidayTypo.lineHeight, javSize ? javSize + 5 : 0);
+        const labelLineHeight = holidayLabelPx * holidayTypo.lineHeight / 100;
+        const cellLayout = holidayCellLayout(g.cellH, numSize,
+            holidayLabelPx, labelLineHeight, state.holidayStyle,
+            javSize ? javSize + 5 : 0,
+            !!(state.showHolidayLabel || state.showJavanese));
         for (let day = 1; day <= days; day++) {
             const cell = lead + day - 1;
             const cx = x + (cell % 7) * cellW;
@@ -2976,15 +3082,6 @@ function setupTool(root) {
             ctx.font = font(dayTypo.bold ? '800' : '600',
                 numSize, elFont);
             ctx.letterSpacing = dayTypo.letterSpacing + 'px';
-            const labelSize = typoSize(
-                Math.max(10, (g.baseCellH || g.cellH) * 0.16),
-                holidayTypo) * elScale;
-            const labelLineHeight = labelSize * holidayTypo.lineHeight / 100;
-            const javSize = state.showJavanese
-                ? Math.max(8.5, Math.min(15, numSize * 0.54)) : 0;
-            const cellLayout = holidayCellLayout(g.cellH, numSize,
-                labelSize, labelLineHeight, state.holidayStyle,
-                javSize ? javSize + 5 : 0);
             ctx.textAlign = 'center';
             ctx.fillText(String(day), cx + cellW / 2,
                 cy + cellLayout.numberBaseline);
@@ -3007,7 +3104,7 @@ function setupTool(root) {
             }
             ctx.textAlign = 'left';
             if (holiday && state.holidayStyle === 'dot'
-                && !state.showJavanese) {
+                && !state.showJavanese && !state.showHolidayLabel) {
                 ctx.fillStyle = readableOn(dayColor(isoWeekday, holiday), c.bg, 3);
                 ctx.beginPath();
                 ctx.arc(cx + cellW / 2,
@@ -3022,9 +3119,9 @@ function setupTool(root) {
                     numSize * 0.72, 0, Math.PI * 2);
                 ctx.stroke();
             }
-            if (holiday && state.showHolidayLabel && cellLayout.maxLines > 0) {
+            if (holiday && state.showHolidayLabel) {
                 ctx.font = font(holidayTypo.bold ? '700' : '500',
-                    labelSize, elFont);
+                    holidayLabelPx, elFont);
                 ctx.letterSpacing = holidayTypo.letterSpacing + 'px';
                 ctx.fillStyle = readableOn(dayColor(isoWeekday, holiday), c.bg, 4.5);
                 ctx.save();
@@ -3034,7 +3131,8 @@ function setupTool(root) {
                 wrapText(ctx,
                     displayHolidayName(holiday),
                     cx + 5, cy + cellLayout.labelBaseline,
-                    cellW - 10, labelLineHeight, cellLayout.maxLines, true);
+                    cellW - 10, labelLineHeight,
+                    Math.max(1, cellLayout.maxLines), true);
                 ctx.restore();
             }
         }
@@ -6122,20 +6220,7 @@ function setupTool(root) {
                 state.startMonth = 1;
                 state.elements = [];
             }
-            const legacySubtitles = [
-                'Public holidays and joint leave, straight from the official decree.',
-                'Hari libur nasional dan cuti bersama, langsung dari keputusan resmi.',
-                'Hari libur nasional dan cuti bersama.'
-            ];
-            if (legacySubtitles.indexOf(state.subtitle) !== -1) {
-                state.subtitle = '';
-            }
-            (state.elements || []).forEach((el) => {
-                if (el.type === 'subtitle'
-                    && legacySubtitles.indexOf(el.text) !== -1) {
-                    el.text = '';
-                }
-            });
+            stripLegacySubtitle(state);
             clampToYears(state, config.years);
             customFonts = (saved.fonts || []).map((entry) => ({
                 id: entry.id, name: entry.name, blob: entry.blob, loaded: false

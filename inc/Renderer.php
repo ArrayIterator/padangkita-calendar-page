@@ -250,8 +250,9 @@ final class Renderer
     {
         $t = 'padangkita-calendar-page';
         $preset = static function (string $id, string $name, string $category, array $settings): array {
-            $settings += ['showHolidayLabel' => false, 'showLegend' => true,
-                'showJavanese' => false];
+            /* No showHolidayLabel here: that toggle belongs to the
+             * visitor and a template must not switch it off. */
+            $settings += ['showLegend' => true, 'showJavanese' => false];
             $settings['typography'] = array_replace_recursive(
                 self::typographyDefaults(), $settings['typography'] ?? []);
             return ['id' => $id, 'name' => $name, 'category' => $category,

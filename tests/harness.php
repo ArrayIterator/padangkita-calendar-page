@@ -1145,7 +1145,7 @@ check('print wraps full, no decree or ellipsis in design',
     && !str_contains($html, 'pkcal-seo-list')
     && !str_contains($html, 'Public holidays this month'));
 check('blank subtitle default and legacy migration',
-    str_contains($canvasJs, 'legacySubtitles')
+    str_contains($canvasJs, 'stripLegacySubtitle(state)')
     && !str_contains($html, 'official decree'));
 check('editor hides admin bar, drawer closed, preview refit',
     str_contains($css, 'body:has(.padangkita-calendar-page .pkcal-app.is-editor-open) #wpadminbar')
@@ -1169,6 +1169,18 @@ check('admin default title override and subtitle',
     $adminDefaults['headerTitle'] === 'Judul Admin'
     && $adminDefaults['subtitle'] === 'Sub Admin'
     && Admin::sanitize($GLOBALS['option'])['defaultTitle'] === 'Judul Admin');
+check('default subtitle blank, never decree wording',
+    Admin::sanitize(['defaultSubtitle' =>
+        'Hari libur nasional dan cuti bersama'])['defaultSubtitle'] === ''
+    && Admin::sanitize(['defaultSubtitle' =>
+        'Hari libur nasional dan cuti bersama.'])['defaultSubtitle'] === ''
+    && Admin::sanitize(['defaultSubtitle' =>
+        'Public holidays and joint leave, straight from the official decree.'])
+        ['defaultSubtitle'] === ''
+    && Admin::sanitize(['defaultSubtitle' => 'Sub Admin'])
+        ['defaultSubtitle'] === 'Sub Admin'
+    && !array_filter(Renderer::templates(), static fn ($template) =>
+        array_key_exists('showHolidayLabel', $template['settings'])));
 $GLOBALS['option'] = ['countries' => ['id', 'us'],
     'languages' => ['en', 'id'], 'defaultCountry' => 'us',
     'defaultLanguage' => 'id', 'defaultTemplate' => 'neon-month',

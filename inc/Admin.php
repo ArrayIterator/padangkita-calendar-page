@@ -184,7 +184,7 @@ final class Admin
             'defaultLanguage' => $defaultLanguage,
             'defaultTemplate' => $defaultTemplate,
             'defaultTitle' => self::sanitizeText($value['defaultTitle'] ?? ''),
-            'defaultSubtitle' => self::sanitizeText($value['defaultSubtitle'] ?? ''),
+            'defaultSubtitle' => self::sanitizeSubtitle($value['defaultSubtitle'] ?? ''),
             'defaultFooter' => self::sanitizeText($value['defaultFooter'] ?? ''),
             'holidayNameMode' => in_array($holidayNameMode,
                 self::HOLIDAY_NAME_MODES, true)
@@ -229,6 +229,26 @@ final class Admin
     {
         $text = sanitize_text_field(is_scalar($value) ? (string) $value : '');
         return function_exists('mb_substr') ? mb_substr($text, 0, 160) : substr($text, 0, 160);
+    }
+
+    /*
+     * The default subtitle is blank: decree wording saved by an
+     * older default reads back as empty, never as design text.
+     *
+     * @param mixed $value
+     */
+    private static function sanitizeSubtitle($value): string
+    {
+        $text = self::sanitizeText($value);
+        $clean = rtrim(function_exists('mb_strtolower')
+            ? mb_strtolower($text) : strtolower($text), '.');
+        $legacy = [
+            'public holidays and joint leave',
+            'public holidays and joint leave, straight from the official decree',
+            'hari libur nasional dan cuti bersama',
+            'hari libur nasional dan cuti bersama, langsung dari keputusan resmi',
+        ];
+        return in_array($clean, $legacy, true) ? '' : $text;
     }
 
     /** @param mixed $value */
