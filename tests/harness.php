@@ -800,7 +800,7 @@ check('export page sizes auto follow design plus paper sizes',
     && str_contains($html, 'data-value="tabloid"')
     && str_contains($canvasJs, "pageSize: 'auto'")
     && str_contains($canvasJs, 'widthPx / 150 * 25.4')
-    && str_contains($canvasJs, 'doc.addPage(spec.format, spec.orientation)')
+    && str_contains($canvasJs, 'doc.addPage(spec.format,')
     && !str_contains($canvasJs, 'opts.pageSize = state.printSize'));
 check('canva chrome rail drawer zoombar',
     str_contains($html, 'pkcal-rail')
@@ -989,6 +989,12 @@ check('date numbers one size and weight, holiday or not',
     str_contains($canvasJs, 'function dayNumberSize(baseCellH, cellW')
     && str_contains($canvasJs, "font(dayTypo.bold ? '800' : '600',")
     && !str_contains($canvasJs, 'dayTypo.bold || holiday || isToday'));
+
+check('pdf export yields between pages, async encode, retryable load',
+    str_contains($canvasJs, 'await yieldFrame();')
+    && str_contains($canvasJs, 'await canvasBlob(off,')
+    && !str_contains($canvasJs, "off.toDataURL('image/png')")
+    && str_contains($canvasJs, 'pdfPromise = null;'));
 
 check('disabled download faded pill, border matches fill',
     str_contains($css, '.pkcal-download__pill:disabled,')
@@ -1512,7 +1518,7 @@ check('pdf is lossless canvas raster plus selectable text layer',
     && str_contains($canvasJs, 'ctx.fillText = (text, x, y, maxWidth) => {')
     && str_contains($canvasJs, 'function addPdfTextLayer(doc, ops, originX, originY, mmPerPx)')
     && str_contains($canvasJs, "renderingMode: 'invisible'")
-    && str_contains($canvasJs, "off.toDataURL('image/png')")
+    && str_contains($canvasJs, "lossless ? 'image/png' : 'image/jpeg'")
     && str_contains($canvasJs, "lossless ? 'PNG' : 'JPEG'")
     && str_contains($canvasJs, 'function pdfSafeText(text)'));
 

@@ -8201,6 +8201,23 @@ function setupTool(root) {
             }
         }
 
+        /* Hand the main thread back so the spinner paints and the
+         * page stays responsive between heavy export steps. */
+        function yieldFrame() {
+            return new Promise((resolve) => {
+                requestAnimationFrame(() => setTimeout(resolve, 0));
+            });
+        }
+
+        function canvasBlob(canvas, type, quality) {
+            return new Promise((resolve, reject) => {
+                canvas.toBlob((blob) => {
+                    if (blob) resolve(blob);
+                    else reject(new Error('encode'));
+                }, type, quality);
+            });
+        }
+
         function run(trigger, scope) {
             if (exporting) return Promise.resolve();
             exporting = true;
@@ -8217,7 +8234,8 @@ function setupTool(root) {
             btn.innerHTML = '<span class="pkcal-btn__spinner"'
                 + ' aria-hidden="true"></span> ' + config.labels.preparing;
             setStatus(config.labels.preparing);
-            const task = ensureDesignFonts().then(() => {
+            const task = yieldFrame()
+                .then(() => ensureDesignFonts()).then(() => {
                 if (opts.format === 'png') {
                     syncActivePage(state);
                     const savedState = state;
@@ -8251,7 +8269,7 @@ function setupTool(root) {
                         });
                 }
                 if (opts.format === 'pdf') {
-                    return loadPdf().then(() => {
+                    return loadPdf().then(async () => {
                         if (normalizeBg(state).mode === 'transparent') {
                             setStatus(config.labels.transparent_white_note);
                         }
@@ -8262,46 +8280,70 @@ function setupTool(root) {
                             ? [state.pages[state.activePage || 0].state]
                             : state.pages.map((page) => page.state);
                         let doc = null;
-                        pageStates.forEach((pageState, pageIndex) => {
-                            state = { ...JSON.parse(JSON.stringify(pageState)),
-                                pages: savedState.pages, activePage: pageIndex };
-                            const textOps = [];
-                            const off = exportWithOptions(textOps);
-                            const spec = pageSpec(
-                                off.width / opts.scale,
-                                off.height / opts.scale);
-                            if (!doc) {
-                                doc = new window.jspdf.jsPDF({
-                                    orientation: spec.orientation,
-                                    unit: 'mm', format: spec.format,
-                                    compress: true
-                                });
-                            } else {
-                                doc.addPage(spec.format, spec.orientation);
+                        try {
+                            /* One page at a time, yielding between
+                             * pages: rendering, encoding, and jsPDF
+                             * compression of twelve full sheets in
+                             * one synchronous loop froze the page. */
+                            for (let pageIndex = 0;
+                                pageIndex < pageStates.length; pageIndex++) {
+                                setStatus(config.labels.preparing + ' '
+                                    + (pageIndex + 1) + '/'
+                                    + pageStates.length);
+                                await yieldFrame();
+                                state = { ...JSON.parse(JSON.stringify(
+                                        pageStates[pageIndex])),
+                                    pages: savedState.pages,
+                                    activePage: pageIndex };
+                                const textOps = [];
+                                const off = exportWithOptions(textOps);
+                                const spec = pageSpec(
+                                    off.width / opts.scale,
+                                    off.height / opts.scale);
+                                if (!doc) {
+                                    doc = new window.jspdf.jsPDF({
+                                        orientation: spec.orientation,
+                                        unit: 'mm', format: spec.format,
+                                        compress: true
+                                    });
+                                } else {
+                                    doc.addPage(spec.format,
+                                        spec.orientation);
+                                }
+                                const pageW = doc.internal.pageSize
+                                    .getWidth();
+                                const pageH = doc.internal.pageSize
+                                    .getHeight();
+                                const scale = Math.min(pageW / off.width,
+                                    pageH / off.height);
+                                const w = off.width * scale;
+                                const h = off.height * scale;
+                                const imageX = (pageW - w) / 2;
+                                const imageY = (pageH - h) / 2;
+                                /* Quality 100 embeds a lossless PNG,
+                                 * so the PDF page is the canvas
+                                 * itself, not a recompressed copy.
+                                 * toBlob encodes off the critical
+                                 * path, unlike toDataURL. */
+                                const lossless = opts.quality >= 100;
+                                const blob = await canvasBlob(off,
+                                    lossless ? 'image/png' : 'image/jpeg',
+                                    lossless ? undefined
+                                        : opts.quality / 100);
+                                const bytes = new Uint8Array(
+                                    await blob.arrayBuffer());
+                                doc.addImage(bytes,
+                                    lossless ? 'PNG' : 'JPEG',
+                                    imageX, imageY, w, h);
+                                addPdfTextLayer(doc, textOps, imageX,
+                                    imageY, w / (off.width / opts.scale));
                             }
-                            const pageW = doc.internal.pageSize.getWidth();
-                            const pageH = doc.internal.pageSize.getHeight();
-                            const scale = Math.min(pageW / off.width, pageH / off.height);
-                            const w = off.width * scale;
-                            const h = off.height * scale;
-                            const imageX = (pageW - w) / 2;
-                            const imageY = (pageH - h) / 2;
-                            /* Quality 100 embeds a lossless PNG, so
-                             * the PDF page is the canvas itself,
-                             * not a recompressed copy of it. */
-                            const lossless = opts.quality >= 100;
-                            doc.addImage(lossless
-                                ? off.toDataURL('image/png')
-                                : off.toDataURL('image/jpeg',
-                                    opts.quality / 100),
-                                lossless ? 'PNG' : 'JPEG',
-                                imageX, imageY, w, h);
-                            addPdfTextLayer(doc, textOps, imageX, imageY,
-                                w / (off.width / opts.scale));
-                        });
-                        state = savedState;
-                        design = savedDesign;
-                        render();
+                        } finally {
+                            state = savedState;
+                            design = savedDesign;
+                            render();
+                        }
+                        await yieldFrame();
                         doc.save(fileName('pdf'));
                     });
                 }
@@ -8309,7 +8351,8 @@ function setupTool(root) {
             });
             return task.then(() => {
                 if (!status.textContent
-                    || status.textContent === config.labels.preparing) {
+                    || status.textContent.indexOf(
+                        config.labels.preparing) === 0) {
                     setStatus('');
                 }
             }).catch(() => {
@@ -8339,8 +8382,21 @@ function setupTool(root) {
             pdfPromise = new Promise((resolve, reject) => {
                 const script = document.createElement('script');
                 script.src = config.pdfUrl;
-                script.onload = resolve;
-                script.onerror = reject;
+                const timer = setTimeout(() => fail(), 15000);
+                function fail() {
+                    clearTimeout(timer);
+                    script.remove();
+                    /* A failed load must not poison every later
+                     * export click with the same rejection. */
+                    pdfPromise = null;
+                    reject(new Error('pdf load'));
+                }
+                script.onload = () => {
+                    clearTimeout(timer);
+                    if (window.jspdf) resolve();
+                    else fail();
+                };
+                script.onerror = fail;
                 document.head.appendChild(script);
             });
         }
