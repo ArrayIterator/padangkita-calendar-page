@@ -1274,6 +1274,22 @@ check('usability audit: one-line download, stacked selectors, touch targets',
     && str_contains($canvasJs, 'const pad = viewportW < 760 ? 16 : 48;')
     && str_contains($canvasJs,
         "event.key === 'Escape' && !menu.hidden) setMenu(false);"));
+check('standalone css theme independent, download row never wraps',
+    !str_contains($html, 'pkcal-action pkcal-download__pill')
+    && !str_contains($html, 'pkcal-action--primary pkcal-download__trigger')
+    && str_contains($css, '.padangkita-calendar-page *::after'
+        . ' { box-sizing: border-box; }')
+    && str_contains($css, '.padangkita-calendar-page button {'
+        . "\n    appearance: none;")
+    && str_contains($css,
+        '.pkcal-action-panel .pkcal-download {'
+        . "\n    display: flex; flex-direction: row; flex-wrap: nowrap;")
+    && str_contains($css,
+        '.pkcal-action-panel .pkcal-download__pill {'
+        . "\n    flex: 1 1 0; width: auto; min-width: 0;")
+    && str_contains($css,
+        '.pkcal-action-panel .pkcal-download__trigger {'
+        . "\n    flex: 0 0 44px; width: 44px;"));
 check('month name overrides beside day name overrides',
     substr_count($html, 'data-pkcal-month-name=') === 12
     && substr_count($html, 'data-pkcal-day-name=') === 7

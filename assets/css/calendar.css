@@ -2200,3 +2200,51 @@ html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pk
     opacity: 0.5; cursor: not-allowed; }
 .padangkita-calendar-page .pkcal-download__item:disabled:hover {
     background: transparent; }
+
+/* Standalone inside the wrapper: host theme button, input and
+ * heading rules must not restyle the builder on any theme. */
+.padangkita-calendar-page,
+.padangkita-calendar-page *,
+.padangkita-calendar-page *::before,
+.padangkita-calendar-page *::after { box-sizing: border-box; }
+.padangkita-calendar-page button,
+.padangkita-calendar-page input,
+.padangkita-calendar-page select,
+.padangkita-calendar-page textarea {
+    font: inherit; margin: 0; text-transform: none;
+    letter-spacing: normal; }
+.padangkita-calendar-page button {
+    appearance: none; -webkit-appearance: none; }
+.padangkita-calendar-page h1, .padangkita-calendar-page h2,
+.padangkita-calendar-page h3, .padangkita-calendar-page h4 {
+    font-family: inherit; text-transform: none;
+    letter-spacing: normal; }
+.padangkita-calendar-page .pkcal-action-panel .pkcal-download {
+    display: flex; flex-direction: row; flex-wrap: nowrap;
+    align-items: stretch; justify-content: center;
+    gap: 8px; width: 100%; min-width: 0; margin: 0; }
+.padangkita-calendar-page .pkcal-action-panel .pkcal-download__pill {
+    flex: 1 1 0; width: auto; min-width: 0; min-height: 44px;
+    margin: 0; padding: 8px 8px; border-radius: 999px;
+    background: var(--pkcal-landing-primary, #052962);
+    color: #ffffff;
+    border: 1px solid var(--pkcal-landing-primary, #052962);
+    font-size: 13.5px; line-height: 1.2; white-space: nowrap; }
+.padangkita-calendar-page .pkcal-action-panel .pkcal-download__pill:hover {
+    background: var(--pkcal-landing-primary-hover, #0a3a7d);
+    color: #ffffff; }
+.padangkita-calendar-page .pkcal-action-panel .pkcal-download__trigger {
+    flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px;
+    margin: 0; padding: 0; border-radius: 999px;
+    background: var(--pkcal-landing-primary, #052962);
+    color: #ffffff;
+    border: 1px solid var(--pkcal-landing-primary, #052962); }
+.padangkita-calendar-page .pkcal-action-panel .pkcal-download__trigger:hover {
+    background: var(--pkcal-landing-primary-hover, #0a3a7d);
+    color: #ffffff; }
+@media (max-width: 380px) {
+    .padangkita-calendar-page .pkcal-action-panel .pkcal-download {
+        gap: 6px; }
+    .padangkita-calendar-page .pkcal-action-panel .pkcal-download__pill {
+        padding: 8px 4px; font-size: 12.5px; }
+}
