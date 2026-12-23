@@ -1722,6 +1722,7 @@ function init() {
 }
 
 function setupTool(root) {
+    const wrapper = root.closest('.padangkita-calendar') || root;
     const configEl = root.querySelector('[data-pkcal-config]');
     const canvas = root.querySelector('[data-pkcal-canvas]');
     if (!configEl || !canvas) return;
@@ -2085,7 +2086,7 @@ function setupTool(root) {
     let scrollLocks = 0;
     function lockScroll(on) {
         scrollLocks = Math.max(0, scrollLocks + (on ? 1 : -1));
-        document.body.classList.toggle('pkcal-scroll-lock', scrollLocks > 0);
+        wrapper.classList.toggle('padangkita-calendar--scroll-lock', scrollLocks > 0);
     }
     function guardScrollSurface(el) {
         if (!el || el.dataset.pkcalScrollGuard) return;
@@ -3179,13 +3180,14 @@ function setupTool(root) {
         wrapper.pkcalOptions = options;
         function open() {
             closeMenus(wrapper);
-            /* Portal to body: panel backdrop-filter, toolbar
-             * overflow, and theme transforms all make fixed
+            /* Portal to the wrapper, outside the panel: panel
+             * backdrop-filter and toolbar overflow make fixed
              * descendants clip or shift, so the list never showed
-             * in the right place. */
+             * in the right place. Staying inside the wrapper keeps
+             * the scoped stylesheet applying to the menu. */
             menu.classList.toggle('pkcal-dropdown__menu--light',
                 !!wrapper.closest('.pkcal-action-panel'));
-            document.body.appendChild(menu);
+            wrapper.appendChild(menu);
             positionMenu(trigger, menu, 190);
             wrapper.classList.add('is-open');
             trigger.setAttribute('aria-expanded', 'true');
@@ -3366,7 +3368,7 @@ function setupTool(root) {
                     button.focus();
                 }
             });
-            document.body.appendChild(pop);
+            wrapper.appendChild(pop);
             positionMenu(button, pop, 248);
             button.setAttribute('aria-expanded', 'true');
             button.classList.add('is-open');
@@ -7327,7 +7329,7 @@ function setupTool(root) {
         menu.className = 'pkcal-context';
         menu.setAttribute('role', 'menu');
         menu.hidden = true;
-        document.body.appendChild(menu);
+        wrapper.appendChild(menu);
 
         function close() {
             menu.hidden = true;

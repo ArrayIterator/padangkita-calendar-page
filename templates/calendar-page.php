@@ -34,7 +34,7 @@ if ($pkcal_editor_page) {
     get_header();
 }
 ?>
-<div class="pkcal-shell">
+<div class="pkcal-shell padangkita-calendar<?php echo $pkcal_editor_page ? ' padangkita-calendar--editor' : ''; ?>">
     <?php
     // Page editor content is indexable SEO copy in the landing grid,
     // beside the sticky preview, so the calendar stays in view while
