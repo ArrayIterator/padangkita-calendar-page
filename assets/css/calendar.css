@@ -1999,10 +1999,21 @@ body.pkcal-body { overflow: auto; }
 .pkcal-page__tool:disabled, .pkcal-page__add:disabled {
     opacity: 0.35; cursor: not-allowed; }
 
-/* Dark landing: themes with a dark color scheme (explicit
- * attribute or system preference) get light text on dark
- * surfaces instead of navy text on a near-black page. The
- * editor is already dark and keeps its own colors. */
+/* Landing colors are the plugin's own selectors, matched to
+ * the theme scheme: the page background follows the theme
+ * paper (never the editor stage navy, which left the navy
+ * title unreadable on a navy page in light scheme), and a
+ * dark scheme gets light text on dark surfaces. The editor
+ * page keeps its dark stage. */
+body.pkcal-body:not(.pkcal-editor-page) {
+    background: var(--kk-paper, #f4f6f9); }
+html[data-color-scheme="dark"] body.pkcal-body:not(.pkcal-editor-page) {
+    background: var(--kk-paper, #121212); }
+@media (prefers-color-scheme: dark) {
+    html:not([data-color-scheme="light"])
+        body.pkcal-body:not(.pkcal-editor-page) {
+        background: var(--kk-paper, #121212); }
+}
 .pkcal-shell {
     --pkcal-landing-ink: #052962;
     --pkcal-landing-text: #202b3c;
@@ -2038,7 +2049,9 @@ html[data-color-scheme="dark"] .pkcal-shell {
         --pkcal-landing-link: #8fc1ff;
     }
 }
-.pkcal-tool__title { color: var(--pkcal-landing-ink); }
+.pkcal-shell .pkcal-tool__head .pkcal-tool__title {
+    color: var(--pkcal-landing-ink); }
+.pkcal-shell .pkcal-tool__subtitle { color: var(--pkcal-landing-muted); }
 .pkcal-tool__head { color: var(--pkcal-landing-text); }
 .pkcal-content { color: var(--pkcal-landing-text);
     background: var(--pkcal-landing-surface);

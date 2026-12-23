@@ -588,7 +588,10 @@ check('dark landing contrast for dark themes',
     str_contains($css, 'html[data-color-scheme="dark"] .pkcal-shell')
     && str_contains($css, '@media (prefers-color-scheme: dark)')
     && str_contains($css, '--pkcal-landing-ink: #f2f2f0;')
-    && str_contains($css, '.pkcal-tool__title { color: var(--pkcal-landing-ink); }')
+    && str_contains($css, '.pkcal-shell .pkcal-tool__head .pkcal-tool__title {')
+    && str_contains($css, 'body.pkcal-body:not(.pkcal-editor-page) {')
+    && str_contains($css, 'background: var(--kk-paper, #f4f6f9);')
+    && str_contains($css, 'background: var(--kk-paper, #121212);')
     && str_contains($css, '.pkcal-side-section { background: var(--pkcal-landing-surface);'));
 check('no dashed lines in css', !str_contains($css, 'dashed'));
 check('flat buttons, no translate or scale theatrics',
