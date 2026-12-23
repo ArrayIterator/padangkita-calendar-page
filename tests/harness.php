@@ -1761,6 +1761,20 @@ check('pdf is lossless canvas raster plus selectable text layer',
     && str_contains($canvasJs, "lossless ? 'PNG' : 'JPEG'")
     && str_contains($canvasJs, 'function pdfSafeText(text)'));
 
+check('export default quality fast, progress, bounded font wait',
+    str_contains($canvasJs, "orientation: 'auto', quality: 95 }")
+    && str_contains($html, 'step="5" value="95"')
+    && str_contains($canvasJs, 'const setProgress = (done, total)')
+    && str_contains($canvasJs, 'setProgress(position + 1, indexes.length)')
+    && str_contains($canvasJs, 'Promise.race([ensureDesignFonts()')
+    && str_contains($canvasJs, 'Promise.race([load,'));
+check('editor url query changes even when hash stays same',
+    str_contains($canvasJs, "query.set('editor', '1')")
+    && str_contains($canvasJs, 'if (url === window.location.pathname')
+    && str_contains($canvasJs,
+        'window.location.search + window.location.hash')
+    && !str_contains($canvasJs, 'lastAppliedHash'));
+
 check('holiday names translate per language, plugin setting modes',
     Admin::defaults()['holidayNameMode'] === 'translate'
     && Admin::sanitize(['holidayNameMode' => 'official'])['holidayNameMode'] === 'official'

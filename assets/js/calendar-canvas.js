@@ -1841,7 +1841,7 @@ function setupTool(root) {
     let landingDirty = false;
     let urlState = { template: null, editor: false, popup: null };
     let applyingUrl = false;
-    let lastAppliedHash = null;
+    let lastAppliedUrl = null;
     let templatePopupApi = null;
     let applyDefaultTemplate = null;
     let previewApi = null;
@@ -2256,17 +2256,22 @@ function setupTool(root) {
         if (typeof FontFace === 'undefined' || !document.fonts) {
             return Promise.resolve(false);
         }
-        return entry.blob.arrayBuffer().then((buffer) => {
+        const load = entry.blob.arrayBuffer().then((buffer) => {
             const face = new FontFace('PkcalCustom-' + entry.id, buffer);
             return face.load().then((loaded) => {
                 document.fonts.add(loaded);
                 entry.loaded = true;
                 return true;
             });
-        }).catch(() => {
-            setStatus(config.labels.font_load_failed);
-            return false;
         });
+        /* A font that never settles must not leave export on
+         * Preparing forever; the fallback stack draws instead. */
+        return Promise.race([load,
+            new Promise((resolve) => setTimeout(() => resolve(false), 6000))])
+            .catch(() => {
+                setStatus(config.labels.font_load_failed);
+                return false;
+            });
     }
 
     function ensureDesignFonts() {
@@ -4059,7 +4064,6 @@ function setupTool(root) {
     function writeUrlState(push) {
         if (applyingUrl) return;
         const hash = formatUrlState(urlState);
-        if (hash === window.location.hash) return;
         const query = new URLSearchParams(window.location.search);
         ['template', 'popup'].forEach((key) => query.delete(key));
         if (urlState.editor) query.set('editor', '1');
@@ -4067,9 +4071,14 @@ function setupTool(root) {
         const search = query.toString();
         const url = window.location.pathname
             + (search ? '?' + search : '') + hash;
+        /* Compare the whole URL, not just the hash: opening the
+         * editor only changes the query (?editor=1), and a hash
+         * that stayed the same used to swallow that change. */
+        if (url === window.location.pathname
+            + window.location.search + window.location.hash) return;
         const method = push ? 'pushState' : 'replaceState';
         window.history[method]({ pkcal: { ...urlState } }, '', url);
-        lastAppliedHash = hash;
+        lastAppliedUrl = window.location.search + window.location.hash;
     }
     function setUrlState(patch, push) {
         if (applyingUrl) return;
@@ -4123,10 +4132,13 @@ function setupTool(root) {
         } finally {
             applyingUrl = false;
         }
-        lastAppliedHash = window.location.hash;
+        lastAppliedUrl = window.location.search + window.location.hash;
     }
     function onUrlNavigate() {
-        if (window.location.hash === lastAppliedHash) return;
+        /* Back/Forward between landing and ?editor=1 changes only
+         * the query; the hash alone cannot tell them apart. */
+        if (window.location.search + window.location.hash
+            === lastAppliedUrl) return;
         applyUrlState(parseUrlState(window.location.hash,
             window.location.search));
     }
@@ -8199,7 +8211,7 @@ function setupTool(root) {
         const download = root.querySelector('[data-pkcal-export-download]');
         if (!panel || !opener || !download) return;
         const opts = { format: 'png', scale: 2, pageSize: 'auto',
-            orientation: 'auto', quality: 100 };
+            orientation: 'auto', quality: 95 };
         let exporting = false;
 
         const PAGE_MM = { a2: [420, 594], a3: [297, 420],
@@ -8367,8 +8379,18 @@ function setupTool(root) {
             btn.innerHTML = '<span class="pkcal-btn__spinner"'
                 + ' aria-hidden="true"></span> ' + config.labels.preparing;
             setStatus(config.labels.preparing);
+            const setProgress = (done, total) => {
+                const label = config.labels.preparing + ' '
+                    + done + '/' + total;
+                btn.innerHTML = '<span class="pkcal-btn__spinner"'
+                    + ' aria-hidden="true"></span> ' + label;
+                setStatus(label);
+            };
             const task = yieldFrame()
-                .then(() => ensureDesignFonts()).then(() => {
+                .then(() => Promise.race([ensureDesignFonts(),
+                    new Promise((resolve) =>
+                        setTimeout(resolve, 8000))]))
+                .then(() => {
                 if (opts.format === 'png') {
                     syncActivePage(state);
                     const savedState = state;
@@ -8376,12 +8398,16 @@ function setupTool(root) {
                     const indexes = scope === 'all'
                         ? state.pages.map((page, index) => index)
                         : [state.activePage || 0];
-                    const savePage = (index) => {
+                    const savePage = (index, position) => {
+                        setProgress(position + 1, indexes.length);
                         const pageState = savedState.pages[index].state;
                         state = { ...JSON.parse(JSON.stringify(pageState)),
                             pages: savedState.pages, activePage: index };
-                        return canvasBlob(exportWithOptions(), 'image/png')
+                        const off = exportWithOptions();
+                        return canvasBlob(off, 'image/png')
                             .then((blob) => {
+                                off.width = 0;
+                                off.height = 0;
                                 saveBlob(blob, indexes.length > 1
                                     ? fileName('png').replace(/\.png$/,
                                         '-page-' + (index + 1) + '.png')
@@ -8390,8 +8416,10 @@ function setupTool(root) {
                                     setTimeout(resolve, 350));
                             });
                     };
-                    return indexes.reduce((chain, index) =>
-                        chain.then(() => savePage(index)), Promise.resolve())
+                    return indexes.reduce((chain, index, position) =>
+                        chain.then(() => yieldFrame())
+                            .then(() => savePage(index, position)),
+                        Promise.resolve())
                         .finally(() => {
                             state = savedState;
                             design = savedDesign;
@@ -8417,9 +8445,8 @@ function setupTool(root) {
                              * one synchronous loop froze the page. */
                             for (let pageIndex = 0;
                                 pageIndex < pageStates.length; pageIndex++) {
-                                setStatus(config.labels.preparing + ' '
-                                    + (pageIndex + 1) + '/'
-                                    + pageStates.length);
+                                setProgress(pageIndex + 1,
+                                    pageStates.length);
                                 await yieldFrame();
                                 state = { ...JSON.parse(JSON.stringify(
                                         pageStates[pageIndex])),
@@ -9302,7 +9329,7 @@ function setupTool(root) {
         applyUrlState(initialUrl);
         writeUrlState(false);
     } else {
-        lastAppliedHash = window.location.hash;
+        lastAppliedUrl = window.location.search + window.location.hash;
     }
     requestAnimationFrame(() => requestAnimationFrame(fitStage));
     window.addEventListener('load', () => {

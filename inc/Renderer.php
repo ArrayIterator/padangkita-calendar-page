@@ -1974,7 +1974,7 @@ final class Renderer
                 'landscape' => __('Landscape', $t)], 'auto')
             . '</div>'
             . '<label class="pkcal-field"><span>' . esc_html__('Quality', $t)
-            . '</span><input type="range" min="50" max="100" step="5" value="100"'
+            . '</span><input type="range" min="50" max="100" step="5" value="95"'
             . ' data-pkcal-export-quality></label>'
             . '<p class="pkcal-field__hint" data-pkcal-export-output></p>'
             . '<div class="pkcal-export__size">'
