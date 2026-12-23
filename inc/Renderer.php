@@ -849,7 +849,13 @@ final class Renderer
             . esc_attr__('Calendar preview and export', 'padangkita-calendar-page') . '">';
         $html .= self::topbarHtml($title);
         $html .= self::railHtml();
-        $html .= '<p class="pkcal-stage__status" data-pkcal-status aria-live="polite"></p>';
+        $html .= '<div class="pkcal-stage__status" data-pkcal-status hidden>'
+            . '<span data-pkcal-status-text aria-live="polite"></span>'
+            . '<button type="button" class="pkcal-stage__status-close"'
+            . ' data-pkcal-status-close aria-label="'
+            . esc_attr__('Close', 'padangkita-calendar-page') . '">'
+            . self::icon('<path d="M6 6l12 12M18 6L6 18"/>', 14)
+            . '</button></div>';
         $aria = sprintf(
             /* translators: %s: calendar title. */
             __('Calendar preview: %s', 'padangkita-calendar-page'),
@@ -1497,12 +1503,12 @@ final class Renderer
             . esc_html__('Preview', $t) . '</button>'
             . '<button type="button" class="pkcal-btn pkcal-btn--primary"'
             . ' data-pkcal-export-open>' . esc_html__('Export', $t) . '</button>'
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-close-editor'
-            . ' aria-label="' . esc_attr__('Close editor', $t) . '">'
-            . self::icon('<path d="M6 6l12 12M18 6L6 18"/>') . '</button>'
             . '<button type="button" class="pkcal-icon-btn" data-pkcal-topbar-collapse'
             . ' aria-label="' . esc_attr__('Hide toolbar', $t) . '">'
             . self::icon('<path d="m18 15-6-6-6 6"/>') . '</button>'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-close-editor'
+            . ' aria-label="' . esc_attr__('Close editor', $t) . '">'
+            . self::icon('<path d="M6 6l12 12M18 6L6 18"/>') . '</button>'
             . '</span>'
             . '<div class="pkcal-toolbar" data-pkcal-toolbar hidden'
             . ' role="toolbar" aria-label="'

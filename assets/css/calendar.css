@@ -2153,3 +2153,15 @@ html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pk
     html:not([data-color-scheme="light"]) .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:focus-visible {
         background: #3a3b44; color: #ffffff; }
 }
+
+/* Status notice: text plus its own close button. */
+.padangkita-calendar-page .pkcal-stage__status { display: flex;
+    align-items: center; gap: 10px; pointer-events: auto; }
+.padangkita-calendar-page .pkcal-stage__status[hidden] { display: none; }
+.padangkita-calendar-page .pkcal-stage__status-close { flex: 0 0 auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; padding: 0; border: none;
+    border-radius: 6px; background: transparent; color: inherit;
+    cursor: pointer; }
+.padangkita-calendar-page .pkcal-stage__status-close:hover {
+    background: rgba(255,255,255,0.14); }

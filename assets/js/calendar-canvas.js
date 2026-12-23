@@ -7277,13 +7277,20 @@ function setupTool(root) {
     function setStatus(text) {
         if (!status) return;
         clearTimeout(statusTimer);
-        status.textContent = text || '';
+        const label = status.querySelector('[data-pkcal-status-text]');
+        if (label) label.textContent = text || '';
+        status.hidden = !text;
         /* Notices show once and leave on their own; a locked
          * editor must not keep the view-only note on the canvas. */
         if (text && text !== config.labels.preparing) {
-            statusTimer = setTimeout(() => {
-                status.textContent = '';
-            }, 3500);
+            statusTimer = setTimeout(() => setStatus(''), 3500);
+        }
+    }
+    if (status) {
+        const statusClose = status.querySelector(
+            '[data-pkcal-status-close]');
+        if (statusClose) {
+            statusClose.addEventListener('click', () => setStatus(''));
         }
     }
 
