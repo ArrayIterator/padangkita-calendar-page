@@ -171,7 +171,7 @@ html body .padangkita-calendar-page .pkcal-field input[type="text"], html body .
 html body .padangkita-calendar-page .pkcal-field input:focus, html body .padangkita-calendar-page .pkcal-textarea:focus {
     outline: none; border-color: #f4b942; box-shadow: none; }
 html body .padangkita-calendar-page .pkcal-field--check input[type="checkbox"], html body .padangkita-calendar-page .pkcal-toolbar input[type="checkbox"] {
-    appearance: none; width: 44px; height: 24px; border-radius: 6px; flex: none;
+    appearance: none; width: 44px; height: 24px; border-radius: 999px; flex: none;
     background: #cbd5e1; position: relative; cursor: pointer; transition: background 180ms ease; }
 html body .padangkita-calendar-page .pkcal-field--check input[type="checkbox"]::after,
 html body .padangkita-calendar-page .pkcal-toolbar input[type="checkbox"]::after { content: ""; position: absolute;
