@@ -2,7 +2,8 @@
 
 const assert = require('assert');
 const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geometry, SPECS,
-    defaultElements: auditElements,
+    defaultElements: auditElements, estimateTextEm, fitTitleSize,
+    textDrawBox,
     pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages,
     normalizeOptionDefaults, legendEntries, readableOn, contrastRatio,
     headerSurface, pdfSafeText, holidayNoteGroups, partitionHolidayNotes,
@@ -89,11 +90,14 @@ assert.ok(header.h > noHeader.h);
             const base = { year: 2026, startMonth: 1, months: 12,
                 layout: 'twelve-grid', country: 'id', language: 'id',
                 showHolidays: true, showList: false, showLegend: true,
-                showHeader: true, headerTitle: 'Padangkita',
+                showHeader: true, headerTitle: adversarial
+                    ? 'Padangkita Insider Calendar' : 'Padangkita',
                 subtitle: adversarial
                     ? 'Hari libur nasional dan cuti bersama resmi pemerintah'
                     : '',
-                footerText: adversarial ? 'padangkita.com' : '',
+                footerText: adversarial
+                    ? 'padangkita.com - printable calendars for home'
+                    : '',
                 colors: { text: '#111111' }, typography: {} };
             const state = applyTemplate(base,
                 JSON.parse(JSON.stringify(template)),
@@ -132,6 +136,22 @@ assert.ok(header.h > noHeader.h);
                 : !byId.list.hidden ? byId.list : byId.calendar;
             assert.ok(Math.abs(g.h - (bottom.y + bottom.h) - g.pad) <= 2,
                 tag + ' bottom margin');
+            /* Long title fits its zone: estimated wrapped lines
+             * at the drawn size stay inside the title box, and
+             * the box stays on the sheet. */
+            const drawnTitle = byId.title.fontSize
+                * (state.typography.title.size / 100);
+            const titleLines = Math.max(1, Math.ceil(
+                estimateTextEm(byId.title.text) * drawnTitle
+                / byId.title.w));
+            assert.ok(byId.title.h + 1 >= drawnTitle * 1.18
+                + (titleLines - 1) * drawnTitle * 1.1,
+                tag + ' title lines fit box h=' + byId.title.h
+                + ' size=' + drawnTitle.toFixed(1)
+                + ' lines=' + titleLines);
+            assert.ok(byId.title.x >= 0
+                && byId.title.x + byId.title.w <= g.w + 0.5,
+                tag + ' title box on sheet');
             if (state.layout !== 'month-side') {
                 assert.ok(byId.subtitle.y + byId.subtitle.h <= g.headerH - 4,
                     tag + ' subtitle inside header');
@@ -195,6 +215,32 @@ assert.ok(header.h > noHeader.h);
             }
         });
     });
+}
+
+
+// Title fit and sheet-clamped text drawing.
+{
+    const fit = fitTitleSize('Padangkita Insider', 524, 64, 100);
+    assert.ok(fit.size < 64 && fit.lines === 1,
+        'long title shrinks to one line in a narrow zone');
+    const long = fitTitleSize(
+        'Padangkita Insider Printable Calendar Maker', 524, 64, 160);
+    assert.ok(long.size >= 18
+        && long.size * 1.18 + (long.lines - 1) * long.size * 1.1 <= 160,
+        'very long title wraps inside the header height');
+    assert.deepStrictEqual(
+        textDrawBox({ x: 900, y: 10, w: 500, h: 80 }, { w: 1000, h: 700 }),
+        { x: 900, y: 10, w: 100, h: 80 },
+        'title box past the right edge wraps in the visible part');
+    assert.strictEqual(
+        textDrawBox({ x: 1200, y: 10, w: 200, h: 80 },
+            { w: 1000, h: 700 }),
+        null, 'fully off-sheet text paints nothing');
+    assert.deepStrictEqual(
+        textDrawBox({ x: -40, y: -10, w: 300, h: 90 },
+            { w: 1000, h: 700 }),
+        { x: 0, y: 0, w: 260, h: 80 },
+        'title box past the left/top edge clamps to the sheet');
 }
 
 // Editor element model.

@@ -610,16 +610,6 @@ function defaultElements(state, g) {
     const headerBoxW = sideW || g.w - pad * 2;
     const headerBoxH = sideW ? blockH : g.headerH;
     const headerInset = Math.min(36, Math.max(16, headerBoxW * 0.055));
-    const titleSize = Math.max(Math.min(24, headerBoxH * 0.28),
-        Math.min(64, (g.w - pad * 2) * 0.055, headerBoxH * 0.3,
-            Math.max(18, headerBoxH - 106)));
-    const subtitleSize = Math.max(Math.min(13, headerBoxH * 0.14),
-        Math.min(20, headerBoxH * 0.105));
-    const titleY = headerY + (headerBoxH >= 120
-        ? Math.max(34, Math.min(
-            headerBoxH - titleSize - subtitleSize - 48, headerBoxH * 0.3))
-        : headerBoxH * 0.16);
-    const subtitleY = titleY + Math.round(titleSize) + subtitleGap(titleSize);
     const textZone = { yeargrid: 0.56, modular: 0.5, blackposter: 0.52,
         redframe: 0.48, numerals: 0.56, hero: 0.56, editorial: 0.72,
         bauhaus: 0.52, neon: 0.56, pastel: 0.68, botanical: 0.54,
@@ -627,11 +617,46 @@ function defaultElements(state, g) {
         classicid: 0.56 }[state.designStyle] || 0.56;
     const textW = sideW ? headerBoxW - headerInset * 2
         : headerBoxW * textZone;
+    const baseTitleSize = Math.max(Math.min(24, headerBoxH * 0.28),
+        Math.min(64, (g.w - pad * 2) * 0.055, headerBoxH * 0.3,
+            Math.max(18, headerBoxH - 106)));
+    const subtitleSize = Math.max(Math.min(13, headerBoxH * 0.14),
+        Math.min(20, headerBoxH * 0.105));
+    const titleY = headerY + (headerBoxH >= 120
+        ? Math.max(34, Math.min(
+            headerBoxH - baseTitleSize - subtitleSize - 48,
+            headerBoxH * 0.3))
+        : headerBoxH * 0.16);
+    /* A long title shrinks or wraps inside its own zone instead
+     * of running past the sheet edge: the fitted size and line
+     * count decide the box height the subtitle sits under. */
+    const titleAvailH = Math.max(40,
+        (sideW ? headerBoxH * 0.5 : headerBoxH) - (titleY - headerY)
+        - (String(state.subtitle || '').trim()
+            ? subtitleSize * typoFor(state, 'subtitle').size / 100 * 1.6
+                + 16 : 14));
+    const titleTypoScale = typoFor(state, 'title').size / 100;
+    const titleFit = fitTitleSize(state.headerTitle || '', textW,
+        baseTitleSize * titleTypoScale, titleAvailH);
+    const titleSize = titleFit.size / titleTypoScale;
+    const titleBoxH = Math.round(titleFit.size * 1.18
+        + (titleFit.lines - 1) * titleFit.size * 1.1);
+    const subtitleY = titleY + titleBoxH + 4;
+    const headerX = sideW ? g.w - sideW : pad;
+    const titleAlign = state.titleAlign || 'left';
+    const textX = sideW ? headerX + headerInset
+        : titleAlign === 'center'
+            ? headerX + (headerBoxW - textW) / 2
+            : titleAlign === 'right'
+                ? headerX + headerBoxW - headerInset - textW
+                : headerX + headerInset;
     const subtitleLines = Math.max(1, Math.min(3, Math.ceil(
         String(state.subtitle || '').length * subtitleSize * 0.52
         / Math.max(80, textW))));
-    const subtitleH = Math.max(subtitleSize + 4,
-        Math.min(headerBoxH - (subtitleY - headerY) - 10,
+    const subtitleAvailH = Math.max(8,
+        headerBoxH - (subtitleY - headerY) - 6);
+    const subtitleH = Math.min(subtitleAvailH,
+        Math.max(Math.min(subtitleSize + 4, subtitleAvailH),
             subtitleLines * subtitleSize * 1.3 + 6));
     const base = { hidden: false, dirty: false, fit: 'cover', align: 'left', bold: false };
     const headSection = state.coverPage ? 'cover' : 'header';
@@ -650,17 +675,18 @@ function defaultElements(state, g) {
                 || monthNotesUnderMonths(state, g.months.length) },
         { ...base, id: 'title', type: 'title', z: 3, bold: true,
             sectionId: headSection,
-            x: (sideW ? g.w - sideW : pad) + headerInset,
+            x: textX,
             y: titleY,
-            w: textW, h: titleSize + 8,
-            text: state.headerTitle || '', fontSize: Math.round(titleSize),
+            w: textW, h: titleBoxH,
+            text: state.headerTitle || '',
+            fontSize: Math.floor(titleSize * 10) / 10,
             color: readableOn((state.colors && state.colors.title) || '#ffffff',
                 headerSurface(state), 4.5),
             align: state.titleAlign || 'left',
             hidden: !state.showHeader },
         { ...base, id: 'subtitle', type: 'subtitle', z: 4,
             sectionId: headSection,
-            x: (sideW ? g.w - sideW : pad) + headerInset,
+            x: textX,
             y: subtitleY,
             w: textW, h: Math.round(subtitleH),
             text: state.subtitle || '', fontSize: Math.round(subtitleSize),
@@ -704,6 +730,61 @@ function defaultElements(state, g) {
             hidden: !state.footerText }
     ];
     return elements;
+}
+
+/*
+ * Rough bold-text width in em units, wide enough that the fit
+ * below errs on the safe side for the display fonts templates
+ * use. Spaces and narrow glyphs count less than capitals.
+ */
+function estimateTextEm(text) {
+    return String(text || '').split('').reduce((sum, ch) => {
+        if (ch === ' ') return sum + 0.32;
+        if ('iljtf.,:;!|\''.indexOf(ch) !== -1) return sum + 0.34;
+        if ('mwMW'.indexOf(ch) !== -1) return sum + 0.92;
+        if (ch >= 'A' && ch <= 'Z') return sum + 0.72;
+        return sum + 0.58;
+    }, 0);
+}
+
+/*
+ * Largest title size at or under the template base whose wrapped
+ * lines fit the title zone width and the header height left for
+ * it, so a long site or custom title never paints off the sheet.
+ */
+function fitTitleSize(text, boxW, baseSize, availH) {
+    const em = Math.max(1, estimateTextEm(text));
+    const width = Math.max(60, boxW || 60);
+    const height = Math.max(36, availH || 36);
+    const minSize = height < 60 ? 10 : 18;
+    for (let size = Math.round(baseSize); size >= minSize; size--) {
+        const lines = Math.max(1, Math.ceil(em * size / (width * 0.98)));
+        const needed = size * 1.18 + (lines - 1) * size * 1.1;
+        if (needed <= height) return { size, lines };
+    }
+    const size = minSize;
+    return { size, lines: Math.max(1,
+        Math.ceil(em * size / (width * 0.98))) };
+}
+
+/*
+ * The part of a text element that lies on the sheet. Saved or
+ * resized geometry can leave a title box hanging past the edge;
+ * wrapping and clipping to the visible part keeps every glyph
+ * readable instead of cut off at the canvas border. The element
+ * itself keeps its geometry, so the editor overflow badge and
+ * clamp action still describe the real box.
+ */
+function textDrawBox(el, g) {
+    if (!g || !g.w || !g.h || normalizeRotation(el.rotation)) {
+        return { x: el.x, y: el.y, w: el.w, h: el.h };
+    }
+    const x = Math.max(0, el.x);
+    const y = Math.max(0, el.y);
+    const w = Math.min(g.w, el.x + el.w) - x;
+    const h = Math.min(g.h, el.y + el.h) - y;
+    if (w < 24 || h < 12) return null;
+    return { x, y, w, h };
 }
 
 function elementInsideSheet(el, g) {
@@ -2063,6 +2144,7 @@ function formatUrlState(urlState) {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
         defaultElements, elementInsideSheet, fitElementToSheet,
+        estimateTextEm, fitTitleSize, textDrawBox,
         repairCoreElements, pruneEmptyImages, stripBackgroundElements,
         elementGroupKey, groupMemberElements, isHomogeneousGroup,
         normalizeLayerOrder,
@@ -2763,7 +2845,7 @@ function setupTool(root) {
             }
             drawCaption(ctx, el, '#ffffff');
         } else {
-            drawTextElement(ctx, el);
+            drawTextElement(ctx, el, g);
         }
     }
 
@@ -3101,10 +3183,15 @@ function setupTool(root) {
         return lines;
     }
 
-    function drawTextElement(ctx, el) {
+    function drawTextElement(ctx, el, g) {
         if (el.editing) return;
         const text = el.text || (el.type === 'title' ? String(state.year) : '');
         if (!text) return;
+        /* Wrap and clip to the part of the box on the sheet, so
+         * a title box saved or resized past the edge reflows
+         * inside the canvas instead of clipping at its border. */
+        const box = textDrawBox(el, g);
+        if (!box) return;
         const role = TYPO_ROLES.indexOf(el.type) !== -1 ? el.type : 'text';
         const typo = typoFor(state, role);
         let size = typoSize(el.fontSize || 24, typo);
@@ -3117,25 +3204,29 @@ function setupTool(root) {
                 ? el.letterSpacing : typo.letterSpacing) + 'px';
         };
         setFont();
-        let lines = textLines(ctx, text, el.w);
-        while (lines.length * lineHeight > el.h && size > 8) {
+        let lines = textLines(ctx, text, box.w);
+        /* Fit height includes descenders under the last baseline,
+         * or a title like Padangkita loses the tail of its g. */
+        const fits = () => (lines.length - 1) * lineHeight
+            + size * 1.18 <= box.h;
+        while (!fits() && size > 6) {
             size *= 0.92;
             lineHeight = size * (el.lineHeight || typo.lineHeight) / 100;
             setFont();
-            lines = textLines(ctx, text, el.w);
+            lines = textLines(ctx, text, box.w);
         }
         ctx.save();
         ctx.beginPath();
-        ctx.rect(el.x, el.y, el.w, el.h);
+        ctx.rect(box.x, box.y, box.w, box.h);
         ctx.clip();
         ctx.textAlign = el.align || 'left';
-        const x = el.align === 'center' ? el.x + el.w / 2
-            : el.align === 'right' ? el.x + el.w : el.x;
+        const x = el.align === 'center' ? box.x + box.w / 2
+            : el.align === 'right' ? box.x + box.w : box.x;
         lines.forEach((line, i) => {
-            const y = el.y + size + i * lineHeight;
+            const y = box.y + size * 0.95 + i * lineHeight;
             ctx.fillText(line, x, y);
             if (el.underline) {
-                const w = Math.min(ctx.measureText(line).width, el.w);
+                const w = Math.min(ctx.measureText(line).width, box.w);
                 const ux = el.align === 'center' ? x - w / 2
                     : el.align === 'right' ? x - w : x;
                 ctx.fillRect(ux, y + Math.max(3, size * 0.12),
@@ -3254,7 +3345,7 @@ function setupTool(root) {
         if (note) {
             ctx.font = font('600', noteSize, elFont);
             ctx.letterSpacing = '0px';
-            while (noteSize > 8 && ctx.measureText(note).width > w * 0.52) {
+            while (noteSize > 6 && ctx.measureText(note).width > w * 0.52) {
                 noteSize *= 0.92;
                 ctx.font = font('600', noteSize, elFont);
             }
@@ -3268,7 +3359,7 @@ function setupTool(root) {
         let labelSize = monthSize;
         const labelRoom = w - (monthX - x)
             - (note ? noteW + 16 + (style === 'classicid' ? 12 : 0) : 0);
-        while (labelSize > 9
+        while (labelSize > 6
             && ctx.measureText(monthLabel).width > labelRoom) {
             labelSize *= 0.92;
             ctx.font = font(monthTypo.bold ? '800' : '400', labelSize, elFont);
