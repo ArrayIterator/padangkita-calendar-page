@@ -5331,10 +5331,9 @@ function setupTool(root) {
                 btn.disabled = locked;
                 if (locked) btn.classList.remove('is-active');
             });
-            root.querySelectorAll('[data-pkcal-undo], [data-pkcal-redo],'
-                + ' [data-pkcal-history-open]').forEach((btn) => {
-                btn.disabled = locked;
-            });
+            root.querySelectorAll('[data-pkcal-history-open]')
+                .forEach((btn) => { btn.disabled = locked; });
+            syncUndoRedoButtons();
             root.querySelectorAll(
                 '[data-pkcal-dropdown][data-pkcal-setting="country"]'
                 + ' .pkcal-dropdown__trigger,'
@@ -6504,6 +6503,14 @@ function setupTool(root) {
         }
     }
 
+    function syncUndoRedoButtons() {
+        const locked = editLocked();
+        const undoBtn = root.querySelector('[data-pkcal-undo]');
+        const redoBtn = root.querySelector('[data-pkcal-redo]');
+        if (undoBtn) undoBtn.disabled = locked || !undoStack.length;
+        if (redoBtn) redoBtn.disabled = locked || !redoStack.length;
+    }
+
     function pushUndo() {
         if (applyingHistory || !restored) return;
         const json = JSON.stringify(state);
@@ -6515,18 +6522,21 @@ function setupTool(root) {
         }
         lastStateJson = json;
         lastSnapshot = snapshot();
+        syncUndoRedoButtons();
     }
 
     function undo() {
         if (editLocked() || !undoStack.length) return;
         redoStack.push(snapshot());
         applySnapshot(undoStack.pop());
+        syncUndoRedoButtons();
     }
 
     function redo() {
         if (editLocked() || !redoStack.length) return;
         undoStack.push(snapshot());
         applySnapshot(redoStack.pop());
+        syncUndoRedoButtons();
     }
 
     function saveSnapshot() {
@@ -6805,6 +6815,7 @@ function setupTool(root) {
         const redoBtn = root.querySelector('[data-pkcal-redo]');
         if (undoBtn) undoBtn.addEventListener('click', undo);
         if (redoBtn) redoBtn.addEventListener('click', redo);
+        syncUndoRedoButtons();
         document.addEventListener('keydown', (event) => {
             if ((event.ctrlKey || event.metaKey)
                 && ['0', '1', '+', '=', '-', '_'].indexOf(event.key) !== -1) {

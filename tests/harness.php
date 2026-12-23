@@ -1568,5 +1568,17 @@ check('holiday management reset restores official pack',
     && isset(Holidays::all('id')['2027-01-01'])
     && !isset(Holidays::all('id')['2027-06-15']));
 
+check('undo redo disabled while history stacks empty',
+    str_contains($html, 'data-pkcal-undo disabled')
+    && str_contains($html, 'data-pkcal-redo disabled')
+    && str_contains($canvasJs, 'function syncUndoRedoButtons()')
+    && str_contains($canvasJs,
+        'undoBtn.disabled = locked || !undoStack.length;')
+    && str_contains($canvasJs,
+        'redoBtn.disabled = locked || !redoStack.length;')
+    && substr_count($canvasJs, 'syncUndoRedoButtons();') >= 5
+    && str_contains($css,
+        '.pkcal-app .pkcal-icon-btn:disabled { opacity: 0.38;'));
+
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);
