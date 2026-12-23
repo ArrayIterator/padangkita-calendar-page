@@ -1839,6 +1839,14 @@ function setupTool(root) {
     let nextAssetToken = 1;
     let canvasPainted = false;
     let landingDirty = false;
+    /* Landing and editor keep separate in-memory variables: the
+     * landing preview/download design, view, selection, undo
+     * stacks and image pool on one side, the editor design on
+     * the other. Opening the editor seeds it from the landing
+     * choice (or the saved design on first open); closing it
+     * hands the landing its own variables back untouched. */
+    let landingMemory = null;
+    let editorMemory = null;
     let urlState = { template: null, editor: false, popup: null };
     let applyingUrl = false;
     let lastAppliedUrl = null;
@@ -3620,7 +3628,7 @@ function setupTool(root) {
             if (checked !== undefined) {
                 state[key] = checked;
                 if (pageOptionKeys.indexOf(key) !== -1) {
-                    landingDirty = true;
+                    if (!editorIsOpen()) landingDirty = true;
                     syncActivePage(state);
                     (state.pages || []).forEach((page) => {
                         if (page.state) page.state[key] = checked;
@@ -3646,7 +3654,7 @@ function setupTool(root) {
             } else if (key === 'startMonth' || key === 'year') {
                 state[key] = Number(value);
             } else if (key === 'country') {
-                landingDirty = true;
+                if (!editorIsOpen()) landingDirty = true;
                 state.countryChoice = value;
                 syncActivePage(state);
                 (state.pages || []).forEach((page) => {
@@ -3662,7 +3670,7 @@ function setupTool(root) {
                 syncPanel();
                 return;
             } else if (key === 'language') {
-                landingDirty = true;
+                if (!editorIsOpen()) landingDirty = true;
                 state.language = value;
                 syncActivePage(state);
                 (state.pages || []).forEach((page) => {
@@ -3679,7 +3687,7 @@ function setupTool(root) {
             } else {
                 state[key] = value;
                 if (pageOptionKeys.indexOf(key) !== -1) {
-                    landingDirty = true;
+                    if (!editorIsOpen()) landingDirty = true;
                     syncActivePage(state);
                     (state.pages || []).forEach((page) => {
                         if (page.state) page.state[key] = value;
@@ -4094,7 +4102,7 @@ function setupTool(root) {
                 const preset = (config.templates || [])
                     .find((item) => item.id === next.template);
                 if (preset) {
-                    landingDirty = true;
+                    if (!editorIsOpen()) landingDirty = true;
                     applyPreset(preset);
                     root.querySelectorAll('[data-pkcal-gallery-template]')
                         .forEach((card) => card.classList.toggle('is-active',
@@ -5972,18 +5980,22 @@ function setupTool(root) {
             customFonts = [];
             Object.keys(images).forEach((key) => delete images[key]);
             selectedIds = []; selectedId = null; enteredGroupKey = null;
+            undoStack = []; redoStack = [];
             setUrlState({ template: null });
             syncPanel();
             setCountry(defaults.country);
             detectCountry();
             render();
+            historyBaseline();
+            syncUndoRedoButtons();
+            editorMemory = captureMemory();
         };
         if (store) store.remove('current').then(done).catch(done);
         else done();
     }
 
     function scheduleSave() {
-        if (!restored || restoring) return;
+        if (!restored || restoring || !editorIsOpen()) return;
         if (!store) {
             if (savedNote) savedNote.textContent = config.labels.storage_unavailable;
             return;
@@ -6000,6 +6012,7 @@ function setupTool(root) {
     }
 
     function saveDesign() {
+        if (!editorIsOpen()) return Promise.resolve();
         if (savedNote) savedNote.textContent = config.labels.saving;
         const blobs = {};
         Object.keys(images).forEach((id) => {
@@ -6091,6 +6104,12 @@ function setupTool(root) {
         }).then(() => {
             restoring = false;
             restored = true;
+            /* Closed again before the saved design arrived: it
+             * belongs to the editor memory, not the landing. */
+            if (!editorIsOpen() && landingMemory) {
+                editorMemory = captureMemory();
+                applyMemory(landingMemory);
+            }
             syncPanel();
             if (state.country && state.country !== 'none') {
                 return fetchHolidays(state.country).then(render);
@@ -6774,6 +6793,11 @@ function setupTool(root) {
             editorDataReady,
             new Promise((resolve) => setTimeout(resolve, 4000))
         ]).then(() => {
+            landingDirty = false;
+            if (!editorIsOpen() && landingMemory) {
+                editorMemory = captureMemory();
+                applyMemory(landingMemory);
+            }
             render();
             drawGallery();
         });
@@ -8626,6 +8650,58 @@ function setupTool(root) {
         return editorBaseline !== null
             && currentEditorFingerprint() !== editorBaseline;
     }
+    function captureMemory() {
+        syncActivePage(state);
+        return {
+            state,
+            design: { ...design },
+            view: { ...view },
+            viewFitted,
+            viewTouched,
+            fittedKey,
+            selectedId,
+            selectedIds: [...selectedIds],
+            enteredGroupKey,
+            undoStack: [...undoStack],
+            redoStack: [...redoStack],
+            images: { ...images },
+            customFonts: [...customFonts]
+        };
+    }
+    function applyMemory(memory) {
+        if (!memory) return;
+        state = memory.state;
+        state.editLocked = storedEditLock();
+        design = { ...memory.design };
+        view = { ...memory.view };
+        viewFitted = memory.viewFitted;
+        viewTouched = memory.viewTouched;
+        fittedKey = memory.fittedKey;
+        selectedId = memory.selectedId;
+        selectedIds = [...memory.selectedIds];
+        enteredGroupKey = memory.enteredGroupKey;
+        undoStack = [...memory.undoStack];
+        redoStack = [...memory.redoStack];
+        Object.keys(images).forEach((key) => delete images[key]);
+        Object.assign(images, memory.images);
+        customFonts = [...memory.customFonts];
+        historyBaseline();
+        syncPanel();
+        syncUndoRedoButtons();
+    }
+    function seedEditorMemory() {
+        const seed = captureMemory();
+        seed.state = JSON.parse(JSON.stringify(state));
+        seed.selectedId = null;
+        seed.selectedIds = [];
+        seed.enteredGroupKey = null;
+        seed.undoStack = [];
+        seed.redoStack = [];
+        seed.viewFitted = false;
+        seed.viewTouched = false;
+        editorMemory = seed;
+        applyMemory(seed);
+    }
     function requestCloseEditor() {
         if (inlineSession) finishInlineEdit(true);
         if (!editorChangedSinceOpen()) {
@@ -8656,6 +8732,18 @@ function setupTool(root) {
         const app = root.querySelector('[data-pkcal-app]');
         const opener = root.querySelector('[data-pkcal-open-editor]');
         if (!app) return;
+        const wasOpen = app.classList.contains('is-editor-open');
+        if (open && !wasOpen) {
+            landingMemory = captureMemory();
+            /* A landing choice made since the editor was last
+             * seeded starts the editor from that choice; with no
+             * new landing choice the editor keeps its own design. */
+            if (!editorMemory || landingDirty) seedEditorMemory();
+            else applyMemory(editorMemory);
+        } else if (!open && wasOpen) {
+            editorMemory = captureMemory();
+            applyMemory(landingMemory);
+        }
         app.classList.toggle('is-editor-open', open);
         root.querySelectorAll('[data-pkcal-drawer], [data-pkcal-panel]')
             .forEach((surface) => { surface.hidden = true; });
@@ -8680,9 +8768,9 @@ function setupTool(root) {
             });
         } else {
             hidePreloader();
-            selectedIds = []; selectedId = null; enteredGroupKey = null;
             if (opener) opener.focus({ preventScroll: true });
         }
+        if (open !== wasOpen) render();
         requestAnimationFrame(() => { fitStage(); renderOverlay(); });
         setUrlState({ editor: open,
             template: state.templateId || urlState.template });
@@ -8863,7 +8951,7 @@ function setupTool(root) {
             const preset = (config.templates || []).find((item) =>
                 item.id === card.getAttribute('data-pkcal-gallery-template'));
             if (!preset) return;
-            landingDirty = true;
+            if (!editorIsOpen()) landingDirty = true;
             applyPreset(preset);
             setUrlState({ template: preset.id });
             root.querySelectorAll('[data-pkcal-gallery-template]')
@@ -8887,7 +8975,7 @@ function setupTool(root) {
         const years = config.years || [];
         if (!years.length || years.indexOf(year) === -1
             || year === state.year) return;
-        landingDirty = true;
+        if (!editorIsOpen()) landingDirty = true;
         syncActivePage(state);
         (state.pages || []).forEach((page) => {
             if (!page.state) return;
@@ -9310,7 +9398,7 @@ function setupTool(root) {
         const preset = (config.templates || [])
             .find((item) => item.id === initialUrl.template);
         if (preset) {
-            landingDirty = true;
+            if (!editorIsOpen()) landingDirty = true;
             urlState.template = preset.id;
             applyPreset(preset);
             root.querySelectorAll('[data-pkcal-gallery-template]')

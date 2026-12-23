@@ -1775,6 +1775,20 @@ check('editor url query changes even when hash stays same',
         'window.location.search + window.location.hash')
     && !str_contains($canvasJs, 'lastAppliedHash'));
 
+check('landing and editor separate memory variables',
+    str_contains($canvasJs, 'let landingMemory = null;')
+    && str_contains($canvasJs, 'let editorMemory = null;')
+    && str_contains($canvasJs, 'function captureMemory()')
+    && str_contains($canvasJs, 'function applyMemory(memory)')
+    && str_contains($canvasJs, 'function seedEditorMemory()')
+    && str_contains($canvasJs, 'landingMemory = captureMemory();')
+    && str_contains($canvasJs, 'editorMemory = captureMemory();')
+    && str_contains($canvasJs, 'applyMemory(landingMemory);')
+    && str_contains($canvasJs,
+        'if (!restored || restoring || !editorIsOpen()) return;')
+    && str_contains($canvasJs,
+        'if (!editorIsOpen()) return Promise.resolve();'));
+
 check('holiday names translate per language, plugin setting modes',
     Admin::defaults()['holidayNameMode'] === 'translate'
     && Admin::sanitize(['holidayNameMode' => 'official'])['holidayNameMode'] === 'official'
