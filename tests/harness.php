@@ -616,7 +616,7 @@ check('no native select or color input in render', !str_contains($html, '<select
 $canvasJs = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
 $css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
 check('dark landing contrast for dark themes',
-    str_contains($css, 'html[data-color-scheme="dark"] .padangkita-calendar-page.pkcal-shell')
+    str_contains($css, 'html[data-color-scheme="dark"] body .padangkita-calendar-page.pkcal-shell')
     && str_contains($css, '@media (prefers-color-scheme: dark)')
     && str_contains($css, '--pkcal-landing-ink: #f2f2f0;')
     && str_contains($css, '.padangkita-calendar-page.pkcal-shell .pkcal-tool__head .pkcal-tool__title {')
@@ -632,8 +632,8 @@ check('all css scoped inside padangkita-calendar-page wrapper',
 check('every selector starts with html so themes cannot override',
     !preg_match('/(^|[\n{};,])\s*\.padangkita-calendar-page/', $css)
     && !preg_match('/(^|[\n{};,])\s*body[.:]/', $css)
-    && str_contains($css, 'html .padangkita-calendar-page .pkcal-tool__title {')
-    && str_contains($css, 'html .padangkita-calendar-page.pkcal-shell .pkcal-action-panel'));
+    && str_contains($css, 'html body .padangkita-calendar-page .pkcal-tool__title {')
+    && str_contains($css, 'html body .padangkita-calendar-page.pkcal-shell .pkcal-action-panel'));
 check('no dashed lines in css', !str_contains($css, 'dashed'));
 check('flat buttons, no translate or scale theatrics',
     !str_contains($css, 'translateY(')
@@ -745,7 +745,7 @@ check('one export button sidebar', substr_count($html, 'data-pkcal-export-open')
     && !str_contains($html, 'data-pkcal-export-pdf')
     && !str_contains($html, 'data-pkcal-print'));
 check('square design no roundRect', !str_contains($canvasJs, 'roundRect')
-    && str_contains($css, 'html .padangkita-calendar-page .pkcal-canvas-box, html .padangkita-calendar-page .pkcal-canvas'));
+    && str_contains($css, 'html body .padangkita-calendar-page .pkcal-canvas-box, html body .padangkita-calendar-page .pkcal-canvas'));
 check('dropdown menu portal above panel', str_contains($canvasJs,
     'wrapper.appendChild(menu)')
     && str_contains($canvasJs, 'function dropdownPlacement')
