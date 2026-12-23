@@ -1071,10 +1071,6 @@ msgstr ""
 msgid "Day numbers"
 msgstr ""
 
-#: inc/Renderer.php:719 inc/Renderer.php:1812
-msgid "Holiday label"
-msgstr ""
-
 #: inc/Renderer.php:720 inc/Renderer.php:1815
 msgid "Added text"
 msgstr ""
@@ -1454,10 +1450,6 @@ msgstr ""
 
 #: inc/Renderer.php:988 inc/Renderer.php:1525 inc/Renderer.php:1658
 msgid "Settings"
-msgstr ""
-
-#: inc/Renderer.php:994 inc/Renderer.php:1703
-msgid "Holiday label on date"
 msgstr ""
 
 #: inc/Renderer.php:996 inc/Renderer.php:1705
@@ -1858,4 +1850,24 @@ msgid "Loaded the first time the All templates popup opens from the landing page
 msgstr ""
 
 msgid "Advertisement"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Holiday notes"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Off"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Per month"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Per year"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Arabic calendar"
 msgstr ""

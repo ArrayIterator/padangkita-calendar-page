@@ -1087,10 +1087,6 @@ msgstr "Nama hari"
 msgid "Day numbers"
 msgstr "Angka tanggal"
 
-#: inc/Renderer.php:719 inc/Renderer.php:1812
-msgid "Holiday label"
-msgstr "Label hari libur"
-
 #: inc/Renderer.php:720 inc/Renderer.php:1815
 msgid "Added text"
 msgstr "Teks tambahan"
@@ -1473,10 +1469,6 @@ msgstr "Tahun sebelumnya"
 #: inc/Renderer.php:988 inc/Renderer.php:1525 inc/Renderer.php:1658
 msgid "Settings"
 msgstr "Pengaturan"
-
-#: inc/Renderer.php:994 inc/Renderer.php:1703
-msgid "Holiday label on date"
-msgstr "Label hari libur di tanggal"
 
 #: inc/Renderer.php:996 inc/Renderer.php:1705
 msgid "Show holiday labels per month"
@@ -1884,3 +1876,23 @@ msgstr "Dimuat pertama kali popup Semua template dibuka dari halaman landing. Pe
 
 msgid "Advertisement"
 msgstr "Iklan"
+
+#: inc/Renderer.php
+msgid "Holiday notes"
+msgstr "Catatan hari libur"
+
+#: inc/Renderer.php
+msgid "Off"
+msgstr "Mati"
+
+#: inc/Renderer.php
+msgid "Per month"
+msgstr "Per bulan"
+
+#: inc/Renderer.php
+msgid "Per year"
+msgstr "Per tahun"
+
+#: inc/Renderer.php
+msgid "Arabic calendar"
+msgstr "Kalender Arab"

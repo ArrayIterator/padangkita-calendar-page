@@ -205,7 +205,16 @@ function stripLegacySubtitle(state) {
 
 function normalizeOptionDefaults(state) {
     if (!state) return state;
-    if (state.showHolidayLabel === undefined) state.showHolidayLabel = false;
+    /* Holiday names belong in the notes, never on the date.
+     * The radio choice is off, per month, or per year; a saved
+     * design with the old date-label toggle on, or the old
+     * notes toggle on, migrates to per month. */
+    if (['off', 'month', 'year'].indexOf(state.holidayNotesMode) === -1) {
+        state.holidayNotesMode = state.showList || state.showHolidayLabel
+            ? 'month' : 'off';
+    }
+    delete state.showHolidayLabel;
+    state.showList = state.holidayNotesMode !== 'off';
     if (state.showLegend === undefined) state.showLegend = true;
     if (state.showJavanese === undefined) {
         state.showJavanese = !!state.showWeton;
@@ -221,10 +230,8 @@ function normalizeOptionDefaults(state) {
     return state;
 }
 
-/* Desk layouts are one month per page, so holiday notes under
- * the month need no separate per-month choice there: either
- * holiday toggle being on shows them. Multi-month wall layouts
- * use the per-month toggle alone. */
+/* Desk layouts are one month per page; the notes radio still
+ * offers off, per month, and per year there. */
 function monthBasedLayout(state) {
     return !!state && (state.layout === 'month'
         || state.layout === 'month-side');
@@ -234,8 +241,8 @@ function holidayNotesVisible(state) {
     if (!state || state.blank || state.coverPage
         || state.holidayNotesOff || !state.showHolidays
         || state.country === 'none') return false;
-    if (state.showList) return true;
-    return monthBasedLayout(state) && !!state.showHolidayLabel;
+    return state.holidayNotesMode === 'month'
+        || state.holidayNotesMode === 'year' || !!state.showList;
 }
 
 /*
@@ -287,6 +294,25 @@ function javaneseYearLength(year) {
     return leap && !kurupDrop ? 355 : 354;
 }
 
+/* Hijri day of month in Arabic-Indic numerals, the small
+ * figure printed at the top right of each date cell. */
+let hijriDayFormat = null;
+function arabicHijriDay(year, month, day) {
+    try {
+        if (!hijriDayFormat) {
+            hijriDayFormat = new Intl.DateTimeFormat(
+                'en-u-ca-islamic-umalqura',
+                { day: 'numeric', timeZone: 'UTC' });
+        }
+        const digits = hijriDayFormat.format(
+            new Date(Date.UTC(year, month - 1, day)));
+        return digits.replace(/[0-9]/g, (digit) =>
+            String.fromCharCode(0x660 + Number(digit)));
+    } catch (e) {
+        return '';
+    }
+}
+
 function javaneseDate(year, month, day) {
     const anchor = Date.UTC(2025, 5, 27);
     let offset = Math.round(
@@ -325,40 +351,12 @@ function dayNumberSize(baseCellH, cellW, typo, elScale) {
     return Math.min(byHeight, Math.max(13, cellW * 0.38)) * elScale;
 }
 
-function holidayCellLayout(cellH, numSize, labelSize, lineHeight, style,
-    extraTop, hideMarker) {
+function holidayCellLayout(cellH, numSize, style, extraTop, hideMarker) {
     const numberBaseline = numSize * 1.15;
     const markerSize = Math.max(6, Math.min(16, numSize * 0.2));
-    /* A shown label is its own marker: reserving the dot band as
-     * well pushed the label out of small twelve-grid cells. */
     const markerY = style === 'dot' && !hideMarker
         ? numberBaseline + 7 + (extraTop || 0) : null;
-    const gap = Math.max(3, Math.min(8, numSize * 0.18));
-    const labelBaseline = (markerY === null
-        ? numberBaseline + gap + (extraTop || 0)
-        : markerY + markerSize + 5) + labelSize;
-    const maxLines = Math.max(0, Math.floor(
-        (cellH - 4 - labelBaseline) / Math.max(1, lineHeight)) + 1);
-    return { numberBaseline, markerY, markerSize, labelBaseline,
-        maxLines: Math.min(3, maxLines) };
-}
-
-/*
- * Label type shrinks just enough to wrap inside the cell: three
- * lines when they stay readable, else two, else one. A label the
- * visitor switched on must never silently vanish.
- */
-function holidayLabelSize(cellH, numSize, desired, lineHeightPct,
-    extraTop) {
-    const ratio = Math.max(0.8, (lineHeightPct || 120) / 100);
-    const gap = Math.max(3, Math.min(8, numSize * 0.18));
-    const room = cellH - 4 - (numSize * 1.15 + gap + (extraTop || 0));
-    if (room <= 0) return Math.max(6.5, Math.min(desired, cellH * 0.22));
-    for (let lines = 3; lines >= 2; lines--) {
-        const fitted = room / (1 + (lines - 1) * ratio);
-        if (fitted >= desired * 0.78) return Math.min(desired, fitted);
-    }
-    return Math.max(6.5, Math.min(desired, room));
+    return { numberBaseline, markerY, markerSize };
 }
 
 const SIZE_PRESETS = {
@@ -413,15 +411,20 @@ function clampToYears(state, years) {
  */
 function applyTemplate(state, preset, monthCounts, years, defaults) {
     const settings = (preset && preset.settings) || {};
-    /* The holiday label toggle is the visitor's choice, not part
-     * of the preset: picking a template must not switch it off. */
-    const keepHolidayLabel = state.showHolidayLabel;
     Object.keys(settings).forEach((key) => {
-        if (key !== 'colors') state[key] = settings[key];
+        if (key !== 'colors' && key !== 'showHolidayLabel') {
+            state[key] = settings[key];
+        }
     });
-    if (keepHolidayLabel !== undefined) {
-        state.showHolidayLabel = keepHolidayLabel;
+    delete state.showHolidayLabel;
+    if (settings.holidayNotesMode === undefined
+        && settings.showList !== undefined) {
+        state.holidayNotesMode = settings.showList ? 'month' : 'off';
     }
+    if (['off', 'month', 'year'].indexOf(state.holidayNotesMode) === -1) {
+        state.holidayNotesMode = state.showList ? 'month' : 'off';
+    }
+    state.showList = state.holidayNotesMode !== 'off';
     delete state.holidayNotesOff;
     state.colors = { ...state.colors, ...(settings.colors || {}) };
     state.typography = normalizeTypography(settings.typography);
@@ -1576,18 +1579,9 @@ function geometry(state, holidayCount) {
         * Math.max(0.7, Math.min(1.9, typo.month.size / 100)));
     let weekdayH = Math.round(spec.weekdayH * widthScale
         * Math.max(0.7, Math.min(1.9, typo.weekday.size / 100)));
-    const cellFactor = Math.max(typo.day.size, typo.holiday.size) / 100;
+    const cellFactor = typo.day.size / 100;
     let cellH = Math.round(spec.cellH * widthScale
         * Math.max(0.75, Math.min(1.7, cellFactor)));
-    /* A date label needs two wrapped lines under the number.
-     * Twelve-grid cells shrank below that on exact sheets, so
-     * the toggle appeared to do nothing there. */
-    const labelOn = !!(state.showHolidayLabel && state.showHolidays
-        && state.country !== 'none');
-    const labelCellMin = 31 * widthScale;
-    if (labelOn && !size.height) {
-        cellH = Math.max(cellH, Math.round(labelCellMin));
-    }
     const blockH = titleH + weekdayH + 6 * cellH;
     const monthsH = rows * blockH + (rows - 1) * gap;
     let headerH = 0;
@@ -1622,7 +1616,8 @@ function geometry(state, holidayCount) {
             * typo.list.lineHeight / 100;
         /* Multi-month sheets group the notes under a heading per
          * month, so those headings take lines too. */
-        const monthHeadings = months.length > 1 ? months.length : 0;
+        const monthHeadings = months.length > 1
+            && state.holidayNotesMode !== 'year' ? months.length : 0;
         listH = Math.round(48 * typo.list.size / 100
             + Math.ceil(Math.max(1, holidayCount + monthHeadings)
                 / listCols)
@@ -1677,32 +1672,6 @@ function geometry(state, holidayCount) {
             titleH = Math.min(titleH * monthScale, blockAlloc * 0.2);
             weekdayH = Math.min(weekdayH * monthScale, blockAlloc * 0.16);
             cellH = Math.max(1, (blockAlloc - titleH - weekdayH) / 6);
-            if (labelOn && cellH < labelCellMin) {
-                /* The header gives space first, then the list,
-                 * which repeats what the label now says on the
-                 * date. Total height is unchanged: the sheet stays
-                 * exact and every section stays inside it. */
-                let deficit = (labelCellMin - cellH) * 6 * rows;
-                const steal = (floor, current) => {
-                    const take = Math.min(deficit,
-                        Math.max(0, current - floor));
-                    deficit -= take;
-                    return current - take;
-                };
-                if (headerH) {
-                    headerH = Math.round(steal(
-                        Math.max(140, headerH * 0.6), headerH));
-                }
-                if (deficit > 0 && listH) {
-                    listH = Math.round(steal(
-                        Math.max(110, naturalListH * 0.45), listH));
-                }
-                if (deficit > 0 && listH) {
-                    listH = Math.round(steal(
-                        Math.max(80, naturalListH * 0.3), listH));
-                }
-                cellH = labelCellMin - deficit / (6 * rows);
-            }
         }
         h = size.height;
     }
@@ -1757,7 +1726,8 @@ const STYLE_KEYS = ['font', 'colors', 'typography', 'bgMode', 'bgColor',
     'bgPattern', 'bgPatternColor', 'designStyle', 'accentStyle',
     'gridStyle', 'markerStyle', 'headerColor', 'titleColor',
     'subtitleColor', 'titleAlign', 'size', 'showHijri', 'showJavanese',
-    'showHolidayLabel', 'showList', 'showLegend'];
+    'showArabic',
+    'showList', 'holidayNotesMode', 'showLegend'];
 function applyStyleToPages(state) {
     syncActivePage(state);
     const style = {};
@@ -1883,10 +1853,10 @@ if (typeof module !== 'undefined' && module.exports) {
         dropdownPlacement,
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
-        holidayDisplayName, holidayCellLayout, holidayLabelSize,
+        holidayDisplayName, holidayCellLayout,
         dayNumberSize, isLegacySubtitle, stripLegacySubtitle,
         normalizeOptionDefaults, monthBasedLayout, holidayNotesVisible,
-        javaneseDate, javaneseYearLength,
+        javaneseDate, javaneseYearLength, arabicHijriDay,
         legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
         syncActivePage, loadPageState, applyStyleToPages,
@@ -2055,10 +2025,15 @@ function setupTool(root) {
 
     function visibleHolidays(months) {
         if (!state.showHolidays || state.country === 'none') return [];
+        /* Per year lists every holiday of the shown year or
+         * years; per month lists only the shown months. */
         const prefixes = new Set(months.map(([y, m]) =>
-            y + '-' + String(m).padStart(2, '0') + '-'));
+            state.holidayNotesMode === 'year'
+                ? y + '-'
+                : y + '-' + String(m).padStart(2, '0') + '-'));
         return Object.keys(holidays).sort()
-            .filter((iso) => prefixes.has(iso.slice(0, 8)))
+            .filter((iso) => [...prefixes].some((prefix) =>
+                iso.indexOf(prefix) === 0))
             .map((iso) => ({ date: iso, name: holidays[iso].name, type: holidays[iso].type }));
     }
 
@@ -2974,7 +2949,6 @@ function setupTool(root) {
         const monthTypo = typoFor(state, 'month');
         const weekdayTypo = typoFor(state, 'weekday');
         const dayTypo = typoFor(state, 'day');
-        const holidayTypo = typoFor(state, 'holiday');
         const style = state.designStyle || 'yeargrid';
         const elScale = Math.max(0.5, Math.min(2.2,
             (el && el.fontSize ? el.fontSize : 100) / 100));
@@ -3075,15 +3049,9 @@ function setupTool(root) {
             dayTypo, elScale);
         const javSize = state.showJavanese
             ? Math.max(8.5, Math.min(15, numSize * 0.54)) : 0;
-        const holidayLabelPx = holidayLabelSize(g.cellH, numSize,
-            typoSize(Math.max(10, (g.baseCellH || g.cellH) * 0.16),
-                holidayTypo) * elScale,
-            holidayTypo.lineHeight, javSize ? javSize + 5 : 0);
-        const labelLineHeight = holidayLabelPx * holidayTypo.lineHeight / 100;
         const cellLayout = holidayCellLayout(g.cellH, numSize,
-            holidayLabelPx, labelLineHeight, state.holidayStyle,
-            javSize ? javSize + 5 : 0,
-            !!(state.showHolidayLabel || state.showJavanese));
+            state.holidayStyle, javSize ? javSize + 5 : 0,
+            !!state.showJavanese);
         for (let day = 1; day <= days; day++) {
             const cell = lead + day - 1;
             const cx = x + (cell % 7) * cellW;
@@ -3107,6 +3075,26 @@ function setupTool(root) {
             ctx.textAlign = 'center';
             ctx.fillText(String(day), cx + cellW / 2,
                 cy + cellLayout.numberBaseline);
+            if (state.showArabic && cellW >= 30 && g.cellH >= 30) {
+                const arabic = arabicHijriDay(year, month, day);
+                if (arabic) {
+                    let size = Math.max(9, Math.min(22,
+                        numSize * 0.58, cellW * 0.3));
+                    ctx.font = font('600', size, elFont);
+                    ctx.letterSpacing = '0px';
+                    while (size > 7
+                        && ctx.measureText(arabic).width > cellW * 0.34) {
+                        size *= 0.92;
+                        ctx.font = font('600', size, elFont);
+                    }
+                    ctx.fillStyle = readableOn('#15803d', c.bg, 4.5);
+                    ctx.textAlign = 'left';
+                    ctx.fillText(arabic,
+                        cx + cellW / 2 + numSize * 0.68,
+                        cy + size + 2);
+                    ctx.textAlign = 'center';
+                }
+            }
             if (state.showJavanese) {
                 const jav = javaneseDate(year, month, day);
                 let size = javSize;
@@ -3126,7 +3114,7 @@ function setupTool(root) {
             }
             ctx.textAlign = 'left';
             if (holiday && state.holidayStyle === 'dot'
-                && !state.showJavanese && !state.showHolidayLabel) {
+                && !state.showJavanese) {
                 ctx.fillStyle = readableOn(dayColor(isoWeekday, holiday), c.bg, 3);
                 ctx.beginPath();
                 ctx.arc(cx + cellW / 2,
@@ -3140,22 +3128,6 @@ function setupTool(root) {
                 ctx.arc(cx + cellW / 2, cy + numSize * 0.82,
                     numSize * 0.72, 0, Math.PI * 2);
                 ctx.stroke();
-            }
-            if (holiday && state.showHolidayLabel) {
-                ctx.font = font(holidayTypo.bold ? '700' : '500',
-                    holidayLabelPx, elFont);
-                ctx.letterSpacing = holidayTypo.letterSpacing + 'px';
-                ctx.fillStyle = readableOn(dayColor(isoWeekday, holiday), c.bg, 4.5);
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4);
-                ctx.clip();
-                wrapText(ctx,
-                    displayHolidayName(holiday),
-                    cx + 5, cy + cellLayout.labelBaseline,
-                    cellW - 10, labelLineHeight,
-                    Math.max(1, cellLayout.maxLines), true);
-                ctx.restore();
             }
         }
         ctx.letterSpacing = '0px';
@@ -3196,14 +3168,16 @@ function setupTool(root) {
         const names = monthNames();
         const typo = typoFor(state, 'list');
         const colW = (el.w - (g.listCols - 1) * g.gap) / g.listCols;
-        /* Notes are grouped per month, like a printed calendar:
-         * a month heading, then that month's holidays. A single
-         * month page needs no heading, the month title is above. */
+        /* Per month notes group under a month heading, like a
+         * printed calendar. Per year is one flat list for the
+         * whole year. A single month page needs no heading. */
         const flat = [];
         let lastMonth = '';
         items.forEach((item) => {
             const monthKey = item.date.slice(0, 7);
-            if (months.length > 1 && monthKey !== lastMonth) {
+            if (months.length > 1
+                && state.holidayNotesMode !== 'year'
+                && monthKey !== lastMonth) {
                 flat.push({ heading: names[Number(item.date.slice(5, 7)) - 1]
                     + ' ' + item.date.slice(0, 4) });
                 lastMonth = monthKey;
@@ -3761,8 +3735,9 @@ function setupTool(root) {
     }
 
     function bindPanel() {
-        const pageOptionKeys = ['showHolidayLabel', 'showList',
-            'showLegend', 'showHijri', 'showJavanese', 'headerTitle',
+        const pageOptionKeys = ['showList', 'holidayNotesMode',
+            'showLegend', 'showHijri', 'showJavanese', 'showArabic',
+            'headerTitle',
             'subtitle', 'footerText'];
         function applySetting(key, value, checked) {
             if (editorIsOpen() && editLocked()) return;
@@ -3786,23 +3761,13 @@ function setupTool(root) {
                         if (el) el.hiddenByUser = false;
                     });
                 }
-                if (checked && (key === 'showList'
-                    || key === 'showHolidayLabel')) {
+                if (checked && key === 'showList') {
                     delete state.holidayNotesOff;
                     (state.pages || []).forEach((page) => {
                         if (page.state) delete page.state.holidayNotesOff;
                     });
                     const list = elementById('list');
                     if (list) list.hiddenByUser = false;
-                    /* Desk is per month already: switching the date
-                     * label on also switches the month notes on. */
-                    if (key === 'showHolidayLabel'
-                        && monthBasedLayout(state)) {
-                        state.showList = true;
-                        (state.pages || []).forEach((page) => {
-                            if (page.state) page.state.showList = true;
-                        });
-                    }
                 }
             } else if (key === 'months') {
                 state.months = Number(value) || defaults.months;
@@ -3848,6 +3813,25 @@ function setupTool(root) {
                         if (page.state) page.state[key] = value;
                     });
                 }
+            }
+            if (key === 'holidayNotesMode') {
+                state.showList = value !== 'off';
+                syncActivePage(state);
+                (state.pages || []).forEach((page) => {
+                    if (page.state) {
+                        page.state.holidayNotesMode = value;
+                        page.state.showList = state.showList;
+                        if (state.showList) {
+                            delete page.state.holidayNotesOff;
+                        }
+                    }
+                });
+                if (state.showList) {
+                    delete state.holidayNotesOff;
+                    const list = elementById('list');
+                    if (list) list.hiddenByUser = false;
+                }
+                syncPanel();
             }
             if (key === 'sizePreset') {
                 applySizePreset(value);
@@ -3961,18 +3945,15 @@ function setupTool(root) {
     }
 
     function syncPanel() {
-        /* Desk pages are one month each, so the per-month notes
-         * choice does not apply there and its toggle is hidden. */
-        root.querySelectorAll(
-            'input[data-pkcal-setting="showList"]').forEach((input) => {
-            const row = input.closest('.pkcal-field--check');
-            if (row) row.hidden = monthBasedLayout(state);
-        });
+        normalizeOptionDefaults(state);
         root.querySelectorAll('input[data-pkcal-setting]').forEach((input) => {
             const key = input.getAttribute('data-pkcal-setting');
             if (input.type === 'checkbox') {
                 input.checked = key === 'showCalendar'
                     ? !state.blank : !!state[key];
+            }
+            else if (input.type === 'radio') {
+                input.checked = state[key] === input.value;
             }
             else if (key.indexOf('dayName') === 0) input.value = state.dayNames[Number(key.slice(7))];
             else if (key.indexOf('monthName') === 0) input.value = state.monthNames[Number(key.slice(9))];
@@ -4999,6 +4980,7 @@ function setupTool(root) {
         if (members.some((el) => el.id === 'calendar')) state.blank = true;
         if (members.some((el) => el.id === 'list')) {
             state.showList = false;
+            state.holidayNotesMode = 'off';
             state.holidayNotesOff = true;
         }
         state.elements = deleteElements(state.elements, [...removeIds]);
@@ -6509,6 +6491,7 @@ function setupTool(root) {
                 state.blank = true;
                 state.showHeader = false;
                 state.showList = false;
+                state.holidayNotesMode = 'off';
                 state.footerText = '';
                 state.sizePreset = 'custom';
                 state.designWidth = 1080;
@@ -7980,7 +7963,6 @@ function setupTool(root) {
                     item(L.color, toolbarSwatch),
                     sep(),
                     item(L.layout_model, openPanel),
-                    item(L.holiday_label + ': ' + L.font_size, openPanel),
                     item(L.typography, openPanel),
                     item(L.year, openPanel),
                     item(L.country, openPanel),
@@ -9051,6 +9033,7 @@ function setupTool(root) {
             coverState.blank = true;
             coverState.showHeader = true;
             coverState.showList = false;
+            coverState.holidayNotesMode = 'off';
             coverState.layout = 'month';
             coverState.months = 1;
             coverState.startMonth = 1;

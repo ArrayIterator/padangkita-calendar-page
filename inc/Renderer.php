@@ -107,13 +107,14 @@ final class Renderer
             'subtitle' => $supported['defaultSubtitle'],
             'footerText' => $supported['defaultFooter'],
             'showHolidays' => true,
-            'showHolidayLabel' => false,
             'showList' => false,
+            'holidayNotesMode' => 'off',
             'showLegend' => true,
             'showHeader' => true,
             'showToday' => true,
             'showHijri' => false,
             'showJavanese' => false,
+            'showArabic' => false,
             'bgMode' => 'color',
             'bgPattern' => 'plain',
             'headerStyle' => 'flat',
@@ -250,8 +251,8 @@ final class Renderer
     {
         $t = 'padangkita-calendar-page';
         $preset = static function (string $id, string $name, string $category, array $settings): array {
-            /* No showHolidayLabel here: that toggle belongs to the
-             * visitor and a template must not switch it off. */
+            /* Holiday names sit under the month, never on the
+             * date, so presets only carry the per-month choice. */
             $settings += ['showLegend' => true, 'showJavanese' => false];
             $settings['typography'] = array_replace_recursive(
                 self::typographyDefaults(), $settings['typography'] ?? []);
@@ -765,7 +766,6 @@ final class Renderer
             'month_title' => __('Month title', 'padangkita-calendar-page'),
             'weekday_names' => __('Weekday names', 'padangkita-calendar-page'),
             'day_numbers' => __('Day numbers', 'padangkita-calendar-page'),
-            'holiday_label' => __('Holiday label', 'padangkita-calendar-page'),
             'added_text' => __('Added text', 'padangkita-calendar-page'),
             'export' => __('Export', 'padangkita-calendar-page'),
             'download' => __('Download', 'padangkita-calendar-page'),
@@ -1080,16 +1080,15 @@ final class Renderer
             . '<div class="pkcal-settings-panel" id="pkcal-settings-panel"'
             . ' data-pkcal-settings-panel hidden>'
             . '<div class="pkcal-side-toggles">'
-            . self::check('showHolidayLabel', __('Holiday label on date', $t),
-                $defaults['showHolidayLabel'])
-            . self::check('showList', __('Show holiday labels per month', $t),
-                $defaults['showList'])
+            . self::holidayNotesRadio('landing', $defaults['holidayNotesMode'])
             . self::check('showLegend', __('Show legend', $t),
                 $defaults['showLegend'])
             . self::check('showHijri', __('Show Hijri month', $t),
                 $defaults['showHijri'])
             . self::check('showJavanese', __('Javanese calendar', $t),
                 $defaults['showJavanese'])
+            . self::check('showArabic', __('Arabic calendar', $t),
+                $defaults['showArabic'])
             . '</div>'
             . self::text('headerTitle', __('Title', $t), $defaults['headerTitle'])
             . self::text('subtitle', __('Subtitle', $t), $defaults['subtitle'])
@@ -1842,12 +1841,11 @@ final class Renderer
                         array_flip(Admin::supported()['languages'])),
                     $d['language']) : '')
             . self::check('showHolidays', __('Show holidays', $t), true)
-            . self::check('showHolidayLabel', __('Holiday label on date', $t),
-                $d['showHolidayLabel'])
-            . self::check('showList', __('Show holiday labels per month', $t), $d['showList'])
+            . self::holidayNotesRadio('editor', $d['holidayNotesMode'])
             . self::check('showLegend', __('Show legend', $t), $d['showLegend'])
             . self::check('showHijri', __('Show Hijri month', $t), $d['showHijri'])
             . self::check('showJavanese', __('Javanese calendar', $t), $d['showJavanese'])
+            . self::check('showArabic', __('Arabic calendar', $t), $d['showArabic'])
             . self::check('showToday', __('Mark today', $t), true));
 
         $bgPresets = '<div class="pkcal-bg-presets" role="group" aria-label="'
@@ -1951,7 +1949,6 @@ final class Renderer
             'month' => __('Month title', $t),
             'weekday' => __('Weekday names', $t),
             'day' => __('Day numbers', $t),
-            'holiday' => __('Holiday label', $t),
             'list' => __('Holiday list', $t),
             'footer' => __('Footer text', $t),
             'text' => __('Added text', $t),
@@ -2197,6 +2194,29 @@ final class Renderer
         return '<label class="pkcal-field pkcal-field--check">'
             . '<input type="checkbox" data-pkcal-setting="' . esc_attr($key) . '"'
             . ($checked ? ' checked' : '') . '><span>' . esc_html($label) . '</span></label>';
+    }
+
+    private static function holidayNotesRadio(string $where, string $mode): string
+    {
+        $t = 'padangkita-calendar-page';
+        $options = [
+            'off' => __('Off', $t),
+            'month' => __('Per month', $t),
+            'year' => __('Per year', $t),
+        ];
+        $html = '<div class="pkcal-field pkcal-radio-group" role="radiogroup"'
+            . ' aria-label="' . esc_attr__('Holiday notes', $t) . '">'
+            . '<span>' . esc_html__('Holiday notes', $t) . '</span>'
+            . '<div class="pkcal-radio-group__options">';
+        foreach ($options as $value => $label) {
+            $html .= '<label class="pkcal-radio-option">'
+                . '<input type="radio" name="pkcal-holiday-notes-'
+                . esc_attr($where) . '" value="' . esc_attr($value) . '"'
+                . ' data-pkcal-setting="holidayNotesMode"'
+                . ($mode === $value ? ' checked' : '')
+                . '><span>' . esc_html($label) . '</span></label>';
+        }
+        return $html . '</div></div>';
     }
 
     /** @return array<string, string> Admin-supported years only. */

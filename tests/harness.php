@@ -769,7 +769,8 @@ check('defaults modern dot marker no grid boxes',
     $defaults['holidayStyle'] === 'dot' && $defaults['gridStyle'] === 'none'
     && $defaults['font'] === 'g:Inter'
     && $defaults['layout'] === 'twelve-grid');
-check('typography panel controls', str_contains($html, 'data-pkcal-typo="holiday.size"')
+check('typography panel controls', str_contains($html, 'data-pkcal-typo="list.size"')
+    && !str_contains($html, 'data-pkcal-typo="holiday.size"')
     && str_contains($html, 'data-pkcal-typo="title.lineHeight"')
     && str_contains($html, 'data-pkcal-typo="day.letterSpacing"'));
 check('design size controls', str_contains($html, 'data-pkcal-size="designWidth"')
@@ -1054,10 +1055,10 @@ check('overflow badge snap clamp text wrap in box',
     && str_contains($css, '.pkcal-marquee')
     && str_contains($css, '.pkcal-selection-box.is-overflow'));
 
-check('joint leave label and marker label bands',
-    str_contains($canvasJs, 'displayHolidayName(holiday)')
+check('joint leave named in per-month notes, marker on date',
+    str_contains($canvasJs, 'displayHolidayName(item)')
     && str_contains($canvasJs, 'holidayCellLayout(g.cellH, numSize')
-    && str_contains($canvasJs, 'ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4)'));
+    && !str_contains($canvasJs, 'ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4)'));
 
 check('date numbers one size and weight, holiday or not',
     str_contains($canvasJs, 'function dayNumberSize(baseCellH, cellW')
@@ -1335,25 +1336,38 @@ check('preview close X icon, back minimizes, touch pinch',
     && str_contains($canvasJs, 'distance / pinch.distance')
     && str_contains($canvasJs, 'function togglePreviewZoom(clientX, clientY)')
     && str_contains($canvasJs, 'doubleTapAt = event.timeStamp;'));
-check('holiday label on date off by default, marker and list remain',
-    ($defaults['showHolidayLabel'] ?? null) === false
+check('holiday names per month, never on the date',
+    !array_key_exists('showHolidayLabel', $defaults)
     && ($defaults['showLegend'] ?? null) === true
-    && str_contains($canvasJs, 'holiday && state.showHolidayLabel')
+    && !str_contains($canvasJs, 'holiday && state.showHolidayLabel')
+    && str_contains($canvasJs, "state.showList || state.showHolidayLabel")
+    && ($defaults['holidayNotesMode'] ?? null) === 'off'
     && str_contains($canvasJs, "state.holidayStyle === 'dot'")
     && str_contains($canvasJs, 'function drawList')
     && str_contains($canvasJs, 'normalizeOptionDefaults'));
 check('sidebar option toggles landing and editor',
-    substr_count($html, 'data-pkcal-setting="showHolidayLabel"') === 2
-    && substr_count($html, 'data-pkcal-setting="showList"') === 2
+    !str_contains($html, 'data-pkcal-setting="showHolidayLabel"')
+    && !str_contains($html, 'data-pkcal-setting="showList"')
+    && substr_count($html, 'type="radio" name="pkcal-holiday-notes-landing"') === 3
+    && substr_count($html, 'type="radio" name="pkcal-holiday-notes-editor"') === 3
+    && substr_count($html, 'data-pkcal-setting="holidayNotesMode"') === 6
     && substr_count($html, 'data-pkcal-setting="showLegend"') === 2
     && substr_count($html, 'data-pkcal-setting="showHijri"') === 2
     && substr_count($html, 'data-pkcal-setting="showJavanese"') === 2
-    && str_contains($html, 'Holiday label on date')
-    && substr_count($html, 'Show holiday labels per month') === 2
+    && substr_count($html, 'data-pkcal-setting="showArabic"') === 2
+    && substr_count($html, '>Arabic calendar</span>') === 2
+    && str_contains($canvasJs, 'function arabicHijriDay(year, month, day)')
+    && !str_contains($html, 'Holiday label on date')
+    && substr_count($html, '>Holiday notes</span>') === 2
+    && substr_count($html, 'value="off"') === 2
+    && substr_count($html, 'value="month" data-pkcal-setting="holidayNotesMode"') === 2
+    && substr_count($html, 'value="year"') === 2
+    && substr_count($html, '>Per month</span>') === 2
+    && substr_count($html, '>Per year</span>') === 2
     && !str_contains($html, 'Show holiday list')
     && str_contains($canvasJs, 'function holidayNotesVisible(state)')
-    && str_contains($canvasJs, 'row.hidden = monthBasedLayout(state)')
-    && str_contains($css, '.pkcal-field--check[hidden] { display: none; }')
+    && str_contains($canvasJs, "input.type === 'radio'")
+    && !str_contains($canvasJs, 'row.hidden = monthBasedLayout(state)')
     && str_contains($html, 'Show legend')
     && str_contains($html, 'Show Hijri month')
     && str_contains($html, 'Javanese calendar')

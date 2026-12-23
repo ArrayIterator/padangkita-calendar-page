@@ -33,8 +33,8 @@ const applied = applyTemplate(
         showHolidayLabel: false,
         colors: { accent: '#f00', headerBg: '#123456' } } },
     { 'twelve-grid': 12 }, [2026, 2027]);
-assert.strictEqual(applied.showHolidayLabel, true,
-    'template never switches the visitor label toggle off');
+assert.strictEqual(applied.showHolidayLabel, undefined,
+    'legacy date-label toggle is dropped, never rendered');
 assert.strictEqual(applied.layout, 'twelve-grid');
 assert.strictEqual(applied.startMonth, 1);
 assert.strictEqual(applied.months, 12);
@@ -101,7 +101,6 @@ assert.ok(header.h > noHeader.h);
             if (adversarial) {
                 state.showList = true;
                 state.showLegend = true;
-                state.showHolidayLabel = true;
                 state.showHijri = true;
                 state.showJavanese = true;
             }
@@ -151,18 +150,11 @@ assert.ok(header.h > noHeader.h);
                 assert.ok(g.listH >= 48, tag + ' list height ' + g.listH);
                 /* Full readable list type, never tiny: the list
                  * keeps its natural height on every template,
-                 * Navy and Corporate included. With the date label
-                 * on, the list repeats the label and gives space
-                 * to the cells instead of hiding the label. */
-                if (state.showHolidayLabel) {
-                    assert.ok(g.listScale >= 0.4,
-                        tag + ' list scale ' + g.listScale);
-                } else {
-                    assert.ok(g.listScale >= 0.98,
-                        tag + ' list scale ' + g.listScale);
-                    assert.ok(16 * g.listScale * 1.08 >= 16,
-                        tag + ' list font readable');
-                }
+                 * Navy and Corporate included. */
+                assert.ok(g.listScale >= 0.98,
+                    tag + ' list scale ' + g.listScale);
+                assert.ok(16 * g.listScale * 1.08 >= 16,
+                    tag + ' list font readable');
             }
             assert.ok(g.legendH >= 36, tag + ' legend height');
             /* Render visibility audit: title and subtitle sit on
@@ -873,19 +865,24 @@ assert.strictEqual(editorEls[1].y + editorEls[1].h / 2, 450,
     'single align middle to page');
 console.log('EDITOR TESTS PASSED');
 
-// Holiday labels: joint leave is named as joint leave. A label
-// that is switched on always renders: the dot band is not reserved
-// under it and the type shrinks to wrap inside the cell.
-const { holidayDisplayName, holidayCellLayout, holidayLabelSize,
+// Holiday names sit under the month, never on the date: the
+// cell carries the number, the marker, and the Javanese date.
+const { holidayDisplayName, holidayCellLayout, arabicHijriDay,
     dayNumberSize, stripLegacySubtitle, monthBasedLayout,
     holidayNotesVisible } =
     require('../assets/js/calendar-canvas.js');
+assert.strictEqual(arabicHijriDay(2026, 12, 1),
+    String.fromCharCode(0x662, 0x661),
+    '1 Dec 2026 is 21 Jumada II in Arabic numerals');
+assert.strictEqual(arabicHijriDay(2027, 1, 1),
+    String.fromCharCode(0x662, 0x663),
+    '1 Jan 2027 is 23 Rajab in Arabic numerals');
 const dayTypo = normalizeTypography(null).day;
 assert.ok(dayNumberSize(172, 232, dayTypo, 1) > 30,
     'big single-month sheet gets big date numbers, no 30px cap');
 assert.ok(dayNumberSize(172, 60, dayTypo, 1) <= 60 * 0.38,
     'date number bounded by cell width');
-assert.ok(holidayCellLayout(220, 62, 27, 32, 'dot').markerSize > 6,
+assert.ok(holidayCellLayout(220, 62, 'dot').markerSize > 6,
     'holiday marker scales with the date number');
 assert.strictEqual(holidayDisplayName(
     { name: 'Kelahiran Yesus Kristus', type: 'joint_leave' },
@@ -906,29 +903,16 @@ assert.strictEqual(holidayDisplayName(
 assert.strictEqual(holidayDisplayName(
     { name: 'Kelahiran Yesus Kristus', type: 'national' },
     'Joint leave', 'ja', 'english', holidayNames), 'Christmas Day');
-const holidayLayout = holidayCellLayout(88, 30, 14, 17, 'dot');
+const holidayLayout = holidayCellLayout(88, 30, 'dot');
 assert.ok(holidayLayout.markerY > holidayLayout.numberBaseline,
     'marker below day number');
-assert.ok(holidayLayout.labelBaseline - 14
-    >= holidayLayout.markerY + holidayLayout.markerSize + 4,
-    'label cap below marker, no overlap');
-assert.ok(holidayLayout.labelBaseline
-    + (holidayLayout.maxLines - 1) * 17 <= 88 - 4,
-    'label lines clamp inside cell');
-const smallCell = holidayCellLayout(38, 14.6, 12.2, 14.6, 'dot', 0, true);
-assert.strictEqual(smallCell.markerY, null,
-    'shown label does not reserve the dot band');
-assert.ok(smallCell.maxLines >= 1,
-    'label renders in a small twelve-grid cell');
-const fittedLabel = holidayLabelSize(48, 14.6, 12.2, 120, 0);
-assert.ok(fittedLabel < 12.2 && fittedLabel >= 12.2 * 0.78,
-    'label type shrinks a little to wrap two lines');
-assert.ok(holidayCellLayout(48, 14.6, fittedLabel, fittedLabel * 1.2,
-    'dot', 0, true).maxLines >= 2, 'two label lines fit the cell');
-assert.ok(holidayLabelSize(98, 32, 15.8, 120, 20) >= 14,
-    'label still fits under the Javanese date');
-/* Exact twelve-grid sheet with a holiday list: turning the label
- * on takes space from the list so cells can hold the label. */
+assert.strictEqual(holidayLayout.labelBaseline, undefined,
+    'no holiday label baseline on the date cell');
+const javCell = holidayCellLayout(88, 30, 'dot', 20, true);
+assert.strictEqual(javCell.markerY, null,
+    'Javanese date replaces the dot marker');
+/* Exact twelve-grid sheet: a legacy date-label flag in a saved
+ * design changes nothing in the cells. */
 const gridState = { year: 2027, startMonth: 1, months: 12,
     layout: 'twelve-grid', country: 'id', language: 'id',
     showHolidays: true, showList: true, showLegend: true,
@@ -938,31 +922,42 @@ const gridState = { year: 2027, startMonth: 1, months: 12,
         day: { size: 112 }, holiday: { size: 122 } } };
 const gridOff = geometry({ ...gridState, showHolidayLabel: false }, 30);
 const gridOn = geometry({ ...gridState, showHolidayLabel: true }, 30);
-assert.ok(gridOn.cellH > gridOff.cellH + 6,
-    'label on grows twelve-grid cells');
-assert.ok(gridOn.cellH >= 47, 'cells hold two label lines');
+assert.strictEqual(gridOn.cellH, gridOff.cellH,
+    'legacy date label does not grow twelve-grid cells');
 assert.strictEqual(gridOn.h, 1754, 'sheet height stays exact');
-assert.ok(gridOn.listH < gridOff.listH,
-    'list gives the space, it repeats the label');
-/* Desk is one month per page: no per-month choice there, either
- * holiday toggle on shows the notes under the month. Wall
- * multi-month layouts use the per-month toggle alone. */
+assert.strictEqual(gridOn.listH, gridOff.listH,
+    'per-month notes keep their space');
+/* One notes choice: "Show holidays" on desk pages, "Show
+ * holiday labels per month" on wall layouts. On shows the
+ * notes under the month, off hides them. */
 const deskNotes = { layout: 'month', country: 'id',
-    showHolidays: true, showList: false, showHolidayLabel: true };
+    showHolidays: true, showList: true };
 assert.strictEqual(monthBasedLayout(deskNotes), true);
 assert.strictEqual(monthBasedLayout({ layout: 'month-side' }), true);
 assert.strictEqual(monthBasedLayout({ layout: 'twelve-grid' }), false);
 assert.strictEqual(holidayNotesVisible(deskNotes), true,
-    'desk label on shows month notes');
+    'desk holidays on shows month notes');
 assert.strictEqual(holidayNotesVisible(
-    { ...deskNotes, showHolidayLabel: false }), false,
-    'desk both toggles off hides month notes');
+    { ...deskNotes, showList: false }), false,
+    'desk holidays off hides month notes');
 assert.strictEqual(holidayNotesVisible(
-    { ...deskNotes, layout: 'twelve-grid' }), false,
-    'wall label alone does not show month notes');
+    { ...deskNotes, layout: 'twelve-grid', showList: false }), false,
+    'wall per-month off hides month notes');
 assert.strictEqual(holidayNotesVisible(
-    { ...deskNotes, layout: 'twelve-grid', showList: true }), true,
-    'wall per-month toggle shows month notes');
+    { ...deskNotes, layout: 'twelve-grid' }), true,
+    'wall per-month on shows month notes');
+assert.strictEqual(holidayNotesVisible(
+    { ...deskNotes, showList: false, holidayNotesMode: 'year' }), true,
+    'per year radio shows notes');
+assert.strictEqual(holidayNotesVisible(
+    { ...deskNotes, showList: false, holidayNotesMode: 'off' }), false,
+    'off radio hides notes');
+assert.strictEqual(normalizeOptionDefaults(
+    { holidayNotesMode: 'year', pages: [] }).showList, true,
+    'per year keeps notes on');
+assert.strictEqual(normalizeOptionDefaults(
+    { showList: true, pages: [] }).holidayNotesMode, 'month',
+    'old notes toggle migrates to per month');
 assert.strictEqual(holidayNotesVisible(
     { ...deskNotes, holidayNotesOff: true }), false,
     'deleted notes stay deleted');
@@ -971,15 +966,14 @@ assert.strictEqual(holidayNotesVisible(
     'blank canvas has no month notes');
 const deskGeom = geometry({ year: 2027, startMonth: 12, months: 1,
     layout: 'month', country: 'id', language: 'id',
-    showHolidays: true, showList: false, showHolidayLabel: true,
+    showHolidays: true, showList: true,
     showLegend: true, showHeader: true, designStyle: 'numerals',
     sizePreset: 'custom', designWidth: 1754, designHeight: 1240,
     headerTitle: 'Padangkita', subtitle: '', footerText: '' }, 2);
 assert.ok(deskGeom.listH > 0,
-    'desk label on reserves month notes space');
-assert.strictEqual(geometry({ ...gridState, showList: false,
-    showHolidayLabel: true }, 30).listH, 0,
-    'wall label alone reserves no month notes space');
+    'desk holidays on reserves month notes space');
+assert.strictEqual(geometry({ ...gridState, showList: false }, 30).listH, 0,
+    'notes off reserves no month notes space');
 const stripped = stripLegacySubtitle({
     subtitle: 'Hari libur nasional dan cuti bersama',
     elements: [{ type: 'subtitle',
@@ -1115,17 +1109,19 @@ assert.deepStrictEqual(
     [1, 12, 'none'], 'full 12-month sheet, no grid boxes');
 console.log('NO BOX TEMPLATE TESTS PASSED');
 
-// Sidebar options: label on date off, legend on, saved designs
-// without the keys get the same defaults on every page.
+// Sidebar options: legend on by default, and a saved design
+// with the old date-label toggle migrates to per-month notes.
 const optionState = normalizeOptionDefaults({ pages: [
     { id: 'page-1', state: {} }, { id: 'page-2', state: null }] });
-assert.strictEqual(optionState.showHolidayLabel, false);
+assert.strictEqual(optionState.showHolidayLabel, undefined);
 assert.strictEqual(optionState.showLegend, true);
-assert.strictEqual(optionState.pages[0].state.showHolidayLabel, false);
+assert.strictEqual(optionState.pages[0].state.showHolidayLabel, undefined);
 assert.strictEqual(optionState.pages[0].state.showLegend, true);
 const keptOptions = normalizeOptionDefaults(
     { showHolidayLabel: true, showLegend: false, pages: [] });
-assert.strictEqual(keptOptions.showHolidayLabel, true);
+assert.strictEqual(keptOptions.showHolidayLabel, undefined);
+assert.strictEqual(keptOptions.showList, true,
+    'old date-label on becomes per-month notes on');
 assert.strictEqual(keptOptions.showLegend, false);
 const legendOff = geometry({ ...base, layout: 'month', months: 1,
     showLegend: false }, 2);

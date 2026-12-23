@@ -2388,3 +2388,16 @@ html body .padangkita-calendar-page .pkcal-tool:has(.pkcal-app.is-editor-open) .
     html body .padangkita-calendar-page .pkcal-ad-slot--landing {
         grid-column: 1; }
 }
+html body .padangkita-calendar-page .pkcal-radio-group { grid-column: 1 / -1; display: grid; gap: 6px; }
+html body .padangkita-calendar-page .pkcal-radio-group__options { display: flex; flex-wrap: wrap; gap: 6px; }
+html body .padangkita-calendar-page .pkcal-radio-option { display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer;
+    font-size: 13px; line-height: 1.2; background: transparent; }
+html body .padangkita-calendar-page .pkcal-radio-option input[type="radio"] { appearance: none; width: 16px; height: 16px;
+    margin: 0; border: 2px solid #94a3b8; border-radius: 50%; flex: none; cursor: pointer; background: transparent; }
+html body .padangkita-calendar-page .pkcal-radio-option input[type="radio"]:checked { border-color: #052962;
+    background: radial-gradient(circle, #052962 0 4px, transparent 5px); }
+html body .padangkita-calendar-page .pkcal-radio-option:has(input[type="radio"]:checked) { border-color: #052962;
+    background: rgba(5, 41, 98, 0.08); font-weight: 700; }
+html body .padangkita-calendar-page .pkcal-radio-option:has(input[type="radio"]:focus-visible) { outline: 2px solid #f4b942;
+    outline-offset: 2px; }
