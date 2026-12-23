@@ -28,9 +28,11 @@ final class Updater
     public static function register(): void
     {
         add_filter('pre_set_site_transient_update_plugins', [self::class, 'checkForUpdates']);
+        add_filter('site_transient_update_plugins', [self::class, 'pruneStaleUpdate']);
         add_filter('update_plugins_github.com', [self::class, 'updatePlugins'], 10, 4);
         add_filter('plugins_api', [self::class, 'pluginInfo'], 10, 3);
         add_filter('upgrader_source_selection', [self::class, 'sourceSelection'], 10, 4);
+        add_action('upgrader_process_complete', [self::class, 'afterUpgrade'], 10, 2);
     }
 
     public static function pluginFile(): string
@@ -89,6 +91,75 @@ final class Updater
         return $transient;
     }
 
+    /*
+     * The update transient outlives an upgrade: it still holds the
+     * response entry that offered the version just installed, and
+     * the pre-set filter above only runs when WordPress writes the
+     * transient, not when the plugins page reads it. Prune on read
+     * so an installed version is never offered as its own update.
+     *
+     * @param mixed $transient
+     * @return mixed
+     */
+    public static function pruneStaleUpdate($transient)
+    {
+        if (!is_object($transient)) {
+            return $transient;
+        }
+        $file = self::pluginFile();
+        if (is_array($transient->checked ?? null)
+            && isset($transient->checked[$file])) {
+            $transient->checked[$file] = PKCAL_VERSION;
+        }
+        $entry = is_array($transient->response ?? null)
+            ? ($transient->response[$file] ?? null) : null;
+        $offered = is_object($entry) ? (string) ($entry->new_version ?? '')
+            : (is_array($entry) ? (string) ($entry['new_version'] ?? '') : '');
+        if ($offered === ''
+            || version_compare($offered, PKCAL_VERSION, '>')) {
+            return $transient;
+        }
+        unset($transient->response[$file]);
+        $noUpdate = is_object($entry) ? $entry : new stdClass();
+        $noUpdate->id = $noUpdate->id ?? self::REPO_URL;
+        $noUpdate->slug = self::slug();
+        $noUpdate->plugin = $file;
+        $noUpdate->version = PKCAL_VERSION;
+        $noUpdate->new_version = PKCAL_VERSION;
+        $noUpdate->url = $noUpdate->url ?? self::REPO_URL;
+        $noUpdate->package = '';
+        $noUpdate->compatibility = $noUpdate->compatibility ?? new stdClass();
+        $transient->no_update = is_array($transient->no_update ?? null)
+            ? $transient->no_update : [];
+        $transient->no_update[$file] = $noUpdate;
+        return $transient;
+    }
+
+    /**
+     * Drop both update caches after this plugin upgrades, so the
+     * next plugins page check starts from the installed version
+     * instead of the entry that offered it.
+     *
+     * @param mixed $upgrader
+     * @param mixed $hookExtra
+     */
+    public static function afterUpgrade($upgrader = null, $hookExtra = null): void
+    {
+        if (!is_array($hookExtra)
+            || ($hookExtra['type'] ?? '') !== 'plugin') {
+            return;
+        }
+        $file = self::pluginFile();
+        $plugins = is_array($hookExtra['plugins'] ?? null)
+            ? $hookExtra['plugins'] : [];
+        if (($hookExtra['plugin'] ?? '') !== $file
+            && !in_array($file, $plugins, true)) {
+            return;
+        }
+        delete_site_transient(self::CACHE);
+        delete_site_transient('update_plugins');
+    }
+
     /**
      * Canonical Update URI handler: WordPress asks the hostname in
      * the Update URI header instead of wordpress.org.
@@ -107,7 +178,10 @@ final class Updater
         $object = self::updateObject(self::remote(), $current);
         if ($object === null
             || version_compare($object->new_version, $current, '<=')) {
-            return $update;
+            // WordPress trusts a returned object as an available
+            // update, so same or older must answer false outright,
+            // never pass an earlier handler object through.
+            return false;
         }
         return $object;
     }

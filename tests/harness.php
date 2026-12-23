@@ -291,6 +291,11 @@ function set_site_transient(string $key, $value, int $ttl = 0): bool
     $GLOBALS['site_transients'][$key] = $value;
     return true;
 }
+function delete_site_transient(string $key): bool
+{
+    unset($GLOBALS['site_transients'][$key]);
+    return true;
+}
 function is_wp_error($value): bool
 {
     return $value instanceof WP_Error;
@@ -1456,9 +1461,11 @@ check('github update header and version agree',
     && preg_match('/^\\d+\\.\\d+\\.\\d+$/', $header['Version'] ?? '') === 1
     && str_contains($mainFile, "define('PKCAL_VERSION', '" . $header['Version'] . "')")
     && isset($GLOBALS['hooks']['pre_set_site_transient_update_plugins'])
+    && isset($GLOBALS['hooks']['site_transient_update_plugins'])
     && isset($GLOBALS['hooks']['update_plugins_github.com'])
     && isset($GLOBALS['hooks']['plugins_api'])
-    && isset($GLOBALS['hooks']['upgrader_source_selection']));
+    && isset($GLOBALS['hooks']['upgrader_source_selection'])
+    && isset($GLOBALS['hooks']['upgrader_process_complete']));
 $release = [
     'tag_name' => 'v9.9.9',
     'html_url' => Updater::REPO_URL . '/releases/tag/v9.9.9',
@@ -1516,6 +1523,39 @@ check('unreachable GitHub keeps no_update auto-update flag',
     && isset($offline->no_update[Updater::pluginFile()])
     && $offline->no_update[Updater::pluginFile()]->new_version === PKCAL_VERSION
     && $offline->no_update[Updater::pluginFile()]->package === '');
+$stale = new stdClass();
+$stale->checked = [Updater::pluginFile() => '0.0.1'];
+$staleOffer = new stdClass();
+$staleOffer->new_version = PKCAL_VERSION;
+$staleOffer->package = Updater::MAIN_PACKAGE;
+$stale->response = [Updater::pluginFile() => $staleOffer];
+$stale = Updater::pruneStaleUpdate($stale);
+$newer = new stdClass();
+$newer->checked = [Updater::pluginFile() => PKCAL_VERSION];
+$newerOffer = new stdClass();
+$newerOffer->new_version = '9.9.9';
+$newer->response = [Updater::pluginFile() => $newerOffer];
+$newer = Updater::pruneStaleUpdate($newer);
+$GLOBALS['site_transients'][Updater::CACHE] = [
+    'version' => PKCAL_VERSION, 'package' => Updater::MAIN_PACKAGE,
+    'url' => Updater::REPO_URL, 'notes' => '', 'published' => '',
+    'header' => $header,
+];
+$sameAnswer = Updater::updatePlugins($staleOffer,
+    ['Version' => PKCAL_VERSION], Updater::pluginFile());
+$GLOBALS['site_transients']['update_plugins'] = $stale;
+Updater::afterUpgrade(null, ['type' => 'plugin', 'action' => 'update',
+    'plugins' => [Updater::pluginFile()]]);
+check('stale same-version update pruned on transient read',
+    !isset($stale->response[Updater::pluginFile()])
+    && isset($stale->no_update[Updater::pluginFile()])
+    && $stale->no_update[Updater::pluginFile()]->new_version === PKCAL_VERSION
+    && $stale->no_update[Updater::pluginFile()]->package === ''
+    && $stale->checked[Updater::pluginFile()] === PKCAL_VERSION
+    && isset($newer->response[Updater::pluginFile()])
+    && $sameAnswer === false
+    && !isset($GLOBALS['site_transients'][Updater::CACHE])
+    && !isset($GLOBALS['site_transients']['update_plugins']));
 check('editor fit clears page strip, status chip above it',
     str_contains($canvasJs, "pagesHidden ? 64 : 212")
     && str_contains($css, '.pkcal-app.is-editor-open .pkcal-stage__status {')
