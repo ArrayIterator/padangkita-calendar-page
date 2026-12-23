@@ -1258,7 +1258,7 @@ $GLOBALS['option'] = [];
 check('preloader editor only, lazy editor load, preview pager',
     str_contains($html, 'data-pkcal-preloader role="status" hidden')
     && str_contains($canvasJs, 'function loadEditor()')
-    && str_contains($canvasJs, 'if (!editorReady) showPreloader()')
+    && str_contains($canvasJs, "!document.body.classList.contains('pkcal-editor-page')")
     && !str_contains($canvasJs, 'restoreDesign().then(detectCountry)')
     && str_contains($html, 'data-pkcal-preview-pager')
     && str_contains($canvasJs, 'renderPreviewPager')
@@ -1542,10 +1542,30 @@ check('custom font upload collapsed in font picker',
     && str_contains($css, '.pkcal-font-upload__toggle.is-open svg'));
 check('zoom cluster clear above page strip',
     str_contains($css, '.pkcal-app.is-editor-open .pkcal-pages { height: 184px;')
-    && str_contains($css, '.pkcal-app.is-editor-open .pkcal-zoombar { bottom: 212px; z-index: 36; }')
+    && str_contains($css, '.pkcal-app.is-editor-open .pkcal-zoombar { bottom: 212px; }')
     && str_contains($css, '.pkcal-app.is-editor-open .pkcal-pages-toggle { bottom: 184px; }'));
-check('export panel above zoom and page strip',
-    str_contains($css, '.pkcal-export { z-index: 40; }'));
+check('sidebar stacking above zoom and page strip',
+    str_contains($css, '.pkcal-app.is-editor-open .pkcal-pages {')
+    && str_contains($css, 'z-index: 30; }')
+    && str_contains($css, '.pkcal-app.is-editor-open .pkcal-zoombar {')
+    && str_contains($css, 'z-index: 32; }')
+    && str_contains($css, '.pkcal-drawer { z-index: 40; }')
+    && str_contains($css, '.pkcal-rail { z-index: 41; }')
+    && str_contains($css, '.pkcal-panel { z-index: 42; }')
+    && str_contains($css, '.pkcal-export { z-index: 46; }')
+    && str_contains($css, '.pkcal-dropdown__menu { position: fixed; z-index: 10001;'));
+check('export sidebar full height sticky download',
+    str_contains($css, 'width: min(360px, calc(100vw - 84px));')
+    && str_contains($css, 'width: min(340px, calc(100vw - 66px));')
+    && str_contains($html, 'pkcal-panel__foot')
+    && str_contains($html, 'data-pkcal-export-download'));
+check('dropdown portals outside panels, no panel backdrop blur',
+    str_contains($canvasJs, 'root.appendChild(menu);')
+    && str_contains($canvasJs, 'root.appendChild(pop);')
+    && str_contains($css, 'backdrop-filter: none; -webkit-backdrop-filter: none; }'));
+check('lock toast compact both ways',
+    str_contains($canvasJs, 'config.labels.view_only : config.labels.editing_on')
+    && str_contains($css, 'width: max-content; max-width: calc(100vw - 32px);'));
 check('center hover actions and full page gallery pagination',
     str_contains($html, 'data-pkcal-fullscreen-center')
     && str_contains($html, 'data-pkcal-fullpage')
@@ -1778,6 +1798,7 @@ check('editor touch pinch drag tap long-press context',
     && str_contains($canvasJs, 'longPressTimer = setTimeout')
     && str_contains($canvasJs, "upEvent.type === 'pointercancel'")
     && str_contains($canvasJs, 'touchPointers.delete(event.pointerId);')
+    && str_contains($canvasJs, 'if (!event.isTrusted) return;')
     && str_contains($canvasJs, 'window.addEventListener(name, (event) => {')
     && str_contains($canvasJs, 'statusTimer = setTimeout'));
 
@@ -1974,6 +1995,13 @@ check('ad code omitted from direct editor document',
     !str_contains($editorAdHtml, 'landing-test')
     && !str_contains($editorAdHtml, 'popup-test')
     && !str_contains($editorAdHtml, 'data-pkcal-ad-slot'));
+check('direct editor paints editor shell, landing hidden',
+    str_contains($editorAdHtml, 'pkcal-app is-canvas-loading is-editor-open')
+    && str_contains($editorAdHtml, 'pkcal-tool__head" hidden')
+    && str_contains($editorAdHtml, 'pkcal-action-panel" hidden')
+    && !str_contains($html, 'pkcal-app is-canvas-loading is-editor-open')
+    && str_contains($canvasJs, 'let editorBooted = false;')
+    && str_contains($canvasJs, 'editorNow && wantEditor && !editorBooted'));
 $GLOBALS['can_unfiltered_html'] = false;
 $guardedSave = Admin::sanitizeSetting([
     'countries' => ['id'], 'languages' => ['id'],

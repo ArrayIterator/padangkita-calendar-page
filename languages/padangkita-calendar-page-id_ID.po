@@ -1278,11 +1278,8 @@ msgid "View only"
 msgstr "Hanya lihat"
 
 #: inc/Renderer.php:770 inc/Renderer.php:951
-msgid ""
-"View only. Editing is locked; unlock it in the left sidebar to make changes."
-msgstr ""
-"Hanya lihat. Pengeditan terkunci; buka kuncinya di sidebar kiri untuk "
-"membuat perubahan."
+msgid "Editing on"
+msgstr "Mode edit aktif"
 
 #: inc/Renderer.php:771
 msgid "Opacity"

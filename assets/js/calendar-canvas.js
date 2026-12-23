@@ -2168,6 +2168,10 @@ function setupTool(root) {
      * hands the landing its own variables back untouched. */
     let landingMemory = null;
     let editorMemory = null;
+    /* Direct ?editor=1 documents arrive with the editor shell
+     * already painted open; the first setEditorOpen(true) still
+     * has to seed memory and load the saved design. */
+    let editorBooted = false;
     let urlState = { template: null, year: null, country: null,
         lang: null, holidays: null, legend: null, hijri: null,
         jawa: null, arab: null, adjacent: null, title: null,
@@ -3768,14 +3772,14 @@ function setupTool(root) {
         wrapper.pkcalOptions = options;
         function open() {
             closeMenus(wrapper);
-            /* Portal to the wrapper, outside the panel: panel
-             * backdrop-filter and toolbar overflow make fixed
-             * descendants clip or shift, so the list never showed
-             * in the right place. Staying inside the wrapper keeps
-             * the scoped stylesheet applying to the menu. */
+            /* Portal to the tool root, outside the panel: a
+             * backdrop-filter or overflow ancestor turns fixed
+             * positioning panel-relative and shifts the list.
+             * The root stays inside the scoped wrapper, so the
+             * stylesheet still applies to the menu. */
             menu.classList.toggle('pkcal-dropdown__menu--light',
                 !!wrapper.closest('.pkcal-action-panel'));
-            wrapper.appendChild(menu);
+            root.appendChild(menu);
             positionMenu(trigger, menu, 190);
             wrapper.classList.add('is-open');
             trigger.setAttribute('aria-expanded', 'true');
@@ -3956,7 +3960,7 @@ function setupTool(root) {
                     button.focus();
                 }
             });
-            wrapper.appendChild(pop);
+            root.appendChild(pop);
             positionMenu(button, pop, 248);
             button.setAttribute('aria-expanded', 'true');
             button.classList.add('is-open');
@@ -4909,6 +4913,8 @@ function setupTool(root) {
                 setEditorOpen(false);
                 if (resetAbsent) applyShareState(next, true, false);
                 canonicalShare = !!next.share;
+            } else if (editorNow && wantEditor && !editorBooted) {
+                setEditorOpen(true);
             } else if (!editorNow) {
                 if (resetAbsent) applyShareState(next, true, false);
                 canonicalShare = !!next.share;
@@ -6335,7 +6341,7 @@ function setupTool(root) {
         historyBaseline();
         flushSave();
         setStatus(state.editLocked
-            ? config.labels.editing_locked_note : '');
+            ? config.labels.view_only : config.labels.editing_on);
     }
 
     function openUpload(elementId, create) {
@@ -7587,9 +7593,13 @@ function setupTool(root) {
             : restoreDesign();
         editorDataReady = restore.then(detectCountry)
             .then(() => fontsReady).then(loadRecentUploads);
+        /* Country detection, fonts and recent uploads finish in
+         * the background; only the saved design blocks opening,
+         * and even that gives up after a short wait instead of
+         * holding the preloader for seconds. */
         editorReady = Promise.race([
-            editorDataReady,
-            new Promise((resolve) => setTimeout(resolve, 4000))
+            restore,
+            new Promise((resolve) => setTimeout(resolve, 1500))
         ]).then(() => {
             landingDirty = false;
             if (!editorIsOpen() && landingMemory) {
@@ -8203,9 +8213,14 @@ function setupTool(root) {
             /* Window, not viewport: a finger lifted over the rail
              * or topbar never reaches the viewport, and its stale
              * entry would turn the next one-finger pan into a
-             * pinch against a point that is no longer touching. */
+             * pinch against a point that is no longer touching.
+             * Synthetic cancels only stop the first finger's drag
+             * when a pinch or long-press starts; that finger is
+             * still touching, so it must stay in the map or the
+             * pinch loses a point and zoom never moves. */
             ['pointerup', 'pointercancel'].forEach((name) =>
                 window.addEventListener(name, (event) => {
+                    if (!event.isTrusted) return;
                     touchPointers.delete(event.pointerId);
                     if (touchPointers.size < 2) editorPinch = null;
                 }, true));
@@ -9533,8 +9548,10 @@ function setupTool(root) {
         const opener = root.querySelector('[data-pkcal-open-editor]');
         if (!app) return;
         const wasOpen = app.classList.contains('is-editor-open');
+        const firstOpen = open && !editorBooted;
+        if (open) editorBooted = true;
         if (open && !wasOpen && !applyingUrl) flushLandingShareSync();
-        if (open && !wasOpen) {
+        if (open && (!wasOpen || firstOpen)) {
             landingMemory = captureMemory();
             /* A landing choice made since the editor was last
              * seeded starts the editor from that choice; with no
@@ -9560,12 +9577,20 @@ function setupTool(root) {
             editorSession += 1;
             const session = editorSession;
             editorBaseline = null;
-            if (!editorReady) showPreloader();
+            /* Direct editor documents already paint the shell and
+             * skeleton; a full-screen preloader on top of that is
+             * the double loader visitors used to wait through. */
+            if (!editorReady
+                && !document.body.classList.contains('pkcal-editor-page')) {
+                showPreloader();
+            }
             loadEditor().then(() => {
                 hidePreloader();
                 requestAnimationFrame(() => { fitStage(); renderOverlay(); });
                 if (editorDataReady) {
-                    editorDataReady.then(() =>
+                    Promise.race([editorDataReady,
+                        new Promise((resolve) =>
+                            setTimeout(resolve, 1500))]).then(() =>
                         captureEditorBaseline(session));
                 } else {
                     captureEditorBaseline(session);
@@ -9575,7 +9600,7 @@ function setupTool(root) {
             hidePreloader();
             if (opener) opener.focus({ preventScroll: true });
         }
-        if (open !== wasOpen) render();
+        if (open !== wasOpen || firstOpen) render();
         requestAnimationFrame(() => { fitStage(); renderOverlay(); });
         setUrlState({ editor: open });
     }

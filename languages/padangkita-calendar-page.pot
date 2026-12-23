@@ -1262,8 +1262,7 @@ msgid "View only"
 msgstr ""
 
 #: inc/Renderer.php:770 inc/Renderer.php:951
-msgid ""
-"View only. Editing is locked; unlock it in the left sidebar to make changes."
+msgid "Editing on"
 msgstr ""
 
 #: inc/Renderer.php:771

@@ -817,7 +817,7 @@ final class Renderer
             'lock_editing' => __('Lock editing', 'padangkita-calendar-page'),
             'unlock_editing' => __('Unlock editing', 'padangkita-calendar-page'),
             'view_only' => __('View only', 'padangkita-calendar-page'),
-            'editing_locked_note' => __('View only. Editing is locked; unlock it in the left sidebar to make changes.', 'padangkita-calendar-page'),
+            'editing_on' => __('Editing on', 'padangkita-calendar-page'),
             'opacity' => __('Opacity', 'padangkita-calendar-page'),
             'rotation' => __('Rotation', 'padangkita-calendar-page'),
             'select_all' => __('Select all', 'padangkita-calendar-page'),
@@ -925,11 +925,17 @@ final class Renderer
         $editorRequest = Frontend::isEditorRequest();
 
         $html = '<div class="pkcal-tool" data-pkcal-root>';
-        $html .= '<div class="pkcal-tool__head"><h1 class="pkcal-tool__title">'
+        /* Direct editor requests paint the editor shell first:
+         * landing head and options stay in the document for the
+         * SPA, but hidden, so they never flash before the script
+         * runs. */
+        $html .= '<div class="pkcal-tool__head"'
+            . ($editorRequest ? ' hidden' : '') . '><h1 class="pkcal-tool__title">'
             . esc_html($title) . '</h1>'
             . '<p class="pkcal-tool__subtitle">' . esc_html($defaults['subtitle']) . '</p></div>';
         $html .= '<div class="pkcal-landing"><div class="pkcal-main pkcal-preview-card">';
-        $html .= '<section class="pkcal-app is-canvas-loading" data-pkcal-app'
+        $html .= '<section class="pkcal-app is-canvas-loading'
+            . ($editorRequest ? ' is-editor-open' : '') . '" data-pkcal-app'
             . ' aria-busy="true" aria-label="'
             . esc_attr__('Calendar preview and export', 'padangkita-calendar-page') . '">';
         $html .= self::topbarHtml($title);
@@ -958,27 +964,6 @@ final class Renderer
             . '"></textarea>'
             . '</div></div>'
             . self::canvasSkeletonHtml()
-            . self::drawerHtml()
-            . self::panelHtml($defaults)
-            . self::exportPanelHtml()
-            . '<button type="button" class="pkcal-topbar-expand" data-pkcal-topbar-expand hidden'
-            . ' aria-label="' . esc_attr__('Show toolbar', 'padangkita-calendar-page') . '">'
-            . '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"'
-            . ' stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
-            . '<div class="pkcal-pages" data-pkcal-pages></div>'
-            . '<button type="button" class="pkcal-pages-toggle"'
-            . ' data-pkcal-pages-toggle aria-expanded="true"'
-            . ' data-hide-label="'
-            . esc_attr__('Hide pages', 'padangkita-calendar-page')
-            . '" data-show-label="'
-            . esc_attr__('Show pages', 'padangkita-calendar-page')
-            . '" aria-label="'
-            . esc_attr__('Hide pages', 'padangkita-calendar-page')
-            . '" title="' . esc_attr__('Hide pages', 'padangkita-calendar-page')
-            . '">'
-            . self::icon('<path d="m6 9 6 6 6-6"/>', 18)
-            . '</button>'
-            . self::zoombarHtml()
             . '<div class="pkcal-preview-actions">'
             . '<button type="button" class="pkcal-preview-actions__btn"'
             . ' data-pkcal-fullscreen-center aria-label="'
@@ -1002,11 +987,35 @@ final class Renderer
             . esc_attr__('Exit preview', 'padangkita-calendar-page') . '">'
             . self::icon('<path d="M18 6 6 18M6 6l12 12"/>', 22)
             . '</button>'
+            . '</div>'
+            /* Editor chrome sits outside the scrollable viewport:
+             * absolute panels inside a scroll container move and
+             * repaint with the canvas stack under them. */
+            . self::drawerHtml()
+            . self::panelHtml($defaults)
+            . self::exportPanelHtml()
+            . '<button type="button" class="pkcal-topbar-expand" data-pkcal-topbar-expand hidden'
+            . ' aria-label="' . esc_attr__('Show toolbar', 'padangkita-calendar-page') . '">'
+            . '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"'
+            . ' stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>'
+            . '<div class="pkcal-pages" data-pkcal-pages></div>'
+            . '<button type="button" class="pkcal-pages-toggle"'
+            . ' data-pkcal-pages-toggle aria-expanded="true"'
+            . ' data-hide-label="'
+            . esc_attr__('Hide pages', 'padangkita-calendar-page')
+            . '" data-show-label="'
+            . esc_attr__('Show pages', 'padangkita-calendar-page')
+            . '" aria-label="'
+            . esc_attr__('Hide pages', 'padangkita-calendar-page')
+            . '" title="' . esc_attr__('Hide pages', 'padangkita-calendar-page')
+            . '">'
+            . self::icon('<path d="m6 9 6 6 6-6"/>', 18)
+            . '</button>'
+            . self::zoombarHtml()
             . '<div class="pkcal-preloader" data-pkcal-preloader role="status" hidden>'
             . '<span class="pkcal-preloader__spinner" aria-hidden="true"></span>'
             . '<span>' . esc_html__('Preparing your calendar...', 'padangkita-calendar-page')
-            . '</span></div>'
-            . '</div>';
+            . '</span></div>';
         $html .= '</section>';
         $html .= '<nav class="pkcal-preview-pager" data-pkcal-preview-pager hidden'
             . ' aria-label="' . esc_attr__('Preview pages', 'padangkita-calendar-page') . '">'
@@ -1030,7 +1039,8 @@ final class Renderer
             . '<path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21'
             . 'M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8'
             . 'M7.4 16.6l-1.8 1.8"/>', 17);
-        $html .= '<aside class="pkcal-action-panel" aria-label="'
+        $html .= '<aside class="pkcal-action-panel"'
+            . ($editorRequest ? ' hidden' : '') . ' aria-label="'
             . esc_attr__('Download and edit', $t) . '">'
             . '<section class="pkcal-side-section" data-pkcal-side-section="options">'
             . '<div class="pkcal-side-section__head">'

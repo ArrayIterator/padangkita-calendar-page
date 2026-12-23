@@ -1834,7 +1834,7 @@ html body .padangkita-calendar-page .pkcal-page__add { height: 112px; min-height
 html body .padangkita-calendar-page .pkcal-pages__global { flex: none; height: 32px; box-sizing: border-box;
     padding-top: 0; padding-bottom: 0; }
 html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-pages-toggle { bottom: 184px; }
-html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-zoombar { bottom: 212px; z-index: 36; }
+html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-zoombar { bottom: 212px; }
 html body .padangkita-calendar-page .pkcal-app.is-editor-open.is-pages-hidden .pkcal-zoombar {
     bottom: 14px; }
 @media (max-width: 760px) {
@@ -2401,3 +2401,55 @@ html body .padangkita-calendar-page .pkcal-radio-option:has(input[type="radio"]:
     background: rgba(5, 41, 98, 0.08); font-weight: 700; }
 html body .padangkita-calendar-page .pkcal-radio-option:has(input[type="radio"]:focus-visible) { outline: 2px solid #f4b942;
     outline-offset: 2px; }
+
+/* Editor chrome stacking: sidebars are the priority surface.
+ * Page strip and zoom sit below rail, drawer, settings and
+ * export; dropdown and context portals stay above panels.
+ * Solid panel backgrounds need no backdrop blur, which only
+ * made fixed descendants panel-relative and ghosted on repaint. */
+html body .padangkita-calendar-page .pkcal-panel,
+html body .padangkita-calendar-page .pkcal-topbar {
+    backdrop-filter: none; -webkit-backdrop-filter: none; }
+html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-pages {
+    z-index: 30; }
+html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-pages-toggle {
+    z-index: 31; }
+html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-zoombar {
+    z-index: 32; }
+html body .padangkita-calendar-page .pkcal-drawer { z-index: 40; }
+html body .padangkita-calendar-page .pkcal-rail { z-index: 41; }
+html body .padangkita-calendar-page .pkcal-panel { z-index: 42; }
+html body .padangkita-calendar-page .pkcal-topbar { z-index: 45; }
+html body .padangkita-calendar-page .pkcal-export { z-index: 46; }
+html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-stage__status {
+    z-index: 47; }
+
+/* Export sidebar: full height like Canva, sticky head and
+ * Download foot, only the middle scrolls. */
+html body .padangkita-calendar-page .pkcal-export {
+    top: 0; bottom: 0; left: auto; right: 0;
+    width: min(360px, calc(100vw - 84px));
+    max-height: none; border-radius: 0; }
+html body .padangkita-calendar-page .pkcal-export .pkcal-panel__head {
+    padding-top: calc(20px + env(safe-area-inset-top)); }
+@media (max-width: 760px) {
+    html body .padangkita-calendar-page .pkcal-drawer,
+    html body .padangkita-calendar-page .pkcal-panel {
+        width: min(320px, calc(100vw - 74px)); }
+    html body .padangkita-calendar-page .pkcal-export {
+        width: min(340px, calc(100vw - 66px)); }
+}
+
+/* Status is a compact toast, not a banner. */
+html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-stage__status {
+    width: max-content; max-width: calc(100vw - 32px);
+    padding: 8px 8px 8px 14px; border: 1px solid #3a3b44;
+    background: #26272e; color: #eceef4; font-size: 13px;
+    font-weight: 600; line-height: 1.35; text-align: left;
+    pointer-events: auto; box-shadow: none; border-radius: 6px; }
+html body .padangkita-calendar-page .pkcal-stage__status-close {
+    width: 24px; height: 24px; flex: none; }
+
+/* Direct editor document: no landing frame around the shell. */
+html body .padangkita-calendar-page--editor {
+    height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
