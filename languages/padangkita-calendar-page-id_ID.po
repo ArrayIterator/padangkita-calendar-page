@@ -23,12 +23,12 @@ msgstr "Pembuat Kalender"
 #: inc/Admin.php:300
 msgid ""
 "Visitors customize the calendar on the landing page itself. Here you choose "
-"which countries, languages, and years the tool offers, plus optional default "
-"title and subtitle text for new designs."
+"which countries, languages, and years the tool offers, plus the default "
+"options new designs start with."
 msgstr ""
 "Pengunjung menyesuaikan kalender langsung di halaman landing. Di sini Anda "
-"memilih negara, bahasa, dan tahun yang ditawarkan alat ini, serta teks judul "
-"dan subjudul bawaan opsional untuk desain baru."
+"memilih negara, bahasa, dan tahun yang ditawarkan alat ini, serta opsi "
+"bawaan untuk memulai desain baru."
 
 #: inc/Admin.php:305
 msgid "Supported Country"
@@ -97,8 +97,35 @@ msgstr ""
 "atas."
 
 #: inc/Admin.php:362
-msgid "Default Text"
-msgstr "Teks Bawaan"
+#: inc/Admin.php:362
+msgid "Default Options"
+msgstr "Opsi Bawaan"
+
+#: inc/Admin.php:363
+msgid ""
+"Active when the landing page first loads and when a visitor creates a new "
+"design. A template in the page address overrides the default template; a "
+"saved editor design is kept. Visitors can change every option."
+msgstr ""
+"Aktif saat halaman landing pertama dimuat dan saat pengunjung membuat desain "
+"baru. Template di alamat halaman menggantikan template bawaan; desain editor "
+"yang tersimpan tetap dipertahankan. Pengunjung dapat mengubah semua opsi."
+
+#: inc/Admin.php:374
+msgid "Default Country"
+msgstr "Negara Bawaan"
+
+#: inc/Admin.php:383
+msgid "Default Language"
+msgstr "Bahasa Bawaan"
+
+#: inc/Admin.php:395
+msgid "Default Template"
+msgstr "Template Bawaan"
+
+#: inc/Admin.php:430
+msgid "Default Footer"
+msgstr "Footer Bawaan"
 
 #: inc/Admin.php:363
 msgid "Default Title"

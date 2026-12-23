@@ -6,9 +6,9 @@ namespace Padangkita\CalendarPage;
 
 /*
  * Admin settings: which countries, calendar languages, and years the
- * front-page tool offers, plus optional default title and subtitle for
- * new designs. Everything else is customized by the visitor on the
- * landing page itself and never stored.
+ * front-page tool offers, plus the default options a new design starts
+ * with. Everything else is customized by the visitor on the landing
+ * page itself and never stored.
  */
 final class Admin
 {
@@ -94,7 +94,9 @@ final class Admin
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
      *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
-     *     defaultTitle:string, defaultSubtitle:string, holidayNameMode:string}
+     *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
+     *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
+     *     holidayNameMode:string}
      */
     public static function defaults(): array
     {
@@ -107,8 +109,12 @@ final class Admin
             'yearFrom' => $thisYear,
             'yearTo' => $thisYear + 1,
             'defaultYearMode' => 'auto',
+            'defaultCountry' => 'auto',
+            'defaultLanguage' => 'en',
+            'defaultTemplate' => 'year-grid',
             'defaultTitle' => '',
             'defaultSubtitle' => '',
+            'defaultFooter' => '',
             'holidayNameMode' => 'translate',
         ];
     }
@@ -117,7 +123,9 @@ final class Admin
      * @param mixed $value
      * @return array{countries:string[], languages:string[], yearMode:string,
      *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
-     *     defaultTitle:string, defaultSubtitle:string, holidayNameMode:string}
+     *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
+     *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
+     *     holidayNameMode:string}
      */
     public static function sanitize($value): array
     {
@@ -137,6 +145,25 @@ final class Admin
         if ($from > $to) {
             [$from, $to] = [$to, $from];
         }
+        $countryChoices = $countries !== [] ? $countries : $defaults['countries'];
+        $languageChoices = $languages !== [] ? $languages : $defaults['languages'];
+        $defaultCountry = strtolower(trim(
+            (string) ($value['defaultCountry'] ?? 'auto')));
+        if ($defaultCountry !== 'auto' && $defaultCountry !== 'none'
+            && !in_array($defaultCountry, $countryChoices, true)) {
+            $defaultCountry = 'auto';
+        }
+        $defaultLanguage = strtolower(trim(
+            (string) ($value['defaultLanguage'] ?? 'en')));
+        if (!in_array($defaultLanguage, $languageChoices, true)) {
+            $defaultLanguage = in_array('en', $languageChoices, true)
+                ? 'en' : ($languageChoices[0] ?? 'en');
+        }
+        $defaultTemplate = strtolower(trim(
+            (string) ($value['defaultTemplate'] ?? 'year-grid')));
+        if (!preg_match('/^[a-z0-9][a-z0-9-]*$/', $defaultTemplate)) {
+            $defaultTemplate = 'year-grid';
+        }
         return [
             'countries' => $countries !== [] ? $countries : $defaults['countries'],
             'languages' => $languages !== [] ? $languages : $defaults['languages'],
@@ -147,8 +174,12 @@ final class Admin
             'defaultYearMode' => in_array($defaultYearMode,
                 self::DEFAULT_YEAR_MODES, true)
                 ? $defaultYearMode : $defaults['defaultYearMode'],
+            'defaultCountry' => $defaultCountry,
+            'defaultLanguage' => $defaultLanguage,
+            'defaultTemplate' => $defaultTemplate,
             'defaultTitle' => self::sanitizeText($value['defaultTitle'] ?? ''),
             'defaultSubtitle' => self::sanitizeText($value['defaultSubtitle'] ?? ''),
+            'defaultFooter' => self::sanitizeText($value['defaultFooter'] ?? ''),
             'holidayNameMode' => in_array($holidayNameMode,
                 self::HOLIDAY_NAME_MODES, true)
                 ? $holidayNameMode : $defaults['holidayNameMode'],
@@ -188,7 +219,9 @@ final class Admin
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
      *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
-     *     defaultTitle:string, defaultSubtitle:string, holidayNameMode:string}
+     *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
+     *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
+     *     holidayNameMode:string}
      */
     public static function supported(): array
     {
@@ -277,14 +310,18 @@ final class Admin
     }
 
     /*
-     * English is the default calendar language when the admin supports
-     * it; otherwise the first supported language. The visitor can
-     * switch the calendar language on the front page without touching
-     * the site language.
+     * The admin default language starts the calendar when supported;
+     * otherwise English, then the first supported language. The
+     * visitor can switch it on the front page without touching the
+     * site language.
      */
     public static function initialLanguage(): string
     {
-        $languages = self::supported()['languages'];
+        $supported = self::supported();
+        $languages = $supported['languages'];
+        if (in_array($supported['defaultLanguage'], $languages, true)) {
+            return $supported['defaultLanguage'];
+        }
         return in_array('en', $languages, true) ? 'en' : $languages[0];
     }
 
@@ -297,7 +334,7 @@ final class Admin
         $t = 'padangkita-calendar-page';
         echo '<div class="wrap"><h1>' . esc_html__('Calendar Builder', $t) . '</h1>';
         echo '<p>' . esc_html__(
-            'Visitors customize the calendar on the landing page itself. Here you choose which countries, languages, and years the tool offers, plus optional default title and subtitle text for new designs.',
+            'Visitors customize the calendar on the landing page itself. Here you choose which countries, languages, and years the tool offers, plus the default options new designs start with.',
             $t
         ) . '</p>';
         echo '<form method="post" action="options.php">';
@@ -359,7 +396,43 @@ final class Admin
             'Year new designs start on. Automatic switches to next year when fewer than 31 days remain in the year. The year stays inside the supported years above.',
             $t
         ) . '</p>';
-        echo '<h2>' . esc_html__('Default Text', $t) . '</h2>';
+        echo '<h2>' . esc_html__('Default Options', $t) . '</h2>';
+        echo '<p class="description">' . esc_html__(
+            'Active when the landing page first loads and when a visitor creates a new design. A template in the page address overrides the default template; a saved editor design is kept. Visitors can change every option.',
+            $t
+        ) . '</p>';
+        $defaultCountries = [
+            'auto' => __('Automatic (my country)', $t),
+            'none' => __('No holidays', $t),
+        ] + self::supportedCountries();
+        echo '<p><label>' . esc_html__('Default Country', $t)
+            . ' <select name="' . esc_attr(self::OPTION) . '[defaultCountry]">';
+        foreach ($defaultCountries as $code => $name) {
+            echo '<option value="' . esc_attr($code) . '"'
+                . ($supported['defaultCountry'] === $code ? ' selected' : '')
+                . '>' . esc_html($name) . '</option>';
+        }
+        echo '</select></label></p>';
+        echo '<p><label>' . esc_html__('Default Language', $t)
+            . ' <select name="' . esc_attr(self::OPTION) . '[defaultLanguage]">';
+        foreach (self::LANGUAGES as $code => $name) {
+            if (!in_array($code, $supported['languages'], true)) {
+                continue;
+            }
+            echo '<option value="' . esc_attr($code) . '"'
+                . ($supported['defaultLanguage'] === $code ? ' selected' : '')
+                . '>' . esc_html($name) . '</option>';
+        }
+        echo '</select></label></p>';
+        echo '<p><label>' . esc_html__('Default Template', $t)
+            . ' <select name="' . esc_attr(self::OPTION) . '[defaultTemplate]">';
+        foreach (Renderer::templates() as $template) {
+            echo '<option value="' . esc_attr($template['id']) . '"'
+                . ($supported['defaultTemplate'] === $template['id']
+                    ? ' selected' : '')
+                . '>' . esc_html($template['name']) . '</option>';
+        }
+        echo '</select></label></p>';
         echo '<p><label>' . esc_html__('Default Title', $t)
             . ' <input type="text" class="regular-text" name="' . esc_attr(self::OPTION)
             . '[defaultTitle]" value="' . esc_attr($supported['defaultTitle']) . '"'
@@ -376,6 +449,10 @@ final class Admin
             'Used for new designs and when a template is applied to a design with an empty subtitle. Visitors can edit it in the editor.',
             $t
         ) . '</p>';
+        echo '<p><label>' . esc_html__('Default Footer', $t)
+            . ' <input type="text" class="regular-text" name="' . esc_attr(self::OPTION)
+            . '[defaultFooter]" value="' . esc_attr($supported['defaultFooter']) . '"'
+            . ' maxlength="160"></label></p>';
         echo '<h2>' . esc_html__('Holiday Names', $t) . '</h2>';
         $holidayNameModes = [
             'translate' => __('Translate to the calendar language', $t),

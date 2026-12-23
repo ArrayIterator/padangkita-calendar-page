@@ -24,8 +24,8 @@ msgstr ""
 #: inc/Admin.php:300
 msgid ""
 "Visitors customize the calendar on the landing page itself. Here you choose "
-"which countries, languages, and years the tool offers, plus optional default "
-"title and subtitle text for new designs."
+"which countries, languages, and years the tool offers, plus the default "
+"options new designs start with."
 msgstr ""
 
 #: inc/Admin.php:305
@@ -92,7 +92,31 @@ msgid ""
 msgstr ""
 
 #: inc/Admin.php:362
-msgid "Default Text"
+#: inc/Admin.php:362
+msgid "Default Options"
+msgstr ""
+
+#: inc/Admin.php:363
+msgid ""
+"Active when the landing page first loads and when a visitor creates a new "
+"design. A template in the page address overrides the default template; a "
+"saved editor design is kept. Visitors can change every option."
+msgstr ""
+
+#: inc/Admin.php:374
+msgid "Default Country"
+msgstr ""
+
+#: inc/Admin.php:383
+msgid "Default Language"
+msgstr ""
+
+#: inc/Admin.php:395
+msgid "Default Template"
+msgstr ""
+
+#: inc/Admin.php:430
+msgid "Default Footer"
 msgstr ""
 
 #: inc/Admin.php:363

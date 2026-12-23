@@ -1160,11 +1160,49 @@ check('admin default title override and subtitle',
     $adminDefaults['headerTitle'] === 'Judul Admin'
     && $adminDefaults['subtitle'] === 'Sub Admin'
     && Admin::sanitize($GLOBALS['option'])['defaultTitle'] === 'Judul Admin');
+$GLOBALS['option'] = ['countries' => ['id', 'us'],
+    'languages' => ['en', 'id'], 'defaultCountry' => 'us',
+    'defaultLanguage' => 'id', 'defaultTemplate' => 'neon-month',
+    'defaultTitle' => 'Judul Admin', 'defaultSubtitle' => 'Sub Admin',
+    'defaultFooter' => 'Footer Admin'];
+$activeDefaults = Renderer::defaults('Kalender');
+check('admin default options active in defaults',
+    $activeDefaults['country'] === 'us'
+    && $activeDefaults['countryChoice'] === 'us'
+    && $activeDefaults['language'] === 'id'
+    && $activeDefaults['templateId'] === 'neon-month'
+    && $activeDefaults['headerTitle'] === 'Judul Admin'
+    && $activeDefaults['subtitle'] === 'Sub Admin'
+    && $activeDefaults['footerText'] === 'Footer Admin'
+    && Admin::sanitize(['countries' => ['id'],
+        'defaultCountry' => 'us'])['defaultCountry'] === 'auto'
+    && Admin::sanitize(['languages' => ['id'],
+        'defaultLanguage' => 'en'])['defaultLanguage'] === 'id'
+    && Admin::sanitize(['defaultTemplate' => 'Bad Template!'])
+        ['defaultTemplate'] === 'year-grid');
+$GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
+    'defaultCountry' => 'none'];
+$singleDefaults = Renderer::defaults('Kalender');
+$singleHtml = Renderer::render('Kalender');
+check('single supported country hides country select',
+    $singleDefaults['country'] === 'id'
+    && $singleDefaults['countryChoice'] === 'id'
+    && !str_contains($singleHtml, 'data-pkcal-setting="country"')
+    && str_contains($canvasJs, 'supported.length === 1')
+    && str_contains($canvasJs, 'applyDefaultTemplate')
+    && str_contains($canvasJs, 'defaults.templateId'));
+$GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
+    'defaultTitle' => 'Judul Admin', 'defaultSubtitle' => 'Sub Admin'];
 ob_start();
 Admin::renderPage();
 $adminHtml = ob_get_clean();
-check('admin default text fields rendered',
-    str_contains($adminHtml, '[defaultTitle]')
+check('admin default option fields rendered',
+    str_contains($adminHtml, 'Default Options')
+    && str_contains($adminHtml, '[defaultCountry]')
+    && str_contains($adminHtml, '[defaultLanguage]')
+    && str_contains($adminHtml, '[defaultTemplate]')
+    && str_contains($adminHtml, '[defaultFooter]')
+    && str_contains($adminHtml, '[defaultTitle]')
     && str_contains($adminHtml, '[defaultSubtitle]')
     && str_contains($adminHtml, '[holidayNameMode]')
     && str_contains($adminHtml, 'Translate to the calendar language')

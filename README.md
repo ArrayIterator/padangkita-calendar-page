@@ -11,10 +11,14 @@ the front page itself and export it; nothing they change is stored.
 3. Write indexable copy in the page editor if you want: it renders as an
    SEO text section below the builder.
 4. Optional: Settings > Calendar Builder chooses the **Supported
-   Country**, **Supported Language**, **Supported Years**, and optional
-   **Default Title** / **Default Subtitle** text. The default title is
-   the site title unless overridden; the default subtitle is blank
-   unless set. Supported Years is this year only, this year plus N
+   Country**, **Supported Language**, **Supported Years**, and
+   **Default Options**: country, language, template, title, subtitle,
+   and footer. Defaults are active on first landing load and on new
+   designs; a template in the page address overrides the default
+   template, and a saved editor design is kept. With only one
+   supported country the country select is hidden and that country is
+   used. The default title is the site title unless overridden; the
+   default subtitle and footer are blank unless set. Supported Years is this year only, this year plus N
    years ahead (1-10, default +1), or a custom from-year to to-year
    range. That is the only admin setting.
 

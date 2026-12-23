@@ -80,8 +80,10 @@ final class Renderer
     public static function defaults(string $pageTitle = ''): array
     {
         $today = Frontend::today();
-        $country = self::initialCountry();
         $supported = Admin::supported();
+        $country = self::initialCountry();
+        $countryChoice = count($supported['countries']) === 1
+            ? $supported['countries'][0] : $supported['defaultCountry'];
         $defaultTitle = $supported['defaultTitle'] !== ''
             ? $supported['defaultTitle'] : trim((string) get_bloginfo('name'));
         if ($defaultTitle === '') {
@@ -92,15 +94,17 @@ final class Renderer
             'months' => 12,
             'year' => Admin::defaultYear($today),
             'startMonth' => 1,
-            'countryMode' => 'auto',
+            'countryMode' => $countryChoice,
+            'countryChoice' => $countryChoice,
             'country' => $country,
             'language' => Admin::initialLanguage(),
+            'templateId' => $supported['defaultTemplate'],
             'font' => 'g:Inter',
             'size' => 'standard',
             'weekStart' => 'monday',
             'headerTitle' => $defaultTitle,
             'subtitle' => $supported['defaultSubtitle'],
-            'footerText' => '',
+            'footerText' => $supported['defaultFooter'],
             'showHolidays' => true,
             'showHolidayLabel' => false,
             'showList' => false,
@@ -144,12 +148,22 @@ final class Renderer
     }
 
     /*
-     * First guess before the browser reads /cdn-cgi/trace: Cloudflare
+     * A fixed admin default country wins. In automatic mode the first
+     * guess comes before the browser reads /cdn-cgi/trace: Cloudflare
      * sets CF-IPCountry on proxied requests. Unknown, XX, and T1 have
      * no pack, so they fall back to Indonesia.
      */
     public static function initialCountry(): string
     {
+        $supported = Admin::supported()['countries'];
+        if (count($supported) === 1) {
+            return $supported[0];
+        }
+        $default = Admin::supported()['defaultCountry'];
+        if ($default === 'none'
+            || Admin::isSupportedCountry($default)) {
+            return $default;
+        }
         $header = isset($_SERVER['HTTP_CF_IPCOUNTRY'])
             ? strtolower(trim((string) $_SERVER['HTTP_CF_IPCOUNTRY'])) : '';
         if (Admin::isSupportedCountry($header)) {
@@ -960,8 +974,9 @@ final class Renderer
             . '</button></div>'
             . '<div class="pkcal-side-section__body" data-pkcal-side-body="options">'
             . '<div class="pkcal-landing-options">'
-            . self::select('country', __('Country', 'padangkita-calendar-page'),
-                $countryOptions, 'auto')
+            . (count(Admin::supportedCountries()) > 1
+                ? self::select('country', __('Country', 'padangkita-calendar-page'),
+                    $countryOptions, $defaults['countryChoice']) : '')
             . self::select('language', __('Language', 'padangkita-calendar-page'),
                 array_intersect_key(Admin::LANGUAGES,
                     array_flip(Admin::supported()['languages'])),
@@ -1053,7 +1068,9 @@ final class Renderer
             . self::templateFilterHtml('gallery')
             . '<div class="pkcal-gallery__grid">';
         foreach (self::templates() as $template) {
-            $html .= '<button type="button" class="pkcal-gallery__card"'
+            $html .= '<button type="button" class="pkcal-gallery__card'
+                . ($template['id'] === $defaults['templateId']
+                    ? ' is-active' : '') . '"'
                 . ' data-pkcal-template-category="'
                 . esc_attr($template['category']) . '"'
                 . ' data-pkcal-template-kind="' . esc_attr($template['kind']) . '"'
@@ -1731,7 +1748,9 @@ final class Renderer
             $countryOptions[$code] = $name;
         }
         $html .= self::group(__('Holidays', $t), true, 'holiday',
-            self::select('country', __('Country', $t), $countryOptions, 'auto')
+            (count(Admin::supportedCountries()) > 1
+                ? self::select('country', __('Country', $t), $countryOptions,
+                    $d['countryChoice']) : '')
             . self::select('language', __('Language', $t),
                 array_intersect_key(Admin::LANGUAGES, array_flip(Admin::supported()['languages'])),
                 $d['language'])

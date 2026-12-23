@@ -1843,6 +1843,7 @@ function setupTool(root) {
     let applyingUrl = false;
     let lastAppliedHash = null;
     let templatePopupApi = null;
+    let applyDefaultTemplate = null;
     let previewApi = null;
     const idle = window.requestIdleCallback
         ? (fn) => window.requestIdleCallback(fn, { timeout: 2000 })
@@ -1864,9 +1865,7 @@ function setupTool(root) {
 
     function freshState() {
         const s = JSON.parse(JSON.stringify(defaults));
-        s.countryChoice = 'auto';
-        s.layout = 'twelve-grid';
-        s.months = 12;
+        s.countryChoice = defaults.countryChoice || 'auto';
         s.startMonth = 1;
         s.headerImage = false;
         s.bgImage = false;
@@ -5935,6 +5934,7 @@ function setupTool(root) {
         const done = () => {
             storeEditLock(false);
             state = freshState();
+            if (applyDefaultTemplate) applyDefaultTemplate();
             customFonts = [];
             Object.keys(images).forEach((key) => delete images[key]);
             selectedIds = []; selectedId = null; enteredGroupKey = null;
@@ -6006,6 +6006,15 @@ function setupTool(root) {
                 ? !!saved.state.editLocked : storedLock === '1';
             storeEditLock(state.editLocked);
             ensurePages(state);
+            if (supported.length === 1) {
+                state.country = supported[0];
+                state.countryChoice = supported[0];
+                (state.pages || []).forEach((page) => {
+                    if (!page.state) return;
+                    page.state.country = supported[0];
+                    page.state.countryChoice = supported[0];
+                });
+            }
             const coreOnly = (state.elements || []).every((el) =>
                 ['background','headerImage','title','subtitle','year','calendar','list','footer'].includes(el.id));
             if (state.pages.length === 1 && state.months === 1
@@ -8725,6 +8734,18 @@ function setupTool(root) {
             else render();
         });
     }
+    applyDefaultTemplate = function () {
+        const preset = (config.templates || [])
+            .find((item) => item.id === defaults.templateId)
+            || (config.templates || [])[0];
+        if (!preset) return;
+        applyPreset(preset);
+        root.querySelectorAll('[data-pkcal-gallery-template]')
+            .forEach((card) => card.classList.toggle('is-active',
+                card.getAttribute('data-pkcal-gallery-template')
+                    === preset.id));
+        if (templatePopupApi) templatePopupApi.selectById(preset.id);
+    };
     function drawGallery() {
         root.querySelectorAll('[data-pkcal-gallery-preview]').forEach((cv) => {
             const card = cv.closest('[data-pkcal-gallery-template]');
@@ -9230,6 +9251,11 @@ function setupTool(root) {
      * before the first render so the default never paints. */
     const initialUrl = parseUrlState(window.location.hash,
         window.location.search);
+    if ((!initialUrl.template
+        || initialUrl.template === defaults.templateId)
+        && applyDefaultTemplate) {
+        applyDefaultTemplate();
+    }
     if (initialUrl.template
         && initialUrl.template !== state.templateId) {
         const preset = (config.templates || [])
