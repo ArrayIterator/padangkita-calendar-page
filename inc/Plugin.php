@@ -24,6 +24,7 @@ final class Plugin
         add_filter('wp_robots', [Frontend::class, 'robots']);
         add_filter('rank_math/frontend/robots', [Frontend::class, 'seoRobots']);
         add_filter('wpseo_robots', [Frontend::class, 'yoastRobots']);
+        add_filter('show_admin_bar', [Frontend::class, 'showAdminBar']);
         add_filter('document_title_parts', [Frontend::class, 'documentTitleParts'], PHP_INT_MAX);
     }
 

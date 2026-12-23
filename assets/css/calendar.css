@@ -263,6 +263,16 @@ body.admin-bar .padangkita-calendar-page { --pkcal-admin-bar: 32px; }
     body.admin-bar .padangkita-calendar-page { --pkcal-admin-bar: 46px; }
 }
 body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; }
+/* Editor open (direct page or overlay from the landing): the admin
+ * bar is gone and the editor takes the full viewport height. */
+body:has(.padangkita-calendar-page--editor) #wpadminbar,
+body:has(.padangkita-calendar-page .pkcal-app.is-editor-open) #wpadminbar {
+    display: none !important; }
+html:has(.padangkita-calendar-page--editor),
+html:has(.padangkita-calendar-page .pkcal-app.is-editor-open) {
+    margin-top: 0 !important; }
+body.admin-bar .padangkita-calendar-page:has(.pkcal-app.is-editor-open) {
+    --pkcal-admin-bar: 0px; }
 .padangkita-calendar-page.pkcal-shell { position: fixed; left: 0; right: 0; bottom: 0;
     top: var(--pkcal-admin-bar, 0px); max-width: none; padding: 0; margin: 0; }
 .padangkita-calendar-page .pkcal-tool { height: 100%; position: relative; }
@@ -1194,7 +1204,7 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
     aspect-ratio: 4 / 3; object-fit: contain; display: block;
     border: 1px solid #e5eaf2; background: #fff; }
 
-/* Editor overlay sits below the WordPress admin bar. */
+/* Editor overlay covers the full viewport, admin bar hidden. */
 .padangkita-calendar-page .pkcal-app.is-editor-open { top: var(--pkcal-admin-bar, 0px); }
 .padangkita-calendar-page .pkcal-toolbar { max-width: calc(100% - 88px); overflow-x: auto;
     scrollbar-width: none; }

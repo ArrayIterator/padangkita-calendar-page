@@ -67,6 +67,16 @@ final class Frontend
     }
 
     /*
+     * The editor is a fullscreen tool: the WordPress admin bar
+     * does not exist there, even for logged-in users. The landing
+     * page keeps it like any other page.
+     */
+    public static function showAdminBar(bool $show): bool
+    {
+        return self::isEditorRequest() ? false : $show;
+    }
+
+    /*
      * The editor page is a tool, not a page view: ad network
      * scripts printed into wp_head/wp_footer by other plugins
      * (Site Kit AdSense and friends) are removed so auto ads can

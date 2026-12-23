@@ -529,8 +529,11 @@ check('editor query request detected', Frontend::isEditorRequest());
 check('editor query noindex', Frontend::robots([]) === ['noindex' => true, 'nofollow' => true]);
 check('editor page body class', in_array('pkcal-editor-page',
     Frontend::bodyClass([]), true));
+check('editor hides admin bar', Frontend::showAdminBar(true) === false);
 unset($_GET['editor']);
 check('landing indexable', !Frontend::isEditorRequest() && Frontend::robots([]) === []);
+check('landing keeps admin bar', Frontend::showAdminBar(true) === true
+    && Frontend::showAdminBar(false) === false);
 $adHtml = '<!-- Google AdSense snippet added by Site Kit -->'
     . '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1"></script>'
     . '<!-- End Google AdSense snippet added by Site Kit -->'
@@ -1078,8 +1081,11 @@ check('print wraps full, no decree or ellipsis in design',
 check('blank subtitle default and legacy migration',
     str_contains($canvasJs, 'legacySubtitles')
     && !str_contains($html, 'official decree'));
-check('editor below admin bar, drawer closed, preview refit',
-    str_contains($css, '.pkcal-app.is-editor-open { top: var(--pkcal-admin-bar, 0px); }')
+check('editor hides admin bar, drawer closed, preview refit',
+    str_contains($css, 'body:has(.padangkita-calendar-page .pkcal-app.is-editor-open) #wpadminbar')
+    && str_contains($css, 'html:has(.padangkita-calendar-page .pkcal-app.is-editor-open)')
+    && str_contains($css, '.padangkita-calendar-page:has(.pkcal-app.is-editor-open) {')
+    && str_contains($css, '--pkcal-admin-bar: 0px; }')
     && str_contains($canvasJs, "[data-pkcal-drawer], [data-pkcal-panel]")
     && str_contains($canvasJs, 'requestAnimationFrame(() => requestAnimationFrame(fitStage))'));
 
