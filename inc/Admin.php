@@ -6,14 +6,16 @@ namespace Padangkita\CalendarPage;
 
 /*
  * Admin settings: which countries, calendar languages, and years the
- * front-page tool offers, plus the default options a new design starts
- * with. Everything else is customized by the visitor on the landing
- * page itself and never stored.
+ * front-page tool offers, the default options a new design starts
+ * with, and optional ad or custom code for the landing page and
+ * templates popup. Everything else is customized by the visitor on
+ * the landing page itself and never stored.
  */
 final class Admin
 {
     public const OPTION = 'pkcal_supported';
     public const PAGE = 'pkcal-settings';
+    private const AD_CODE_MAX = 100000;
 
     /** @var array<string, string> */
     /* Native language names, left-to-right languages only. */
@@ -55,7 +57,7 @@ final class Admin
     {
         register_setting('pkcal', self::OPTION, [
             'type' => 'array',
-            'sanitize_callback' => [self::class, 'sanitize'],
+            'sanitize_callback' => [self::class, 'sanitizeSetting'],
             'default' => self::defaults(),
         ]);
     }
@@ -96,7 +98,7 @@ final class Admin
      *     onlyYear:int, yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
      *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
      *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
-     *     holidayNameMode:string}
+     *     holidayNameMode:string, landingAdCode:string, popupAdCode:string}
      */
     public static function defaults(): array
     {
@@ -117,6 +119,8 @@ final class Admin
             'defaultSubtitle' => '',
             'defaultFooter' => '',
             'holidayNameMode' => 'translate',
+            'landingAdCode' => '',
+            'popupAdCode' => '',
         ];
     }
 
@@ -126,7 +130,7 @@ final class Admin
      *     onlyYear:int, yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
      *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
      *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
-     *     holidayNameMode:string}
+     *     holidayNameMode:string, landingAdCode:string, popupAdCode:string}
      */
     public static function sanitize($value): array
     {
@@ -185,7 +189,39 @@ final class Admin
             'holidayNameMode' => in_array($holidayNameMode,
                 self::HOLIDAY_NAME_MODES, true)
                 ? $holidayNameMode : $defaults['holidayNameMode'],
+            'landingAdCode' => self::sanitizeCode($value['landingAdCode'] ?? ''),
+            'popupAdCode' => self::sanitizeCode($value['popupAdCode'] ?? ''),
         ];
+    }
+
+    /*
+     * Saving is stricter than reading: stored code must survive
+     * sanitize() for visitors, but only a user who may post
+     * unfiltered HTML can replace it. Other admins keep the code
+     * already stored when they save the remaining settings.
+     *
+     * @param mixed $value
+     * @return array<string, mixed>
+     */
+    public static function sanitizeSetting($value): array
+    {
+        $clean = self::sanitize($value);
+        if (!current_user_can('unfiltered_html')) {
+            $existing = self::sanitize(
+                get_option(self::OPTION, self::defaults()));
+            $clean['landingAdCode'] = $existing['landingAdCode'];
+            $clean['popupAdCode'] = $existing['popupAdCode'];
+        }
+        return $clean;
+    }
+
+    /** @param mixed $value */
+    private static function sanitizeCode($value): string
+    {
+        $code = trim(is_scalar($value) ? (string) $value : '');
+        return function_exists('mb_substr')
+            ? mb_substr($code, 0, self::AD_CODE_MAX)
+            : substr($code, 0, self::AD_CODE_MAX);
     }
 
     /** @param mixed $value */
@@ -223,7 +259,7 @@ final class Admin
      *     onlyYear:int, yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
      *     defaultCountry:string, defaultLanguage:string, defaultTemplate:string,
      *     defaultTitle:string, defaultSubtitle:string, defaultFooter:string,
-     *     holidayNameMode:string}
+     *     holidayNameMode:string, landingAdCode:string, popupAdCode:string}
      */
     public static function supported(): array
     {
@@ -339,7 +375,7 @@ final class Admin
         $t = 'padangkita-calendar-page';
         echo '<div class="wrap"><h1>' . esc_html__('Calendar Builder', $t) . '</h1>';
         echo '<p>' . esc_html__(
-            'Visitors customize the calendar on the landing page itself. Here you choose which countries, languages, and years the tool offers, plus the default options new designs start with.',
+            'Visitors customize the calendar on the landing page itself. Here you choose which countries, languages, and years the tool offers, the default options new designs start with, and optional ad or custom code for the landing page and templates popup.',
             $t
         ) . '</p>';
         echo '<form method="post" action="options.php">';
@@ -484,10 +520,54 @@ final class Admin
             'How public holiday names are shown. Translation follows the calendar language the visitor picks; official keeps the government wording from the holiday pack.',
             $t
         ) . '</p>';
+        echo '<h2>' . esc_html__('Ads and Custom Code', $t) . '</h2>';
+        echo '<p class="description">' . esc_html__(
+            'Paste trusted HTML or JavaScript, such as a Google AdSense unit. Use a separate ad unit for each slot. Code never runs in the editor.',
+            $t
+        ) . '</p>';
+        $canEditCode = current_user_can('unfiltered_html');
+        if (!$canEditCode) {
+            echo '<p class="description">' . esc_html__(
+                'Only users who can post unfiltered HTML can change this code.',
+                $t
+            ) . '</p>';
+        }
+        self::adCodeField(
+            'landingAdCode',
+            __('Landing Page Ad / Custom Code', $t),
+            __('Shown on the calendar landing page below the options panel and before the article content. Leave blank to hide the slot.', $t),
+            $supported['landingAdCode'],
+            $canEditCode
+        );
+        self::adCodeField(
+            'popupAdCode',
+            __('Popup Ad / Custom Code', $t),
+            __('Loaded the first time the All templates popup opens from the landing page. Check your ad network policy before placing ads in a popup. Leave blank to hide the slot.', $t),
+            $supported['popupAdCode'],
+            $canEditCode
+        );
         submit_button();
         echo '</form>';
         self::renderHolidayManagement();
         echo '</div>';
+    }
+
+    private static function adCodeField(
+        string $key,
+        string $label,
+        string $description,
+        string $code,
+        bool $canEdit
+    ): void {
+        $id = 'pkcal-' . $key;
+        echo '<p><label for="' . esc_attr($id) . '">'
+            . esc_html($label) . '</label><br>'
+            . '<textarea id="' . esc_attr($id) . '" class="large-text code"'
+            . ' rows="8" spellcheck="false" name="'
+            . esc_attr(self::OPTION) . '[' . esc_attr($key) . ']"'
+            . ($canEdit ? '' : ' disabled') . '>'
+            . esc_textarea($code) . '</textarea></p>';
+        echo '<p class="description">' . esc_html($description) . '</p>';
     }
 
     private static function renderHolidayManagement(): void

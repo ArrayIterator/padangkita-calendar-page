@@ -23,12 +23,14 @@ msgstr "Pembuat Kalender"
 #: inc/Admin.php:300
 msgid ""
 "Visitors customize the calendar on the landing page itself. Here you choose "
-"which countries, languages, and years the tool offers, plus the default "
-"options new designs start with."
+"which countries, languages, and years the tool offers, the default options "
+"new designs start with, and optional ad or custom code for the landing page "
+"and templates popup."
 msgstr ""
 "Pengunjung menyesuaikan kalender langsung di halaman landing. Di sini Anda "
-"memilih negara, bahasa, dan tahun yang ditawarkan alat ini, serta opsi "
-"bawaan untuk memulai desain baru."
+"memilih negara, bahasa, dan tahun yang ditawarkan alat ini, opsi bawaan "
+"untuk memulai desain baru, serta kode iklan atau kode khusus opsional untuk "
+"halaman landing dan popup template."
 
 #: inc/Admin.php:305
 msgid "Supported Country"
@@ -1858,3 +1860,27 @@ msgstr "Hanya tahun"
 
 msgid "Choose year"
 msgstr "Pilih tahun"
+
+msgid "Ads and Custom Code"
+msgstr "Iklan dan Kode Khusus"
+
+msgid "Paste trusted HTML or JavaScript, such as a Google AdSense unit. Use a separate ad unit for each slot. Code never runs in the editor."
+msgstr "Tempel HTML atau JavaScript tepercaya, misalnya unit Google AdSense. Gunakan unit iklan terpisah untuk setiap slot. Kode tidak pernah berjalan di editor."
+
+msgid "Only users who can post unfiltered HTML can change this code."
+msgstr "Hanya pengguna yang dapat memposting HTML tanpa filter yang dapat mengubah kode ini."
+
+msgid "Landing Page Ad / Custom Code"
+msgstr "Iklan / Kode Khusus Halaman Landing"
+
+msgid "Shown on the calendar landing page below the options panel and before the article content. Leave blank to hide the slot."
+msgstr "Ditampilkan di halaman landing kalender di bawah panel opsi dan sebelum konten artikel. Kosongkan untuk menyembunyikan slot."
+
+msgid "Popup Ad / Custom Code"
+msgstr "Iklan / Kode Khusus Popup"
+
+msgid "Loaded the first time the All templates popup opens from the landing page. Check your ad network policy before placing ads in a popup. Leave blank to hide the slot."
+msgstr "Dimuat pertama kali popup Semua template dibuka dari halaman landing. Periksa kebijakan jaringan iklan Anda sebelum memasang iklan di popup. Kosongkan untuk menyembunyikan slot."
+
+msgid "Advertisement"
+msgstr "Iklan"

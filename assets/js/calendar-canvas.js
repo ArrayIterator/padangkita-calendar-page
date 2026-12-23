@@ -3924,10 +3924,59 @@ function setupTool(root) {
             if (focus && rows[selected]) rows[selected].focus();
         }
 
+        /*
+         * Popup ad code stays inert in a template element until the
+         * popup first opens from the landing page. Scripts are
+         * recreated in order after the markup, waiting for each
+         * external file, so an ad unit is requested at real size
+         * and its inline initializer runs after its library.
+         */
+        async function activatePopupAd() {
+            const slot = popup.querySelector('[data-pkcal-ad-slot="popup"]');
+            if (!slot || slot.hasAttribute('data-pkcal-ad-loaded')) return;
+            const template = slot.querySelector(
+                'template[data-pkcal-ad-template]');
+            const code = slot.querySelector('[data-pkcal-ad-code]');
+            if (!template || !code) return;
+            slot.setAttribute('data-pkcal-ad-loaded', '1');
+            const fragment = template.content.cloneNode(true);
+            const scripts = [...fragment.querySelectorAll('script')]
+                .map((script) => ({
+                    attributes: [...script.attributes]
+                        .map((attr) => [attr.name, attr.value]),
+                    text: script.textContent
+                }));
+            fragment.querySelectorAll('script')
+                .forEach((script) => script.remove());
+            code.append(fragment);
+            template.remove();
+            for (const item of scripts) {
+                const script = document.createElement('script');
+                item.attributes.forEach(([name, value]) =>
+                    script.setAttribute(name, value));
+                script.textContent = item.text;
+                if (!script.src) {
+                    code.append(script);
+                    continue;
+                }
+                await new Promise((resolve) => {
+                    const timer = setTimeout(resolve, 10000);
+                    const done = () => {
+                        clearTimeout(timer);
+                        resolve();
+                    };
+                    script.addEventListener('load', done, { once: true });
+                    script.addEventListener('error', done, { once: true });
+                    code.append(script);
+                });
+            }
+        }
+
         function open() {
             if (!popup.hidden || (editorIsOpen() && editLocked())) return;
             lastFocus = document.activeElement;
             popup.hidden = false;
+            if (!editorIsOpen()) activatePopupAd();
             setUrlState({ popup: 'templates' });
             lockScroll(true);
             guardScrollSurface(popup);
@@ -4017,7 +4066,8 @@ function setupTool(root) {
                 return;
             }
             if (event.key !== 'Tab') return;
-            const focusable = [...popup.querySelectorAll('button, input')]
+            const focusable = [...popup.querySelectorAll(
+                'button, input, a[href], iframe, [tabindex]:not([tabindex="-1"])')]
                 .filter((el) => !el.hidden && el.offsetParent !== null);
             if (!focusable.length) return;
             const first = focusable[0];

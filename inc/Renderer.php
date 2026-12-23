@@ -878,6 +878,39 @@ final class Renderer
             . '</span></div></div>';
     }
 
+    /*
+     * Admin ad or custom code. Landing code prints in place; popup
+     * code stays inert in a template until the templates popup first
+     * opens from the landing page, so an ad unit is never requested
+     * at zero size inside a hidden popup. The editor gets neither.
+     */
+    private static function adSlotHtml(
+        string $placement,
+        string $code,
+        bool $lazy = false
+    ): string {
+        if (trim($code) === '') {
+            return '';
+        }
+        $label = __('Advertisement', 'padangkita-calendar-page');
+        $html = '<aside class="pkcal-ad-slot pkcal-ad-slot--'
+            . esc_attr($placement) . '" data-pkcal-ad-slot="'
+            . esc_attr($placement) . '" aria-label="'
+            . esc_attr($label) . '">'
+            . '<span class="pkcal-ad-slot__label">'
+            . esc_html($label) . '</span>'
+            . '<div class="pkcal-ad-slot__code" data-pkcal-ad-code>';
+        if ($lazy) {
+            $html .= '</div><template data-pkcal-ad-template>'
+                . $code // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted admin ad/custom code, gated by unfiltered_html on save.
+                . '</template>';
+        } else {
+            $html .= $code // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted admin ad/custom code, gated by unfiltered_html on save.
+                . '</div>';
+        }
+        return $html . '</aside>';
+    }
+
     public static function render(string $pageTitle = '', string $articleHtml = ''): string
     {
         $defaults = self::defaults($pageTitle);
@@ -886,6 +919,8 @@ final class Renderer
         $payload = self::payload($defaults, $holidays);
         $title = $pageTitle !== '' ? $pageTitle
             : __('Calendar Builder', 'padangkita-calendar-page');
+        $supported = Admin::supported();
+        $editorRequest = Frontend::isEditorRequest();
 
         $html = '<div class="pkcal-tool" data-pkcal-root>';
         $html .= '<div class="pkcal-tool__head"><h1 class="pkcal-tool__title">'
@@ -1126,6 +1161,8 @@ final class Renderer
             . ' aria-haspopup="dialog">'
             . esc_html__('All templates', 'padangkita-calendar-page')
             . '</button></div></section></aside>'
+            . ($editorRequest ? '' : self::adSlotHtml(
+                'landing', $supported['landingAdCode']))
             . $articleHtml . '</div>';
         $html .= '<script type="application/json" data-pkcal-config>'
             . wp_json_encode($payload) . '</script>';
@@ -1135,7 +1172,8 @@ final class Renderer
             . self::monthHtml((int) $today->format('Y'), (int) $today->format('n'), $holidays,
                 $defaults['language'], $defaults['country'])
             . '</div>';
-        $html .= self::templatesPopupHtml();
+        $html .= self::templatesPopupHtml(
+            $editorRequest ? '' : $supported['popupAdCode']);
         $html .= self::editorPopupsHtml();
         $html .= '</div>';
         return $html;
@@ -1467,7 +1505,7 @@ final class Renderer
         return $html . '</div>';
     }
 
-    private static function templatesPopupHtml(): string
+    private static function templatesPopupHtml(string $popupAdCode = ''): string
     {
         $t = 'padangkita-calendar-page';
         $layouts = self::layouts();
@@ -1484,6 +1522,7 @@ final class Renderer
             . '<p class="pkcal-popup__hint">'
             . esc_html__('Pick a template to preview it. Apply it, then keep customizing.', $t)
             . '</p>'
+            . self::adSlotHtml('popup', $popupAdCode, true)
             . '<label class="pkcal-tpl__search">'
             . self::icon('<circle cx="11" cy="11" r="7"/>'
                 . '<path d="m20 20-3.8-3.8"/>', 18)

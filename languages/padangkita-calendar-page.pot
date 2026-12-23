@@ -24,8 +24,9 @@ msgstr ""
 #: inc/Admin.php:300
 msgid ""
 "Visitors customize the calendar on the landing page itself. Here you choose "
-"which countries, languages, and years the tool offers, plus the default "
-"options new designs start with."
+"which countries, languages, and years the tool offers, the default options "
+"new designs start with, and optional ad or custom code for the landing page "
+"and templates popup."
 msgstr ""
 
 #: inc/Admin.php:305
@@ -1833,4 +1834,28 @@ msgid "Only year"
 msgstr ""
 
 msgid "Choose year"
+msgstr ""
+
+msgid "Ads and Custom Code"
+msgstr ""
+
+msgid "Paste trusted HTML or JavaScript, such as a Google AdSense unit. Use a separate ad unit for each slot. Code never runs in the editor."
+msgstr ""
+
+msgid "Only users who can post unfiltered HTML can change this code."
+msgstr ""
+
+msgid "Landing Page Ad / Custom Code"
+msgstr ""
+
+msgid "Shown on the calendar landing page below the options panel and before the article content. Leave blank to hide the slot."
+msgstr ""
+
+msgid "Popup Ad / Custom Code"
+msgstr ""
+
+msgid "Loaded the first time the All templates popup opens from the landing page. Check your ad network policy before placing ads in a popup. Leave blank to hide the slot."
+msgstr ""
+
+msgid "Advertisement"
 msgstr ""

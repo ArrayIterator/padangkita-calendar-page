@@ -21,7 +21,17 @@ the front page itself and export it; nothing they change is stored.
    or the fallback country name when detection is unavailable. The default title is the site title unless overridden; the
    default subtitle and footer are blank unless set. Supported Years is this year only, this year plus N
    years ahead (1-10, default +1), or a custom from-year to to-year
-   range. That is the only admin setting.
+   range.
+5. Optional: **Ads and Custom Code** in the same settings accepts
+   trusted HTML or JavaScript, such as a Google AdSense unit, for
+   the calendar landing page and for the All templates popup. Use a
+   separate ad unit for each slot. Landing code prints below the
+   options panel and before the article content. Popup code stays
+   inert until the popup first opens from the landing page, so the
+   unit is requested at real size instead of inside a hidden popup.
+   Neither slot runs in the editor. Only users who can post
+   unfiltered HTML can change the code. Check your ad network
+   policy before placing ads in a popup.
 
 ## Front-page builder
 

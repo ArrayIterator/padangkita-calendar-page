@@ -47,6 +47,10 @@ function sanitize_text_field($text): string
 {
     return trim(strip_tags((string) $text));
 }
+function wp_unslash($value)
+{
+    return $value;
+}
 function get_locale(): string
 {
     return 'id_ID';

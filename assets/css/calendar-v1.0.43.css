@@ -2357,3 +2357,33 @@ html body .padangkita-calendar-page .pkcal-year-picker__year.is-selected {
     html body .padangkita-calendar-page .pkcal-year-control__value {
         font-size: 17px; }
 }
+
+/* Admin ad slots: landing code sits in the sidebar column below
+ * the options panel; popup code sits under the templates popup
+ * hint. Neither shows while the editor or full page preview owns
+ * the screen. */
+html body .padangkita-calendar-page .pkcal-ad-slot {
+    min-width: 0; width: 100%; box-sizing: border-box;
+    text-align: center; }
+html body .padangkita-calendar-page .pkcal-ad-slot--landing {
+    grid-column: 2; }
+html body .padangkita-calendar-page .pkcal-ad-slot--popup {
+    flex: none; margin: 0 0 14px; }
+html body .padangkita-calendar-page .pkcal-ad-slot__label {
+    display: block; margin-bottom: 6px; font-size: 11px;
+    font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--pkcal-landing-muted, #687386); }
+html body .padangkita-calendar-page .pkcal-ad-slot__code {
+    min-width: 0; max-width: 100%; }
+html body .padangkita-calendar-page .pkcal-ad-slot__code ins,
+html body .padangkita-calendar-page .pkcal-ad-slot__code iframe,
+html body .padangkita-calendar-page .pkcal-ad-slot__code img {
+    max-width: 100%; }
+html body .padangkita-calendar-page .pkcal-landing:has(.pkcal-app.is-editor-open) .pkcal-ad-slot--landing,
+html body .padangkita-calendar-page .pkcal-landing:has(.pkcal-app.is-preview) .pkcal-ad-slot--landing,
+html body .padangkita-calendar-page .pkcal-tool:has(.pkcal-app.is-editor-open) .pkcal-ad-slot--popup {
+    display: none; }
+@media (max-width: 900px) {
+    html body .padangkita-calendar-page .pkcal-ad-slot--landing {
+        grid-column: 1; }
+}

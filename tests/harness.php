@@ -52,6 +52,10 @@ function esc_attr($text): string
 {
     return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 }
+function esc_textarea($text): string
+{
+    return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+}
 function esc_url($url): string
 {
     return htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8');
@@ -204,6 +208,9 @@ function submit_button(): void
 }
 function current_user_can(string $cap, ...$args): bool
 {
+    if ($cap === 'unfiltered_html') {
+        return $GLOBALS['can_unfiltered_html'] ?? true;
+    }
     return true;
 }
 function get_stylesheet_directory_uri(): string
@@ -1219,6 +1226,9 @@ check('admin default option fields rendered',
     && str_contains($adminHtml, '[holidayNameMode]')
     && str_contains($adminHtml, 'Translate to the calendar language')
     && str_contains($adminHtml, '[defaultYearMode]')
+    && str_contains($adminHtml, 'Ads and Custom Code')
+    && str_contains($adminHtml, '[landingAdCode]')
+    && str_contains($adminHtml, '[popupAdCode]')
     && str_contains($adminHtml, 'Automatic: next year in December')
     && str_contains($adminHtml, 'placeholder="Padangkita"')
     && str_contains($adminHtml, 'Holiday Management')
@@ -1885,6 +1895,51 @@ check('undo redo disabled while history stacks empty',
     && substr_count($canvasJs, 'syncUndoRedoButtons();') >= 5
     && str_contains($css,
         '.pkcal-app .pkcal-icon-btn:disabled { opacity: 0.38;'));
+
+$landingAd = '<ins class="adsbygoogle" data-ad-slot="landing-test"></ins>'
+    . '<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>';
+$popupAd = '<ins class="adsbygoogle" data-ad-slot="popup-test"></ins>'
+    . '<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>';
+$GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
+    'landingAdCode' => '  ' . $landingAd . '  ',
+    'popupAdCode' => $popupAd];
+$adHtml = Renderer::render('Kalender');
+check('ad code settings landing slot and lazy popup slot',
+    Admin::defaults()['landingAdCode'] === ''
+    && Admin::defaults()['popupAdCode'] === ''
+    && Admin::sanitize($GLOBALS['option'])['landingAdCode'] === $landingAd
+    && !str_contains($html, 'data-pkcal-ad-slot')
+    && str_contains($adHtml, 'data-pkcal-ad-slot="landing"')
+    && str_contains($adHtml, $landingAd)
+    && str_contains($adHtml, 'data-pkcal-ad-slot="popup"')
+    && str_contains($adHtml,
+        '<template data-pkcal-ad-template>' . $popupAd . '</template>')
+    && str_contains($canvasJs, 'async function activatePopupAd()')
+    && str_contains($canvasJs,
+        'if (!editorIsOpen()) activatePopupAd();')
+    && str_contains($css, '.pkcal-ad-slot--landing')
+    && str_contains($css,
+        '.pkcal-tool:has(.pkcal-app.is-editor-open) .pkcal-ad-slot--popup'));
+$_GET['editor'] = '1';
+$editorAdHtml = Renderer::render('Kalender');
+unset($_GET['editor']);
+check('ad code omitted from direct editor document',
+    !str_contains($editorAdHtml, 'landing-test')
+    && !str_contains($editorAdHtml, 'popup-test')
+    && !str_contains($editorAdHtml, 'data-pkcal-ad-slot'));
+$GLOBALS['can_unfiltered_html'] = false;
+$guardedSave = Admin::sanitizeSetting([
+    'countries' => ['id'], 'languages' => ['id'],
+    'landingAdCode' => '<script>replacement</script>',
+    'popupAdCode' => '<script>replacement</script>',
+]);
+$GLOBALS['can_unfiltered_html'] = true;
+check('ad code save requires unfiltered html capability',
+    $guardedSave['landingAdCode'] === $landingAd
+    && $guardedSave['popupAdCode'] === $popupAd
+    && Admin::sanitizeSetting($GLOBALS['option'])['landingAdCode']
+        === $landingAd);
+$GLOBALS['option'] = [];
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);
