@@ -1228,6 +1228,10 @@ check('download pills centered icon left, gear settings collapsible closed',
     && substr_count($html, 'data-pkcal-setting="subtitle"') === 1
     && substr_count($html, 'data-pkcal-setting="footerText"') === 1
     && str_contains($css, '.pkcal-download__pill svg { flex: none; }')
+    && str_contains($html, 'pkcal-download__chev')
+    && str_contains($html, '<path d="m6 9 6 6 6-6"/>')
+    && str_contains($css, '.pkcal-download__chev svg { display: block; }')
+    && !str_contains($css, '.pkcal-download__chev { width: 8px;')
     && str_contains($css, '.pkcal-settings-panel[hidden] { display: none; }')
     && str_contains($canvasJs, 'dropdownNextIndex(index, event.key, items.length)')
     && str_contains($canvasJs, "event.key === 'Escape'"));
