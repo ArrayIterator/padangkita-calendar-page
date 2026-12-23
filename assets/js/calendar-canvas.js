@@ -2133,6 +2133,12 @@ function setupTool(root) {
     let selectedId = null;
     let selectedIds = [];
     let enteredGroupKey = null;
+    /* Selection as it was before the first touch finger landed,
+     * so a pinch can put it back: the first finger selects the
+     * component under it before the second finger turns the
+     * press into a zoom, and zooming must not select anything. */
+    let pinchSelection = null;
+    let pinchEndedAt = 0;
     let elementClipboard = null;
     let design = { w: 900, h: 900 };
     let view = { scale: 1, x: 0, y: 0 };
@@ -5005,6 +5011,12 @@ function setupTool(root) {
                 ? { x: event.clientX, y: event.clientY } : null;
         }, true);
         overlay.addEventListener('pointerup', (event) => {
+            /* A finger lifting after a pinch is not a tap. */
+            if (Date.now() - pinchEndedAt < 600) {
+                tapDown = null;
+                lastTap = null;
+                return;
+            }
             if (!tapDown || event.button !== 0) return;
             const down = tapDown;
             tapDown = null;
@@ -8172,12 +8184,26 @@ function setupTool(root) {
                     || editorChrome(event)) return;
                 touchPointers.set(event.pointerId,
                     { x: event.clientX, y: event.clientY });
+                if (touchPointers.size === 1) {
+                    /* Capture runs before the element press, so
+                     * this is the selection before the first
+                     * finger selects what it landed on. */
+                    pinchSelection = { ids: [...selectedIds],
+                        primary: selectedId, entered: enteredGroupKey };
+                    return;
+                }
                 if (touchPointers.size !== 2) return;
                 event.preventDefault();
                 event.stopPropagation();
                 const [first, second] = [...touchPointers.entries()];
                 window.dispatchEvent(new PointerEvent('pointercancel',
                     { pointerId: first[0] }));
+                if (pinchSelection) {
+                    enteredGroupKey = pinchSelection.entered;
+                    setSelection(pinchSelection.ids,
+                        pinchSelection.primary);
+                }
+                pinchEndedAt = Date.now();
                 editorPinch = {
                     distance: Math.hypot(first[1].x - second[1].x,
                         first[1].y - second[1].y),
@@ -8189,7 +8215,18 @@ function setupTool(root) {
                 if (!touchPointers.has(event.pointerId)) return;
                 touchPointers.set(event.pointerId,
                     { x: event.clientX, y: event.clientY });
-                if (!editorPinch || touchPointers.size !== 2) return;
+                if (touchPointers.size !== 2) return;
+                if (!editorPinch) {
+                    const [seedA, seedB] = [...touchPointers.values()];
+                    editorPinch = {
+                        distance: Math.hypot(seedA.x - seedB.x,
+                            seedA.y - seedB.y),
+                        midX: (seedA.x + seedB.x) / 2,
+                        midY: (seedA.y + seedB.y) / 2
+                    };
+                    return;
+                }
+                pinchEndedAt = Date.now();
                 event.preventDefault();
                 event.stopPropagation();
                 const [a, b] = [...touchPointers.values()];
@@ -8221,8 +8258,10 @@ function setupTool(root) {
             ['pointerup', 'pointercancel'].forEach((name) =>
                 window.addEventListener(name, (event) => {
                     if (!event.isTrusted) return;
+                    if (editorPinch) pinchEndedAt = Date.now();
                     touchPointers.delete(event.pointerId);
-                    if (touchPointers.size < 2) editorPinch = null;
+                    if (touchPointers.size !== 2) editorPinch = null;
+                    if (!touchPointers.size) pinchSelection = null;
                 }, true));
         }
         let fitTimer = null;
