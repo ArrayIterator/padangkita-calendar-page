@@ -994,7 +994,15 @@ check('pdf export yields between pages, async encode, retryable load',
     str_contains($canvasJs, 'await yieldFrame();')
     && str_contains($canvasJs, 'await canvasBlob(off,')
     && !str_contains($canvasJs, "off.toDataURL('image/png')")
+    && str_contains($canvasJs, "undefined, 'FAST')")
     && str_contains($canvasJs, 'pdfPromise = null;'));
+
+check('one page design hides download options chevron',
+    str_contains($canvasJs, 'function syncDownloadOptions()')
+    && str_contains($canvasJs, 'syncDownloadOptions();')
+    && str_contains($canvasJs, 'trigger.hidden = single;')
+    && str_contains($css,
+        '.pkcal-download__trigger[hidden] { display: none; }'));
 
 check('disabled download faded pill, border matches fill',
     str_contains($css, '.pkcal-download__pill:disabled,')

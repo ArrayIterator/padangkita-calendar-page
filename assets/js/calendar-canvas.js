@@ -1972,6 +1972,7 @@ function setupTool(root) {
         renderOverlay();
         renderPageStrip();
         renderPreviewPager();
+        syncDownloadOptions();
         syncYearControl();
         syncEditLock();
         scheduleSave();
@@ -7967,6 +7968,21 @@ function setupTool(root) {
         globalLabel.appendChild(document.createTextNode(' ' + config.labels.global_edit));
         strip.appendChild(globalLabel);
     }
+    /* All-pages versus current-page means nothing on a one-page
+     * design, so the download options chevron only exists when
+     * there is a choice to make. */
+    function syncDownloadOptions() {
+        const trigger = root.querySelector(
+            '[data-pkcal-download-trigger]');
+        if (!trigger) return;
+        const single = (state.pages || []).length < 2;
+        if (trigger.hidden === single) return;
+        trigger.hidden = single;
+        trigger.setAttribute('aria-expanded', 'false');
+        const menu = root.querySelector('[data-pkcal-download-menu]');
+        if (menu && single) menu.hidden = true;
+    }
+
     function renderPreviewPager() {
         const pager = root.querySelector('[data-pkcal-preview-pager]');
         if (!pager) return;
@@ -8332,11 +8348,21 @@ function setupTool(root) {
                                         : opts.quality / 100);
                                 const bytes = new Uint8Array(
                                     await blob.arrayBuffer());
+                                /* FAST, never the jsPDF default:
+                                 * with compress on, addImage falls
+                                 * back to SLOW (deflate level 9 plus
+                                 * row filtering in JS), which froze
+                                 * phones on every full sheet. FAST
+                                 * is still lossless, same pixels. */
                                 doc.addImage(bytes,
                                     lossless ? 'PNG' : 'JPEG',
-                                    imageX, imageY, w, h);
+                                    imageX, imageY, w, h,
+                                    undefined, 'FAST');
                                 addPdfTextLayer(doc, textOps, imageX,
                                     imageY, w / (off.width / opts.scale));
+                                off.width = 0;
+                                off.height = 0;
+                                await yieldFrame();
                             }
                         } finally {
                             state = savedState;
