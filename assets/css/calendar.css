@@ -1938,3 +1938,31 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app.is-preview .pkcal-canvas-box,
 .pkcal-app.is-preview .pkcal-canvas { touch-action: none;
     overscroll-behavior: none; }
+
+/* Editor touch: the stage owns touch gestures, panels keep
+ * their own scrolling, handles get a finger-sized hit area. */
+.pkcal-app.is-editor-open .pkcal-viewport,
+.pkcal-app.is-editor-open .pkcal-transform,
+.pkcal-app.is-editor-open .pkcal-canvas-box,
+.pkcal-app.is-editor-open .pkcal-canvas,
+.pkcal-app.is-editor-open .pkcal-overlay,
+.pkcal-app.is-editor-open .pkcal-selection-box {
+    touch-action: none; overscroll-behavior: none; }
+.pkcal-app.is-editor-open [data-pkcal-panel],
+.pkcal-app.is-editor-open [data-pkcal-export-panel],
+.pkcal-app.is-editor-open [data-pkcal-drawer] {
+    touch-action: pan-y; overscroll-behavior: contain; }
+.pkcal-app.is-editor-open .pkcal-pages { touch-action: pan-x; }
+.pkcal-app.is-editor-open .pkcal-element,
+.pkcal-app.is-editor-open .pkcal-selection-box {
+    -webkit-touch-callout: none; user-select: none;
+    -webkit-user-select: none; }
+@media (pointer: coarse) {
+    .pkcal-handle { width: 28px; height: 28px; }
+    .pkcal-handle--nw { left: -14px; top: -14px; }
+    .pkcal-handle--ne { right: -14px; top: -14px; }
+    .pkcal-handle--sw { left: -14px; bottom: -14px; }
+    .pkcal-handle--se { right: -14px; bottom: -14px; }
+    .pkcal-rotate-handle { width: 40px; height: 40px; }
+    .pkcal-context__item { min-height: 44px; }
+}

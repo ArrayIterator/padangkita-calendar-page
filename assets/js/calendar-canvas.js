@@ -4422,6 +4422,13 @@ function setupTool(root) {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
             window.removeEventListener('pointercancel', onUp);
+            if (upEvent.type === 'pointercancel') {
+                restoreOrigins();
+                dragging = false;
+                draw(canvas, Math.max(2, window.devicePixelRatio || 1));
+                renderOverlay();
+                return;
+            }
             const wasDragging = dragging;
             dragging = false;
             if (moved) {
@@ -6149,7 +6156,7 @@ function setupTool(root) {
         });
     }
 
-    function startPan(event) {
+    function startPan(event, onTap) {
         const pointerId = event.pointerId;
         const startX = event.clientX;
         const startY = event.clientY;
@@ -6170,6 +6177,9 @@ function setupTool(root) {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
             window.removeEventListener('pointercancel', onUp);
+            if (onTap && upEvent.type === 'pointerup'
+                && Math.hypot(upEvent.clientX - startX,
+                    upEvent.clientY - startY) < 6) onTap();
         }
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
@@ -6737,7 +6747,10 @@ function setupTool(root) {
                 if (!emptyStage) return;
                 event.preventDefault();
                 if (spaceHeld || event.button === 1) startPan(event);
-                else if (event.button === 0) {
+                else if (event.button === 0
+                    && event.pointerType !== 'mouse') {
+                    startPan(event, () => clearSelection());
+                } else if (event.button === 0) {
                     startMarquee(event, event.shiftKey, null);
                 }
             });
@@ -6885,6 +6898,65 @@ function setupTool(root) {
                 if (event.timeStamp - doubleTapAt < 600) return;
                 togglePreviewZoom(event.clientX, event.clientY);
             });
+        }
+        if (viewport) {
+            const touchPointers = new Map();
+            let editorPinch = null;
+            const editorChrome = (event) => event.target.closest
+                && event.target.closest('[data-pkcal-panel],'
+                    + '[data-pkcal-export-panel],[data-pkcal-drawer],'
+                    + '[data-pkcal-toolbar],.pkcal-rail,.pkcal-topbar,'
+                    + '.pkcal-zoombar,.pkcal-pages,.pkcal-popup,'
+                    + '[data-pkcal-preview-exit]');
+            viewport.addEventListener('pointerdown', (event) => {
+                if (!editorIsOpen() || previewIsOpen()
+                    || event.pointerType === 'mouse'
+                    || editorChrome(event)) return;
+                touchPointers.set(event.pointerId,
+                    { x: event.clientX, y: event.clientY });
+                if (touchPointers.size !== 2) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const [first, second] = [...touchPointers.entries()];
+                window.dispatchEvent(new PointerEvent('pointercancel',
+                    { pointerId: first[0] }));
+                editorPinch = {
+                    distance: Math.hypot(first[1].x - second[1].x,
+                        first[1].y - second[1].y),
+                    midX: (first[1].x + second[1].x) / 2,
+                    midY: (first[1].y + second[1].y) / 2
+                };
+            }, true);
+            viewport.addEventListener('pointermove', (event) => {
+                if (!touchPointers.has(event.pointerId)) return;
+                touchPointers.set(event.pointerId,
+                    { x: event.clientX, y: event.clientY });
+                if (!editorPinch || touchPointers.size !== 2) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const [a, b] = [...touchPointers.values()];
+                const distance = Math.hypot(a.x - b.x, a.y - b.y);
+                const midX = (a.x + b.x) / 2;
+                const midY = (a.y + b.y) / 2;
+                const rect = viewport.getBoundingClientRect();
+                viewTouched = true;
+                if (editorPinch.distance > 0 && distance > 0) {
+                    view = zoomAt(view, midX - rect.left,
+                        midY - rect.top, distance / editorPinch.distance);
+                }
+                view = clampView({ ...view,
+                    x: view.x + midX - editorPinch.midX,
+                    y: view.y + midY - editorPinch.midY },
+                    viewport.clientWidth, viewport.clientHeight,
+                    design.w, design.h);
+                editorPinch = { distance, midX, midY };
+                applyView();
+            }, true);
+            ['pointerup', 'pointercancel'].forEach((name) =>
+                viewport.addEventListener(name, (event) => {
+                    touchPointers.delete(event.pointerId);
+                    if (touchPointers.size < 2) editorPinch = null;
+                }, true));
         }
         let fitTimer = null;
         window.addEventListener('resize', () => {
@@ -7282,8 +7354,58 @@ function setupTool(root) {
             if (first) first.focus({ preventScroll: true });
         }
 
+        let longPressTimer = null;
+        let longPressAt = 0;
+        function cancelLongPress() {
+            if (longPressTimer) clearTimeout(longPressTimer);
+            longPressTimer = null;
+        }
+        viewport.addEventListener('pointerdown', (event) => {
+            cancelLongPress();
+            if (!editorIsOpen() || event.pointerType === 'mouse'
+                || (event.target.closest && event.target.closest(
+                    '[data-pkcal-panel],[data-pkcal-export-panel],'
+                    + '[data-pkcal-drawer],[data-pkcal-toolbar],'
+                    + '.pkcal-rail,.pkcal-topbar,.pkcal-zoombar,'
+                    + '.pkcal-pages,.pkcal-popup'))) return;
+            const startX = event.clientX;
+            const startY = event.clientY;
+            const pointerId = event.pointerId;
+            longPressTimer = setTimeout(() => {
+                longPressTimer = null;
+                longPressAt = Date.now();
+                window.dispatchEvent(new PointerEvent('pointercancel',
+                    { pointerId }));
+                const point = stagePoint(
+                    { clientX: startX, clientY: startY });
+                const el = point && resolveClickElement(
+                    state.elements, point.x, point.y);
+                if (el && selectedIds.indexOf(el.id) === -1) {
+                    selectElement(el.id);
+                }
+                if (navigator.vibrate) navigator.vibrate(10);
+                open({ clientX: startX, clientY: startY }, el || null);
+            }, 550);
+            viewport.dataset.pkcalLongPressX = String(startX);
+            viewport.dataset.pkcalLongPressY = String(startY);
+        }, true);
+        viewport.addEventListener('pointermove', (event) => {
+            if (!longPressTimer) return;
+            if (Math.hypot(event.clientX
+                    - Number(viewport.dataset.pkcalLongPressX || 0),
+                event.clientY
+                    - Number(viewport.dataset.pkcalLongPressY || 0)) > 10) {
+                cancelLongPress();
+            }
+        }, true);
+        ['pointerup', 'pointercancel'].forEach((name) =>
+            viewport.addEventListener(name, cancelLongPress, true));
         viewport.addEventListener('contextmenu', (event) => {
             if (!editorIsOpen()) return;
+            if (Date.now() - longPressAt < 800) {
+                event.preventDefault();
+                return;
+            }
             event.preventDefault();
             const holder = event.target.closest
                 ? event.target.closest('[data-element-id]') : null;

@@ -1356,5 +1356,14 @@ check('editor fit clears page strip, status chip above it',
     && str_contains($css, '.pkcal-side-section .pkcal-dropdown__trigger { min-height: 44px; }')
     && str_contains($css, '@media (max-width: 520px)'));
 
+check('editor touch pinch drag tap long-press context',
+    str_contains($css, '.pkcal-app.is-editor-open .pkcal-viewport,')
+    && str_contains($css, '@media (pointer: coarse)')
+    && str_contains($canvasJs, 'let editorPinch = null;')
+    && str_contains($canvasJs, 'distance / editorPinch.distance')
+    && str_contains($canvasJs, "startPan(event, () => clearSelection())")
+    && str_contains($canvasJs, 'longPressTimer = setTimeout')
+    && str_contains($canvasJs, "upEvent.type === 'pointercancel'"));
+
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);
