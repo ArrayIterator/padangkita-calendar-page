@@ -1474,7 +1474,10 @@ check('editor touch pinch drag tap long-press context',
     && str_contains($canvasJs, 'distance / editorPinch.distance')
     && str_contains($canvasJs, "startPan(event, () => clearSelection())")
     && str_contains($canvasJs, 'longPressTimer = setTimeout')
-    && str_contains($canvasJs, "upEvent.type === 'pointercancel'"));
+    && str_contains($canvasJs, "upEvent.type === 'pointercancel'")
+    && str_contains($canvasJs, 'touchPointers.delete(event.pointerId);')
+    && str_contains($canvasJs, 'window.addEventListener(name, (event) => {')
+    && str_contains($canvasJs, 'statusTimer = setTimeout'));
 
 check('view-only lock in left rail, editing surfaces guarded',
     str_contains($html, 'data-pkcal-lock-edit')

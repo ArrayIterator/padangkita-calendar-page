@@ -7252,8 +7252,12 @@ function setupTool(root) {
                 editorPinch = { distance, midX, midY };
                 applyView();
             }, true);
+            /* Window, not viewport: a finger lifted over the rail
+             * or topbar never reaches the viewport, and its stale
+             * entry would turn the next one-finger pan into a
+             * pinch against a point that is no longer touching. */
             ['pointerup', 'pointercancel'].forEach((name) =>
-                viewport.addEventListener(name, (event) => {
+                window.addEventListener(name, (event) => {
                     touchPointers.delete(event.pointerId);
                     if (touchPointers.size < 2) editorPinch = null;
                 }, true));
@@ -7269,8 +7273,18 @@ function setupTool(root) {
         });
     }
 
+    let statusTimer = null;
     function setStatus(text) {
-        if (status) status.textContent = text || '';
+        if (!status) return;
+        clearTimeout(statusTimer);
+        status.textContent = text || '';
+        /* Notices show once and leave on their own; a locked
+         * editor must not keep the view-only note on the canvas. */
+        if (text && text !== config.labels.preparing) {
+            statusTimer = setTimeout(() => {
+                status.textContent = '';
+            }, 3500);
+        }
     }
 
     function exportCanvas(target, scale, captureText) {
