@@ -1219,7 +1219,14 @@ check('download pills centered icon left, gear settings collapsible closed',
     && str_contains($html, 'data-pkcal-download-trigger')
     && str_contains($html, 'data-pkcal-landing-export="pdf"')
     && str_contains($html, 'data-pkcal-landing-export="png"')
-    && substr_count($html, 'data-pkcal-landing-export=') === 6
+    && substr_count($html, 'data-pkcal-landing-export=') === 2
+    && substr_count($html, 'data-pkcal-download-format=') === 4
+    && substr_count($html, 'role="menuitemradio"') === 4
+    && substr_count($html, 'aria-checked="true"') === 2
+    && substr_count($html, 'pkcal-download__check') === 4
+    && str_contains($canvasJs, 'function selectDownloadScope(')
+    && str_contains($canvasJs, 'pkcal-download-scope')
+    && str_contains($css, '.pkcal-download__item.is-selected .pkcal-download__check')
     && str_contains($html, 'Download PDF')
     && str_contains($html, 'Download PNG')
     && str_contains($html, 'PDF - All pages')

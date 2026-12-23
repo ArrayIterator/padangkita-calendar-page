@@ -8244,6 +8244,7 @@ function setupTool(root) {
             opener.disabled = true;
             const landingBtns = root.querySelectorAll(
                 '[data-pkcal-landing-export],'
+                + ' [data-pkcal-download-format],'
                 + ' [data-pkcal-download-trigger]');
             landingBtns.forEach((item) => { item.disabled = true; });
             btn.setAttribute('aria-busy', 'true');
@@ -8770,7 +8771,51 @@ function setupTool(root) {
         const menu = root.querySelector('[data-pkcal-download-menu]');
         if (!downloadBox || !trigger || !menu) return;
         const items = Array.from(menu.querySelectorAll(
-            '[data-pkcal-landing-export]'));
+            '[data-pkcal-download-format]'));
+        /* Picking a menu row only selects the scope for that
+         * format and moves the check; nothing downloads until
+         * the PDF or PNG pill itself is pressed. */
+        function selectDownloadScope(format, scope, save) {
+            let label = '';
+            items.forEach((item) => {
+                if (item.getAttribute('data-pkcal-download-format')
+                    !== format) return;
+                const selected = item.getAttribute(
+                    'data-pkcal-export-scope') === scope;
+                item.classList.toggle('is-selected', selected);
+                item.setAttribute('aria-checked',
+                    selected ? 'true' : 'false');
+                if (selected) label = item.textContent.trim();
+            });
+            const pill = downloadBox.querySelector(
+                '[data-pkcal-landing-export="' + format + '"]');
+            if (pill) {
+                pill.setAttribute('data-pkcal-export-scope', scope);
+                if (label) {
+                    pill.title = label;
+                    pill.setAttribute('aria-label', label);
+                }
+            }
+            if (save) {
+                try {
+                    const stored = JSON.parse(localStorage.getItem(
+                        'pkcal-download-scope') || '{}');
+                    stored[format] = scope;
+                    localStorage.setItem('pkcal-download-scope',
+                        JSON.stringify(stored));
+                } catch (error) { /* private mode: session only */ }
+            }
+        }
+        try {
+            const stored = JSON.parse(localStorage.getItem(
+                'pkcal-download-scope') || '{}');
+            ['pdf', 'png'].forEach((format) => {
+                if (stored[format] === 'all'
+                    || stored[format] === 'current') {
+                    selectDownloadScope(format, stored[format], false);
+                }
+            });
+        } catch (error) { /* defaults from markup stand */ }
         function setMenu(open, focusItem) {
             menu.classList.remove('is-up');
             menu.hidden = !open;
@@ -8786,7 +8831,10 @@ function setupTool(root) {
             }
             trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
             if (open && focusItem !== undefined && items.length) {
-                const index = focusItem < 0 ? items.length - 1 : focusItem;
+                const selected = items.findIndex((item) =>
+                    item.classList.contains('is-selected'));
+                const index = focusItem < 0 ? items.length - 1
+                    : (selected >= 0 ? selected : focusItem);
                 items[index].focus({ preventScroll: true });
             }
         }
@@ -8800,7 +8848,13 @@ function setupTool(root) {
             }
         });
         items.forEach((item, index) => {
-            item.addEventListener('click', () => setMenu(false));
+            item.addEventListener('click', () => {
+                selectDownloadScope(
+                    item.getAttribute('data-pkcal-download-format'),
+                    item.getAttribute('data-pkcal-export-scope'), true);
+                setMenu(false);
+                trigger.focus({ preventScroll: true });
+            });
             item.addEventListener('keydown', (event) => {
                 const next = dropdownNextIndex(index, event.key, items.length);
                 if (event.key === 'Escape') {

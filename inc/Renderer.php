@@ -1467,10 +1467,20 @@ final class Renderer
     private static function downloadItem(string $format, string $scope,
         string $label): string
     {
-        return '<button type="button" class="pkcal-download__item"'
-            . ' role="menuitem" data-pkcal-landing-export="'
-            . esc_attr($format) . '" data-pkcal-export-scope="'
-            . esc_attr($scope) . '">' . esc_html($label) . '</button>';
+        /* The menu only picks the scope for each format; the pills
+         * do the downloading. Defaults: PDF every page, PNG the
+         * page on screen. */
+        $selected = ($format === 'pdf' && $scope === 'all')
+            || ($format === 'png' && $scope === 'current');
+        return '<button type="button" class="pkcal-download__item'
+            . ($selected ? ' is-selected' : '') . '"'
+            . ' role="menuitemradio" aria-checked="'
+            . ($selected ? 'true' : 'false') . '"'
+            . ' data-pkcal-download-format="' . esc_attr($format) . '"'
+            . ' data-pkcal-export-scope="' . esc_attr($scope) . '">'
+            . '<span class="pkcal-download__check" aria-hidden="true">'
+            . self::icon('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)
+            . '</span><span>' . esc_html($label) . '</span></button>';
     }
 
     private static function icon(string $path, int $size = 18): string

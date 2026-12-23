@@ -1576,6 +1576,12 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-download__item:hover, .padangkita-calendar-page .pkcal-download__item:focus-visible {
     background: #3a3b44; color: #ffffff; }
 .padangkita-calendar-page .pkcal-download__item:disabled { color: #8a8f9e; cursor: default; }
+.padangkita-calendar-page .pkcal-download__check { flex: none; width: 18px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 0; visibility: hidden; }
+.padangkita-calendar-page .pkcal-download__item.is-selected { font-weight: 700; }
+.padangkita-calendar-page .pkcal-download__item.is-selected .pkcal-download__check {
+    visibility: visible; }
 
 /* All templates popup: search above the filter chips. */
 .padangkita-calendar-page .pkcal-tpl__search { display: flex; align-items: center; gap: 10px;
@@ -1788,6 +1794,8 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:hover,
 .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:focus-visible {
     background: #eef3fa; color: #052962; }
+.padangkita-calendar-page .pkcal-action-panel .pkcal-download__item.is-selected {
+    background: #e3ecf8; color: #052962; }
 .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:disabled { color: #a7b4c6; }
 
 .padangkita-calendar-page .pkcal-action-panel .pkcal-download__trigger {
@@ -2138,7 +2146,8 @@ html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-dropdown__menu--
 html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-dropdown__menu--light .pkcal-dropdown__option:focus-visible,
 html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-dropdown__menu--light .pkcal-dropdown__option.is-selected,
 html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:hover,
-html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:focus-visible {
+html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:focus-visible,
+html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item.is-selected {
     background: #3a3b44; color: #ffffff; }
 @media (prefers-color-scheme: dark) {
     html:not([data-color-scheme="light"]) .padangkita-calendar-page .pkcal-dropdown__menu--light,
@@ -2151,7 +2160,8 @@ html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pk
     html:not([data-color-scheme="light"]) .padangkita-calendar-page .pkcal-dropdown__menu--light .pkcal-dropdown__option:focus-visible,
     html:not([data-color-scheme="light"]) .padangkita-calendar-page .pkcal-dropdown__menu--light .pkcal-dropdown__option.is-selected,
     html:not([data-color-scheme="light"]) .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:hover,
-    html:not([data-color-scheme="light"]) .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:focus-visible {
+    html:not([data-color-scheme="light"]) .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item:focus-visible,
+    html:not([data-color-scheme="light"]) .padangkita-calendar-page .pkcal-action-panel .pkcal-download__item.is-selected {
         background: #3a3b44; color: #ffffff; }
 }
 
