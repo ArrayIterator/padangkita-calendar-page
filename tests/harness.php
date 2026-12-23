@@ -985,6 +985,16 @@ check('joint leave label and marker label bands',
     && str_contains($canvasJs, 'holidayCellLayout(g.cellH, numSize')
     && str_contains($canvasJs, 'ctx.rect(cx + 2, cy + 2, cellW - 4, g.cellH - 4)'));
 
+check('date numbers one size and weight, holiday or not',
+    str_contains($canvasJs, 'function dayNumberSize(baseCellH, cellW')
+    && str_contains($canvasJs, "font(dayTypo.bold ? '800' : '600',")
+    && !str_contains($canvasJs, 'dayTypo.bold || holiday || isToday'));
+
+check('disabled download faded pill, border matches fill',
+    str_contains($css, '.pkcal-download__pill:disabled,')
+    && str_contains($css, 'border: 1px solid var(--pkcal-landing-primary);')
+    && str_contains($css, 'opacity: 0.55; cursor: not-allowed;'));
+
 check('delete undo added widget shape persistence',
     substr_count($canvasJs, "data-pkcal-add-calendar") === 1
     && substr_count($canvasJs, "data-pkcal-blank-canvas") === 1

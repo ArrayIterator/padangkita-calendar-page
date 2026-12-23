@@ -2168,3 +2168,15 @@ html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pk
 
 /* Export panel sits above the zoom cluster and page strip. */
 .padangkita-calendar-page .pkcal-export { z-index: 40; }
+
+/* Disabled download: same pill, faded, border matches the fill
+ * instead of swapping to a pale box with its own outline. */
+.padangkita-calendar-page .pkcal-action-panel .pkcal-download__pill:disabled,
+.padangkita-calendar-page .pkcal-action-panel .pkcal-download__trigger:disabled {
+    background: var(--pkcal-landing-primary); color: #ffffff;
+    border: 1px solid var(--pkcal-landing-primary);
+    opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+.padangkita-calendar-page .pkcal-download__item:disabled {
+    opacity: 0.5; cursor: not-allowed; }
+.padangkita-calendar-page .pkcal-download__item:disabled:hover {
+    background: transparent; }

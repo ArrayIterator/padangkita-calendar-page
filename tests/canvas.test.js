@@ -858,8 +858,15 @@ console.log('EDITOR TESTS PASSED');
 
 // Holiday labels: joint leave is named as joint leave, marker and
 // label occupy separate bands inside the cell.
-const { holidayDisplayName, holidayCellLayout } =
+const { holidayDisplayName, holidayCellLayout, dayNumberSize } =
     require('../assets/js/calendar-canvas.js');
+const dayTypo = normalizeTypography(null).day;
+assert.ok(dayNumberSize(172, 232, dayTypo, 1) > 30,
+    'big single-month sheet gets big date numbers, no 30px cap');
+assert.ok(dayNumberSize(172, 60, dayTypo, 1) <= 60 * 0.38,
+    'date number bounded by cell width');
+assert.ok(holidayCellLayout(220, 62, 27, 32, 'dot').markerSize > 6,
+    'holiday marker scales with the date number');
 assert.strictEqual(holidayDisplayName(
     { name: 'Kelahiran Yesus Kristus', type: 'joint_leave' },
     'Cuti Bersama'), 'Cuti Bersama Kelahiran Yesus Kristus');

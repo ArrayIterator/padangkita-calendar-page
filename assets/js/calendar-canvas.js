@@ -266,10 +266,21 @@ function javaneseDate(year, month, day) {
         monthName: JAVANESE_MONTHS[jMonth], year: jYear, pasaran };
 }
 
+/*
+ * One size for every date in the month, holiday or not. The size
+ * follows the cell, so a big single-month sheet gets big numbers
+ * instead of stopping at a fixed cap, and the cell width bounds it
+ * so two digits always fit a resized calendar element.
+ */
+function dayNumberSize(baseCellH, cellW, typo, elScale) {
+    const byHeight = typoSize(Math.max(13, baseCellH * 0.36), typo);
+    return Math.min(byHeight, Math.max(13, cellW * 0.38)) * elScale;
+}
+
 function holidayCellLayout(cellH, numSize, labelSize, lineHeight, style,
     extraTop) {
     const numberBaseline = numSize * 1.15;
-    const markerSize = 6;
+    const markerSize = Math.max(6, Math.min(16, numSize * 0.2));
     const markerY = style === 'dot'
         ? numberBaseline + 7 + (extraTop || 0) : null;
     const labelBaseline = (markerY === null
@@ -1697,7 +1708,8 @@ if (typeof module !== 'undefined' && module.exports) {
         dropdownPlacement,
         normalizeBg, applyBgPreset, bgPaintPlan, BG_PATTERNS,
         TYPO_ROLES, TYPO_DEFAULTS, normalizeTypography, typoFor, typoSize,
-        holidayDisplayName, holidayCellLayout, normalizeOptionDefaults,
+        holidayDisplayName, holidayCellLayout, dayNumberSize,
+        normalizeOptionDefaults,
         javaneseDate, javaneseYearLength,
         legendEntries,
         SIZE_PRESETS, normalizeDesignSize, pageSnapshot, ensurePages,
@@ -2862,8 +2874,8 @@ function setupTool(root) {
         const lead = state.weekStart === 'sunday'
             ? first.getUTCDay() : (first.getUTCDay() + 6) % 7;
         const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
-        const numSize = typoSize(Math.max(13, Math.min(30,
-            (g.baseCellH || g.cellH) * 0.36)), dayTypo) * elScale;
+        const numSize = dayNumberSize(g.baseCellH || g.cellH, cellW,
+            dayTypo, elScale);
         for (let day = 1; day <= days; day++) {
             const cell = lead + day - 1;
             const cx = x + (cell % 7) * cellW;
@@ -2877,8 +2889,12 @@ function setupTool(root) {
             ctx.fillStyle = readableOn(isToday ? c.accent
                 : elColor && !holiday && isoWeekday < 5 ? elColor
                 : dayColor(isoWeekday, holiday), c.bg, 4.5);
-            ctx.font = font(dayTypo.bold || holiday || isToday
-                ? '800' : '600', numSize, elFont);
+            /* Same weight for every date: a heavier holiday weight
+             * squishes the glyphs when the family has no such weight
+             * (Space Grotesk stops at 700). Colour and the marker
+             * carry the holiday, the number keeps its shape. */
+            ctx.font = font(dayTypo.bold ? '800' : '600',
+                numSize, elFont);
             ctx.letterSpacing = dayTypo.letterSpacing + 'px';
             const labelSize = typoSize(
                 Math.max(10, (g.baseCellH || g.cellH) * 0.16),
