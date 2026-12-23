@@ -628,7 +628,12 @@ check('all css scoped inside padangkita-calendar-page wrapper',
     !str_contains($css, "\n.pkcal-")
     && !str_contains($css, 'body.pkcal-body')
     && str_contains($css, '.padangkita-calendar-page .pkcal-tool__title {')
-    && str_contains($css, 'body:has(.padangkita-calendar-page--scroll-lock)'));
+    && str_contains($css, 'html body:has(.padangkita-calendar-page--scroll-lock)'));
+check('every selector starts with html so themes cannot override',
+    !preg_match('/(^|[\n{};,])\s*\.padangkita-calendar-page/', $css)
+    && !preg_match('/(^|[\n{};,])\s*body[.:]/', $css)
+    && str_contains($css, 'html .padangkita-calendar-page .pkcal-tool__title {')
+    && str_contains($css, 'html .padangkita-calendar-page.pkcal-shell .pkcal-action-panel'));
 check('no dashed lines in css', !str_contains($css, 'dashed'));
 check('flat buttons, no translate or scale theatrics',
     !str_contains($css, 'translateY(')
@@ -740,7 +745,7 @@ check('one export button sidebar', substr_count($html, 'data-pkcal-export-open')
     && !str_contains($html, 'data-pkcal-export-pdf')
     && !str_contains($html, 'data-pkcal-print'));
 check('square design no roundRect', !str_contains($canvasJs, 'roundRect')
-    && str_contains($css, '.padangkita-calendar-page .pkcal-canvas-box, .padangkita-calendar-page .pkcal-canvas'));
+    && str_contains($css, 'html .padangkita-calendar-page .pkcal-canvas-box, html .padangkita-calendar-page .pkcal-canvas'));
 check('dropdown menu portal above panel', str_contains($canvasJs,
     'wrapper.appendChild(menu)')
     && str_contains($canvasJs, 'function dropdownPlacement')

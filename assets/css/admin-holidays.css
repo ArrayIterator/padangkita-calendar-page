@@ -1,25 +1,25 @@
-.pkcal-holiday-admin { margin-top: 32px; }
-.pkcal-holiday-admin__controls {
+html .pkcal-holiday-admin { margin-top: 32px; }
+html .pkcal-holiday-admin__controls {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: end;
   margin: 16px 0 8px;
 }
-.pkcal-holiday-admin__controls label {
+html .pkcal-holiday-admin__controls label {
   display: grid;
   gap: 4px;
   font-weight: 600;
 }
-.pkcal-holiday-admin__search { min-width: min(280px, 100%); }
-.pkcal-holiday-admin__table-wrap { overflow-x: auto; }
-.pkcal-holiday-admin table { min-width: 980px; }
-.pkcal-holiday-admin td { vertical-align: middle; }
-.pkcal-holiday-admin tr.is-deleted td { opacity: .55; }
-.pkcal-holiday-admin tr.is-deleted input { text-decoration: line-through; }
-.pkcal-holiday-admin__status { min-height: 20px; }
-.pkcal-holiday-admin__status.is-error { color: #b32d2e; }
-.pkcal-holiday-admin__actions {
+html .pkcal-holiday-admin__search { min-width: min(280px, 100%); }
+html .pkcal-holiday-admin__table-wrap { overflow-x: auto; }
+html .pkcal-holiday-admin table { min-width: 980px; }
+html .pkcal-holiday-admin td { vertical-align: middle; }
+html .pkcal-holiday-admin tr.is-deleted td { opacity: .55; }
+html .pkcal-holiday-admin tr.is-deleted input { text-decoration: line-through; }
+html .pkcal-holiday-admin__status { min-height: 20px; }
+html .pkcal-holiday-admin__status.is-error { color: #b32d2e; }
+html .pkcal-holiday-admin__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
