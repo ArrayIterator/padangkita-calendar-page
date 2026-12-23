@@ -1789,6 +1789,15 @@ check('landing and editor separate memory variables',
     && str_contains($canvasJs,
         'if (!editorIsOpen()) return Promise.resolve();'));
 
+check('year value click opens year picker popup',
+    str_contains($html, 'data-pkcal-year-picker-open')
+    && str_contains($html, 'data-pkcal-year-picker')
+    && str_contains($html, 'data-pkcal-year-grid')
+    && str_contains($canvasJs, 'function openYearPicker()')
+    && str_contains($canvasJs, "(config.years || []).forEach((year)")
+    && str_contains($canvasJs, 'setYear(year);')
+    && str_contains($css, '.pkcal-year-picker__grid'));
+
 check('holiday names translate per language, plugin setting modes',
     Admin::defaults()['holidayNameMode'] === 'translate'
     && Admin::sanitize(['holidayNameMode' => 'official'])['holidayNameMode'] === 'official'

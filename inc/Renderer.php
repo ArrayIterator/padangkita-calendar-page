@@ -1022,9 +1022,14 @@ final class Renderer
             . ' data-pkcal-year-prev aria-label="'
             . esc_attr__('Previous year', 'padangkita-calendar-page')
             . '">&lsaquo;</button>'
-            . '<strong class="pkcal-year-control__value" data-pkcal-year-value'
-            . ' aria-live="polite">' . esc_html((string) $defaults['year'])
-            . '</strong>'
+            . '<button type="button" class="pkcal-year-control__value"'
+            . ' data-pkcal-year-value data-pkcal-year-picker-open'
+            . ' aria-haspopup="dialog" aria-label="'
+            . esc_attr__('Choose year', 'padangkita-calendar-page')
+            . '" title="'
+            . esc_attr__('Choose year', 'padangkita-calendar-page')
+            . '">' . esc_html((string) $defaults['year'])
+            . '</button>'
             . '<button type="button" class="pkcal-btn pkcal-year-control__btn"'
             . ' data-pkcal-year-next aria-label="'
             . esc_attr__('Next year', 'padangkita-calendar-page')
@@ -1432,6 +1437,17 @@ final class Renderer
             . '<p class="pkcal-dropzone__hint">'
             . esc_html__('WOFF2, WOFF, TTF, or OTF up to 5 MB. Stored only in your browser, never uploaded to the server.', $t)
             . '</p></div></div></div>'
+            . '</div></div>';
+        $html .= '<div class="pkcal-popup" data-pkcal-year-picker hidden>'
+            . '<div class="pkcal-popup__backdrop" data-pkcal-popup-close></div>'
+            . '<div class="pkcal-popup__card pkcal-popup__card--small'
+            . ' pkcal-year-picker__card" role="dialog" aria-modal="true"'
+            . ' aria-labelledby="pkcal-year-picker-title">'
+            . '<div class="pkcal-popup__head"><h2 id="pkcal-year-picker-title">'
+            . esc_html__('Choose year', $t) . '</h2>' . $close . '</div>'
+            . '<div class="pkcal-year-picker__grid" data-pkcal-year-grid'
+            . ' role="listbox" aria-label="'
+            . esc_attr__('Choose year', $t) . '"></div>'
             . '</div></div>';
         return $html;
     }

@@ -6383,13 +6383,14 @@ function setupTool(root) {
             el.addEventListener('click', () => closePopup(el.closest('.pkcal-popup')));
         });
         document.addEventListener('keydown', (event) => {
-            if (!editorIsOpen()) return;
             if (event.key === 'Escape') {
                 const popups = root.querySelectorAll(
                     '.pkcal-popup:not([hidden])');
                 if (popups.length) {
                     popups.forEach((popup) => closePopup(popup));
                     event.pkcalHandled = true;
+                } else if (!editorIsOpen()) {
+                    return;
                 } else if (enteredGroupKey) {
                     exitGroup(true);
                     event.pkcalHandled = true;
@@ -6399,6 +6400,7 @@ function setupTool(root) {
                 }
                 return;
             }
+            if (!editorIsOpen()) return;
             if (editLocked()) return;
             if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
             const el = elementById(selectedId);
@@ -8999,6 +9001,32 @@ function setupTool(root) {
         else render();
         idle(() => drawGallery());
     }
+    function openYearPicker() {
+        const popup = root.querySelector('[data-pkcal-year-picker]');
+        const grid = root.querySelector('[data-pkcal-year-grid]');
+        if (!popup || !grid) return;
+        grid.innerHTML = '';
+        (config.years || []).forEach((year) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pkcal-year-picker__year'
+                + (year === state.year ? ' is-selected' : '');
+            btn.textContent = String(year);
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('aria-selected',
+                year === state.year ? 'true' : 'false');
+            btn.addEventListener('click', () => {
+                setYear(year);
+                closePopup(popup);
+            });
+            grid.appendChild(btn);
+        });
+        openPopup('[data-pkcal-year-picker]');
+        const selected = grid.querySelector('.is-selected');
+        if (selected) selected.focus();
+    }
+    const yearValue = root.querySelector('[data-pkcal-year-picker-open]');
+    if (yearValue) yearValue.addEventListener('click', openYearPicker);
     const yearPrev = root.querySelector('[data-pkcal-year-prev]');
     if (yearPrev) yearPrev.addEventListener('click', () =>
         setYear(state.year - 1));

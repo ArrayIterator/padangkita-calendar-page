@@ -1831,3 +1831,6 @@ msgstr "PNG - Halaman ini"
 
 msgid "Only year"
 msgstr ""
+
+msgid "Choose year"
+msgstr ""

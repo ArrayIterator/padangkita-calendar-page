@@ -2323,3 +2323,37 @@ html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-btn--primary:hov
     background: #ffc95e; border-color: #ffc95e; color: #231600; }
 html body .padangkita-calendar-page .pkcal-popup--editor .pkcal-btn:focus-visible {
     outline: 2px solid #f4b942; outline-offset: 2px; }
+html body .padangkita-calendar-page .pkcal-year-control__value {
+    background: transparent; border: none; padding: 6px 10px;
+    font: inherit; font-size: 20px; font-weight: 700; cursor: pointer;
+    border-radius: 6px; box-shadow: none; }
+html body .padangkita-calendar-page .pkcal-year-control__value:hover,
+html body .padangkita-calendar-page .pkcal-year-control__value:focus-visible {
+    background: var(--pkcal-landing-surface-hover);
+    color: var(--pkcal-landing-ink); outline: none; }
+html body .padangkita-calendar-page .pkcal-year-picker__card {
+    background: var(--pkcal-landing-surface);
+    color: var(--pkcal-landing-text); width: min(420px, 100%); }
+html body .padangkita-calendar-page .pkcal-year-picker__card .pkcal-popup__head h2 {
+    color: var(--pkcal-landing-ink); }
+html body .padangkita-calendar-page .pkcal-year-picker__grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-top: 16px; }
+html body .padangkita-calendar-page .pkcal-year-picker__year {
+    background: transparent; border: 1px solid var(--pkcal-landing-border);
+    color: var(--pkcal-landing-text); border-radius: 6px; padding: 12px 4px;
+    font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+    box-shadow: none; }
+html body .padangkita-calendar-page .pkcal-year-picker__year:hover,
+html body .padangkita-calendar-page .pkcal-year-picker__year:focus-visible {
+    background: var(--pkcal-landing-surface-hover);
+    color: var(--pkcal-landing-ink); outline: none; }
+html body .padangkita-calendar-page .pkcal-year-picker__year.is-selected {
+    background: var(--pkcal-landing-primary);
+    border-color: var(--pkcal-landing-primary); color: #ffffff; }
+@media (max-width: 480px) {
+    html body .padangkita-calendar-page .pkcal-year-picker__grid {
+        grid-template-columns: repeat(3, 1fr); }
+    html body .padangkita-calendar-page .pkcal-year-control__value {
+        font-size: 17px; }
+}
