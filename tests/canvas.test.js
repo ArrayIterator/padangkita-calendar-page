@@ -349,6 +349,10 @@ assert.ok(Math.abs((fitPort.x + 900 * fitPort.scale / 2) - 400) < 0.001);
 assert.ok(fitPort.y >= 84 && fitPort.y + 1400 * fitPort.scale <= 1000 - 20);
 const fitNoInset = fitView(1048, 848, 1000, 800);
 assert.deepStrictEqual([fitNoInset.x, fitNoInset.y], [24, 24]);
+// Narrow screens fit with slim padding so the sheet uses the width.
+const fitPhone = fitView(390, 844, 1600, 1280, 70, 212, 84, 12);
+assert.ok(Math.abs(fitPhone.scale - (390 - 84 - 12 - 16) / 1600) < 0.0001);
+assert.ok(fitPhone.x >= 84 && fitPhone.x + 1600 * fitPhone.scale <= 390 - 12);
 
 // Header title/subtitle never overlap, every layout.
 Object.keys(SPECS).forEach((layout) => {

@@ -1214,7 +1214,7 @@ check('download pills centered icon left, gear settings collapsible closed',
     && substr_count($html, 'pkcal-download__pill') === 2
     && substr_count($html, 'data-pkcal-download-main') === 1
     && str_contains($css, 'justify-content: center; gap: 10px;')
-    && str_contains($css, '.pkcal-download__pill { flex: 1 1 150px;')
+    && str_contains($css, '.pkcal-download__pill { flex: 1 1 0;')
     && str_contains($css, 'border-radius: 999px;')
     && str_contains($html, 'data-pkcal-download-trigger')
     && str_contains($html, 'data-pkcal-landing-export="pdf"')
@@ -1250,6 +1250,25 @@ check('download pills centered icon left, gear settings collapsible closed',
     && str_contains($css, '.pkcal-settings-panel[hidden] { display: none; }')
     && str_contains($canvasJs, 'dropdownNextIndex(index, event.key, items.length)')
     && str_contains($canvasJs, "event.key === 'Escape'"));
+check('usability audit: one-line download, stacked selectors, touch targets',
+    str_contains($css, 'flex-wrap: nowrap; align-items: center;')
+    && str_contains($css, '.pkcal-side-section .pkcal-landing-options {'
+        . "\n    grid-template-columns: minmax(0, 1fr);")
+    && str_contains($css, '.pkcal-download__item { display: flex;'
+        . ' align-items: center; gap: 10px;'
+        . "\n    min-height: 42px;")
+    && str_contains($css, 'min-height: 40px; padding: 9px 10px;')
+    && str_contains($css, '.pkcal-template-filter__btn { border: none;'
+        . ' border-radius: 6px;'
+        . "\n    min-height: 36px;")
+    && str_contains($css, '.pkcal-year-control__btn { width: 40px;'
+        . ' height: 40px;')
+    && str_contains($css, 'aspect-ratio: 4 / 3; object-fit: contain;')
+    && str_contains($css, '.pkcal-download__trigger:focus-visible {'
+        . "\n    outline: 2px solid #f4b942;")
+    && str_contains($canvasJs, 'const pad = viewportW < 760 ? 16 : 48;')
+    && str_contains($canvasJs,
+        "event.key === 'Escape' && !menu.hidden) setMenu(false);"));
 check('month name overrides beside day name overrides',
     substr_count($html, 'data-pkcal-month-name=') === 12
     && substr_count($html, 'data-pkcal-day-name=') === 7

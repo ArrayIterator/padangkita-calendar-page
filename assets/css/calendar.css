@@ -547,8 +547,9 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-dropdown__menu[hidden] { display: none; }
 .padangkita-calendar-page .pkcal-dropdown__option { width: 100%; box-sizing: border-box;
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; padding: 7px 10px; border: none; border-radius: 6px;
-    background: none; font: inherit; font-size: 13.5px; font-weight: 500;
+    gap: 10px; min-height: 40px; padding: 9px 10px; border: none;
+    border-radius: 6px; background: none; font: inherit; font-size: 13.5px;
+    font-weight: 500;
     line-height: 1.35; color: #eceef4; text-align: left; cursor: pointer;
     min-height: 34px;
     transition: background 130ms ease, color 130ms ease; }
@@ -951,9 +952,9 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
     padding: 0 8px; border-radius: 6px; background: #26272e;
     border: 1px solid #3a3b44; color: #eceef4;
     box-shadow: none; }
-.padangkita-calendar-page .pkcal-zoombar .pkcal-icon-btn { width: 30px; height: 30px; }
+.padangkita-calendar-page .pkcal-zoombar .pkcal-icon-btn { width: 34px; height: 34px; }
 .padangkita-calendar-page .pkcal-zoombar__slider { width: 110px; accent-color: #f4b942; cursor: pointer; }
-.padangkita-calendar-page .pkcal-zoombar__pct { min-width: 48px; height: 30px; border: none;
+.padangkita-calendar-page .pkcal-zoombar__pct { min-width: 48px; height: 34px; border: none;
     border-radius: 6px; background: transparent; color: #eceef4; font: inherit;
     font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums;
     cursor: pointer; }
@@ -1182,13 +1183,15 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-gallery h2 { margin: 0 0 16px; color: #052962; font-size: 24px; }
 .padangkita-calendar-page .pkcal-gallery__grid { display: grid; gap: 16px;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-.padangkita-calendar-page .pkcal-gallery__card { display: grid; gap: 10px; padding: 12px;
+.padangkita-calendar-page .pkcal-gallery__card { display: grid; gap: 10px;
+    align-content: start; padding: 12px;
     border: 1px solid #d7e0ec; border-radius: 6px; background: #fff;
     color: #052962; font: inherit; font-weight: 700; text-align: left;
     cursor: pointer; box-shadow: none;
     transition: background-color 150ms ease, border-color 150ms ease; }
 .padangkita-calendar-page .pkcal-gallery__card:hover { background: #eef3fa; border-color: #052962; }
-.padangkita-calendar-page .pkcal-gallery__canvas { width: 100%; height: auto; display: block;
+.padangkita-calendar-page .pkcal-gallery__canvas { width: 100%; height: auto;
+    aspect-ratio: 4 / 3; object-fit: contain; display: block;
     border: 1px solid #e5eaf2; background: #fff; }
 
 /* Editor overlay sits below the WordPress admin bar. */
@@ -1289,7 +1292,7 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-page:hover .pkcal-page__tools,
 .padangkita-calendar-page .pkcal-page:focus-within .pkcal-page__tools { opacity: 1; pointer-events: auto; }
 .padangkita-calendar-page .pkcal-page__tool { position: relative; display: grid; place-items: center;
-    width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px;
+    width: 32px; height: 32px; padding: 0; border: none; border-radius: 6px;
     background: transparent; color: #e8eef7; cursor: pointer; }
 .padangkita-calendar-page .pkcal-page__tool svg { width: 16px; height: 16px; display: block; }
 .padangkita-calendar-page .pkcal-page__tool:hover:not(:disabled),
@@ -1365,7 +1368,7 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-template-filter { display: flex; flex-wrap: wrap; gap: 6px;
     margin: 0 0 12px; }
 .padangkita-calendar-page .pkcal-template-filter__btn { border: none; border-radius: 6px;
-    padding: 7px 11px; background: #eef3fa; color: #33445e;
+    min-height: 36px; padding: 8px 12px; background: #eef3fa; color: #33445e;
     font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .padangkita-calendar-page .pkcal-template-filter__btn:hover { background: #dfe9f5; color: #052962; }
 .padangkita-calendar-page .pkcal-template-filter__btn.is-active { background: #052962; color: #fff; }
@@ -1420,7 +1423,7 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-side-section__body { display: grid; gap: 10px; padding: 2px 12px 12px; }
 .padangkita-calendar-page .pkcal-side-section__body[hidden] { display: none; }
 .padangkita-calendar-page .pkcal-side-section .pkcal-landing-options {
-    grid-template-columns: 1fr 1fr; gap: 8px; }
+    grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .padangkita-calendar-page .pkcal-side-toggles { display: grid; gap: 6px; }
 .padangkita-calendar-page .pkcal-side-toggles .pkcal-field--check { padding: 6px 10px;
     border-radius: 6px; }
@@ -1432,12 +1435,12 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
     border-radius: 6px; }
 .padangkita-calendar-page .pkcal-open-editor { min-height: 42px; padding: 8px 14px; font-size: 14px; }
 .padangkita-calendar-page .pkcal-action span { display: inline; margin-left: 6px; font-size: 12px; }
-.padangkita-calendar-page .pkcal-year-control__btn { width: 36px; height: 36px; font-size: 20px; }
+.padangkita-calendar-page .pkcal-year-control__btn { width: 40px; height: 40px; font-size: 20px; }
 .padangkita-calendar-page .pkcal-year-control__value { font-size: 17px; min-width: 48px; }
 .padangkita-calendar-page .pkcal-preview-pager { margin-top: 10px; gap: 10px; }
-.padangkita-calendar-page .pkcal-preview-pager .pkcal-btn { min-height: 36px; padding: 6px 14px;
+.padangkita-calendar-page .pkcal-preview-pager .pkcal-btn { min-height: 40px; padding: 6px 14px;
     font-size: 13px; }
-.padangkita-calendar-page .pkcal-gallery__more { min-height: 38px; }
+.padangkita-calendar-page .pkcal-gallery__more { min-height: 42px; }
 
 /* Editor settings panel floats at content height, not full height. */
 .padangkita-calendar-page .pkcal-panel { top: 64px; left: 80px; bottom: auto;
@@ -1488,7 +1491,7 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
     color: #33445e; border-color: #c3cedd; }
 .padangkita-calendar-page .pkcal-side-section .pkcal-landing-options .pkcal-field {
     grid-column: auto; min-width: 0; }
-.padangkita-calendar-page .pkcal-side-section .pkcal-dropdown__trigger { min-height: 36px;
+.padangkita-calendar-page .pkcal-side-section .pkcal-dropdown__trigger { min-height: 42px;
     padding: 6px 10px; font-size: 13px; }
 .padangkita-calendar-page .pkcal-year-control { flex-wrap: nowrap; min-width: 0; }
 .padangkita-calendar-page .pkcal-year-control__label { flex: 1; min-width: 0; }
@@ -1543,12 +1546,17 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 
 /* Download pills: centered, icon left of clear format text. */
 .padangkita-calendar-page .pkcal-download { position: relative; display: flex;
-    flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
-.padangkita-calendar-page .pkcal-download__pill { flex: 1 1 150px; min-width: 0;
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-width: 0;
+    flex-wrap: nowrap; align-items: center; justify-content: center; gap: 10px; }
+.padangkita-calendar-page .pkcal-download__pill { flex: 1 1 0; min-width: 0;
+    box-sizing: border-box; padding: 8px 8px; gap: 6px; font-size: 13.5px;
+    display: inline-flex; align-items: center; justify-content: center;
     border-radius: 999px; white-space: nowrap; }
 .padangkita-calendar-page .pkcal-download__pill svg { flex: none; }
-.padangkita-calendar-page .pkcal-download__trigger { flex: none; width: 44px; display: flex;
+.padangkita-calendar-page .pkcal-download__pill span { min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; }
+.padangkita-calendar-page .pkcal-download__trigger { flex: none; width: 44px;
+    box-sizing: border-box; display: flex;
     align-items: center; justify-content: center; padding: 0; line-height: 0;
     border-radius: 999px; min-height: 42px;
     border-left: 1px solid rgba(255,255,255,0.35); }
@@ -1558,7 +1566,8 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-download__chev svg { display: block; }
 .padangkita-calendar-page .pkcal-download__trigger[aria-expanded="true"] .pkcal-download__chev {
     transform: rotate(180deg); }
-.padangkita-calendar-page .pkcal-download__trigger:focus-visible,
+.padangkita-calendar-page .pkcal-download__trigger:focus-visible {
+    outline: 2px solid #f4b942; outline-offset: 2px; box-shadow: none; }
 .padangkita-calendar-page .pkcal-download__item:focus-visible { outline: none;
     box-shadow: none; }
 .padangkita-calendar-page .pkcal-download__menu { position: absolute; top: calc(100% + 6px);
@@ -1569,7 +1578,7 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-download__menu[hidden] { display: none; }
 .padangkita-calendar-page .pkcal-download__menu.is-up { top: auto; bottom: calc(100% + 6px); }
 .padangkita-calendar-page .pkcal-download__item { display: flex; align-items: center; gap: 10px;
-    min-height: 34px; padding: 7px 10px; border: none; border-radius: 6px;
+    min-height: 42px; padding: 7px 10px; border: none; border-radius: 6px;
     background: transparent; font: inherit; font-size: 13.5px;
     font-weight: 500; line-height: 1.35; color: #eceef4;
     text-align: left; cursor: pointer; }
@@ -1780,7 +1789,7 @@ body:has(.padangkita-calendar-page--scroll-lock) { overflow: hidden !important; 
 .padangkita-calendar-page .pkcal-dropdown__menu--light::-webkit-scrollbar-thumb {
     background: #c3cedd; }
 .padangkita-calendar-page .pkcal-dropdown__menu--light .pkcal-dropdown__option {
-    color: #202b3c; min-height: 34px; padding: 7px 10px; }
+    color: #202b3c; min-height: 40px; padding: 9px 10px; }
 .padangkita-calendar-page .pkcal-dropdown__menu--light .pkcal-dropdown__option:hover,
 .padangkita-calendar-page .pkcal-dropdown__menu--light .pkcal-dropdown__option:focus-visible {
     background: #eef3fa; color: #052962; }

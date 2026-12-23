@@ -1220,7 +1220,9 @@ function fitView(viewportW, viewportH, designW, designH, topInset,
     const right = Math.max(0, rightInset || 0);
     const availH = Math.max(120, viewportH - inset - bottom);
     const availW = Math.max(120, viewportW - left - right);
-    const scale = Math.min((availW - 48) / designW, (availH - 48) / designH);
+    const pad = viewportW < 760 ? 16 : 48;
+    const scale = Math.min((availW - pad) / designW,
+        (availH - pad) / designH);
     return { scale, x: left + (availW - designW * scale) / 2,
         y: inset + (availH - designH * scale) / 2 };
 }
@@ -2073,8 +2075,9 @@ function setupTool(root) {
         } else {
             if (app) app.style.height = '';
             if (editorOpen && state.pages && state.pages.length > 1) {
-                const availW = Math.max(200,
-                    viewport.clientWidth - leftInset - rightInset - 48);
+                const availW = Math.max(200, viewport.clientWidth
+                    - leftInset - rightInset
+                    - (viewport.clientWidth < 760 ? 16 : 48));
                 const availH = Math.max(160,
                     viewport.clientHeight - topInset - bottomInset - 24);
                 const scale = Math.min(1, availW / design.w,
@@ -8873,6 +8876,9 @@ function setupTool(root) {
             if (!menu.hidden && !downloadBox.contains(event.target)) {
                 setMenu(false);
             }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !menu.hidden) setMenu(false);
         });
     }
     /* Every icon button carries a native title tooltip matching
