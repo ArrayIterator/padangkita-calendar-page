@@ -44,6 +44,38 @@ final class Frontend
         return $robots;
     }
 
+    /*
+     * The editor page is a tool, not a page view: ad network
+     * scripts printed into wp_head/wp_footer by other plugins
+     * (Site Kit AdSense and friends) are removed so auto ads can
+     * never cover the canvas. The landing page keeps its ads.
+     */
+    public static function stripAds(string $html): string
+    {
+        $hosts = 'googlesyndication|doubleclick|googleads|adsbygoogle'
+            . '|amazon-adsystem|adnxs|criteo|taboola|outbrain';
+        $html = (string) preg_replace(
+            '#<!--[^>]*\bAdSense\b[^>]*-->.*?<!--[^>]*\bAdSense\b[^>]*-->#is',
+            '',
+            $html
+        );
+        $html = (string) preg_replace(
+            '#<script\b[^>]*\bsrc=["\'][^"\']*(?:' . $hosts . ')[^"\']*["\'][^>]*>\s*</script>#i',
+            '',
+            $html
+        );
+        $html = (string) preg_replace(
+            '#<link\b[^>]*\bhref=["\'][^"\']*(?:' . $hosts . ')[^"\']*["\'][^>]*>#i',
+            '',
+            $html
+        );
+        return (string) preg_replace(
+            '#<ins\b[^>]*\bclass=["\'][^"\']*\badsbygoogle\b[^"\']*["\'][^>]*>.*?</ins>#is',
+            '',
+            $html
+        );
+    }
+
     public static function isCalendarPage(): bool
     {
         if (!is_page()) {

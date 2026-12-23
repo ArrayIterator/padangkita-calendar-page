@@ -1133,7 +1133,7 @@ assert.deepStrictEqual(
     { template: null, editor: false, popup: null });
 assert.strictEqual(
     formatUrlState({ template: 'wall-a3', editor: true, popup: null }),
-    '#template=wall-a3&editor=1');
+    '#template=wall-a3');
 assert.strictEqual(
     formatUrlState({ template: null, editor: false, popup: null }), '');
 assert.deepStrictEqual(

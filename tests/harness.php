@@ -116,6 +116,16 @@ function wp_footer(): void
 {
     echo '<!--wp-footer-marker-->' . "\n";
 }
+function get_header(): void
+{
+    echo '<!--theme-header-marker-->';
+    wp_head();
+}
+function get_footer(): void
+{
+    echo '<!--theme-footer-marker-->';
+    wp_footer();
+}
 function have_posts(): bool
 {
     return $GLOBALS['loop'] < 1;
@@ -516,6 +526,18 @@ check('editor page body class', in_array('pkcal-editor-page',
     Frontend::bodyClass([]), true));
 unset($_GET['editor']);
 check('landing indexable', !Frontend::isEditorRequest() && Frontend::robots([]) === []);
+$adHtml = '<!-- Google AdSense snippet added by Site Kit -->'
+    . '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1"></script>'
+    . '<!-- End Google AdSense snippet added by Site Kit -->'
+    . '<link rel="dns-prefetch" href="//pagead2.googlesyndication.com" />'
+    . '<ins class="adsbygoogle" data-ad-client="ca-pub-1"></ins>'
+    . '<script src="https://www.googletagmanager.com/gtag/js?id=G-1"></script>';
+$strippedAds = Frontend::stripAds($adHtml);
+check('editor strips ad scripts, keeps analytics',
+    !str_contains($strippedAds, 'googlesyndication')
+    && !str_contains($strippedAds, 'adsbygoogle')
+    && str_contains($strippedAds, 'googletagmanager')
+    && str_contains($template, 'Frontend::stripAds'));
 check('own script is calendar-canvas', str_contains(
     $GLOBALS['wp_scripts']->registered[Frontend::SCRIPT]->src, 'calendar-canvas.js'));
 
@@ -562,6 +584,12 @@ check('no native select or color input in render', !str_contains($html, '<select
     && !str_contains($html, 'type="color"'));
 $canvasJs = file_get_contents(PKCAL_DIR . 'assets/js/calendar-canvas.js');
 $css = file_get_contents(PKCAL_DIR . 'assets/css/calendar.css');
+check('dark landing contrast for dark themes',
+    str_contains($css, 'html[data-color-scheme="dark"] .pkcal-shell')
+    && str_contains($css, '@media (prefers-color-scheme: dark)')
+    && str_contains($css, '--pkcal-landing-ink: #f2f2f0;')
+    && str_contains($css, '.pkcal-tool__title { color: var(--pkcal-landing-ink); }')
+    && str_contains($css, '.pkcal-side-section { background: var(--pkcal-landing-surface);'));
 check('no dashed lines in css', !str_contains($css, 'dashed'));
 check('flat buttons, no translate or scale theatrics',
     !str_contains($css, 'translateY(')
@@ -635,9 +663,11 @@ $GLOBALS['loop'] = 0;
 ob_start();
 include PKCAL_DIR . 'templates/calendar-page.php';
 $template = ob_get_clean();
-check('template wp_head and wp_footer run', str_contains($template, '<!--wp-head-marker-->')
+check('template theme header and footer run', str_contains($template, '<!--theme-header-marker-->')
+    && str_contains($template, '<!--theme-footer-marker-->')
+    && str_contains($template, '<!--wp-head-marker-->')
     && str_contains($template, '<!--wp-footer-marker-->'));
-check('template main landmark + H1', str_contains($template, '<main') && str_contains($template, '<h1'));
+check('template shell + H1', str_contains($template, 'pkcal-shell') && str_contains($template, '<h1'));
 check('template editor content SEO section', str_contains($template, 'pkcal-content')
     && str_contains($template, 'SEO copy about the calendar.'));
 check('template has no monthly holiday section', !str_contains($template, 'pkcal-seo-list')
@@ -1403,6 +1433,16 @@ check('current version lands in no_update for auto-update toggle',
     !isset($current->response[Updater::pluginFile()])
     && isset($current->no_update[Updater::pluginFile()])
     && $current->no_update[Updater::pluginFile()]->package === '');
+$GLOBALS['site_transients'][Updater::CACHE] = [];
+$offline = new stdClass();
+$offline->checked = [Updater::pluginFile() => PKCAL_VERSION];
+$offline->response = [];
+$offline = Updater::checkForUpdates($offline);
+check('unreachable GitHub keeps no_update auto-update flag',
+    !isset($offline->response[Updater::pluginFile()])
+    && isset($offline->no_update[Updater::pluginFile()])
+    && $offline->no_update[Updater::pluginFile()]->new_version === PKCAL_VERSION
+    && $offline->no_update[Updater::pluginFile()]->package === '');
 check('editor fit clears page strip, status chip above it',
     str_contains($canvasJs, "pagesHidden ? 64 : 212")
     && str_contains($css, '.pkcal-app.is-editor-open .pkcal-stage__status {')

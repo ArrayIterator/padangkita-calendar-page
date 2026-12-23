@@ -22,7 +22,11 @@ if ($pkcal_editor_page) {
 <head>
 <meta charset="<?php bloginfo('charset'); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<?php wp_head(); ?>
+<?php
+    ob_start();
+    wp_head();
+    echo Frontend::stripAds((string) ob_get_clean()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_head output, ad scripts removed.
+    ?>
 </head>
 <body <?php body_class(); ?>>
 <?php
@@ -51,7 +55,9 @@ if ($pkcal_editor_page) {
 </div>
 <?php
 if ($pkcal_editor_page) {
+    ob_start();
     wp_footer();
+    echo Frontend::stripAds((string) ob_get_clean()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_footer output, ad scripts removed.
     echo '</body></html>';
 } else {
     get_footer();

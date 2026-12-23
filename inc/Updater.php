@@ -62,7 +62,18 @@ final class Updater
         }
         $update = self::updateObject(self::remote(), PKCAL_VERSION);
         if ($update === null) {
-            return $transient;
+            // Keep the no_update entry even when GitHub cannot be
+            // reached, so WordPress keeps showing the auto-update
+            // toggle instead of dropping the plugin from the list.
+            $update = new stdClass();
+            $update->id = self::REPO_URL;
+            $update->slug = self::slug();
+            $update->plugin = $file;
+            $update->version = PKCAL_VERSION;
+            $update->new_version = PKCAL_VERSION;
+            $update->url = self::REPO_URL;
+            $update->package = '';
+            $update->compatibility = new stdClass();
         }
         if (version_compare($update->new_version, PKCAL_VERSION, '>')) {
             $transient->response = is_array($transient->response ?? null)
@@ -288,7 +299,12 @@ final class Updater
             }
         }
         $remote = self::fetchRelease() ?? self::fetchMain() ?? [];
-        set_site_transient(self::CACHE, $remote, self::CACHE_TTL);
+        if ($remote !== []) {
+            // A failed lookup is not cached: the next update check
+            // retries at once instead of hiding a new release for
+            // the whole cache window.
+            set_site_transient(self::CACHE, $remote, self::CACHE_TTL);
+        }
         return $remote;
     }
 
