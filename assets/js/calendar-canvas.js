@@ -526,7 +526,22 @@ function repairCoreElements(elements, defaults, g) {
     (elements || []).forEach((el) => { byId[el.id] = el; });
     return defaults.map((def) => {
         const existing = byId[def.id];
-        if (!existing || !existing.dirty) return def;
+        if (!existing) return def;
+        if (!existing.dirty) {
+            /* Geometry follows the layout, but visitor text is not
+             * geometry: a free-text year or caption must survive the
+             * swap to the fresh default element. */
+            const kept = { ...def };
+            if (existing.text !== undefined) kept.text = existing.text;
+            if (existing.customText !== undefined) {
+                kept.customText = existing.customText;
+            }
+            if (existing.hiddenByUser !== undefined) {
+                kept.hiddenByUser = existing.hiddenByUser;
+            }
+            kept.hidden = def.hidden || !!existing.hiddenByUser;
+            return kept;
+        }
         const valid = [existing.x, existing.y, existing.w, existing.h]
             .every(Number.isFinite) && existing.w > 0 && existing.h > 0;
         if (valid && existing.sheetW && existing.sheetH) {
@@ -3099,6 +3114,9 @@ function setupTool(root) {
                 && menu.hidden) {
                 event.preventDefault();
                 open();
+            } else if (event.key === 'Escape' && !menu.hidden) {
+                event.preventDefault();
+                close(true);
             }
         });
         options.forEach((option) => {
@@ -3108,7 +3126,9 @@ function setupTool(root) {
                 onPick(option.dataset.value);
             });
         });
-        wrapper.addEventListener('keydown', (event) => {
+        /* The open menu is portaled to body, so keys pressed on a
+         * focused option never bubble through the wrapper. */
+        menu.addEventListener('keydown', (event) => {
             if (menu.hidden) return;
             const index = options.indexOf(document.activeElement);
             if (event.key === 'Escape') {
@@ -3446,6 +3466,8 @@ function setupTool(root) {
                 return;
             } else if (key.indexOf('dayName') === 0) {
                 state.dayNames[Number(key.slice(7))] = String(value).trim();
+            } else if (key.indexOf('monthName') === 0) {
+                state.monthNames[Number(key.slice(9))] = String(value).trim();
             } else {
                 state[key] = value;
                 if (pageOptionKeys.indexOf(key) !== -1) {
@@ -3569,6 +3591,7 @@ function setupTool(root) {
                     ? !state.blank : !!state[key];
             }
             else if (key.indexOf('dayName') === 0) input.value = state.dayNames[Number(key.slice(7))];
+            else if (key.indexOf('monthName') === 0) input.value = state.monthNames[Number(key.slice(9))];
             else if (state[key] !== undefined) input.value = state[key];
         });
         root.querySelectorAll('[data-pkcal-dropdown]').forEach((dropdown) => {
@@ -3891,6 +3914,73 @@ function setupTool(root) {
             window.location.search));
     }
 
+    /*
+     * Double-click is detected from pointer events on the overlay:
+     * startDrag preventDefaults pointerdown, which suppresses the
+     * compatibility click/dblclick events, the selection frame
+     * covers the element divs once a section is selected, and
+     * renderOverlay recreates both between the two clicks. Enter
+     * the section, and open text editing when the hit element is
+     * text.
+     */
+    function handleElementDoubleClick(event, fallback) {
+        if (!editorIsOpen()) return;
+        if (inlineEditor && !inlineEditor.hidden) return;
+        if (event.target.dataset
+            && (event.target.dataset.handle
+                || event.target.dataset.rotate)) return;
+        const point = stagePoint(event);
+        const resolved = point && resolveClickElement(
+            state.elements, point.x, point.y);
+        const target = resolved || fallback;
+        if (!target) return;
+        const key = elementGroupKey(target);
+        const entered = !key || enteredGroupKey === key;
+        if (!entered) enterGroup(target);
+        if (!target.locked && (entered || isTextElement(target))
+            && (isTextElement(target) || isCaptionElement(target))) {
+            openTextEdit(target);
+        }
+    }
+    if (overlay) {
+        let tapDown = null;
+        let lastTap = null;
+        /* Capture: startDrag stops pointerdown propagation. */
+        overlay.addEventListener('pointerdown', (event) => {
+            const hit = event.target.closest
+                && event.target.closest(
+                    '.pkcal-element, .pkcal-selection-box');
+            tapDown = event.button === 0 && !event.shiftKey && !spaceHeld
+                && hit && !(event.target.dataset
+                    && (event.target.dataset.handle
+                        || event.target.dataset.rotate))
+                ? { x: event.clientX, y: event.clientY } : null;
+        }, true);
+        overlay.addEventListener('pointerup', (event) => {
+            if (!tapDown || event.button !== 0) return;
+            const down = tapDown;
+            tapDown = null;
+            if (Math.hypot(event.clientX - down.x,
+                event.clientY - down.y) > 6) {
+                lastTap = null;
+                return;
+            }
+            const now = Date.now();
+            if (lastTap && now - lastTap.time < 450
+                && Math.hypot(event.clientX - lastTap.x,
+                    event.clientY - lastTap.y) < 24) {
+                lastTap = null;
+                handleElementDoubleClick(event, elementById(selectedId));
+                return;
+            }
+            lastTap = { time: now, x: event.clientX, y: event.clientY };
+        }, true);
+        overlay.addEventListener('pointercancel', () => {
+            tapDown = null;
+            lastTap = null;
+        });
+    }
+
     function renderOverlay() {
         if (!overlay || dragging) return;
         /* Landing is a read-only preview: no selection, handles, or
@@ -3970,20 +4060,6 @@ function setupTool(root) {
                     div.appendChild(rotate);
                 }
                 div.addEventListener('pointerdown', (event) => startDrag(event, el, div));
-                div.addEventListener('dblclick', (event) => {
-                    const point = stagePoint(event);
-                    const resolved = point && resolveClickElement(
-                        state.elements, point.x, point.y);
-                    const target = resolved || el;
-                    const key = elementGroupKey(target);
-                    if (key && enteredGroupKey !== key) {
-                        enterGroup(target);
-                        return;
-                    }
-                    if (isTextElement(target) || isCaptionElement(target)) {
-                        openTextEdit(target);
-                    }
-                });
                 overlay.appendChild(div);
             });
         if (selectedIds.length > 1 || enteredGroupKey) {
@@ -5003,6 +5079,17 @@ function setupTool(root) {
         inlineEditor.style.opacity = String(elementOpacity(el));
         inlineEditor.hidden = false;
         draw(canvas, Math.max(2, window.devicePixelRatio || 1));
+        /* The redraw swaps a non-dirty core element for a fresh
+         * default object; edit the live one, not the orphan. */
+        const live = elementById(el.id);
+        if (live && live !== el) {
+            delete el.editing;
+            live.editing = true;
+            inlineElement = live;
+            inlineEditor.style.left = live.x + 'px';
+            inlineEditor.style.top = live.y + 'px';
+            inlineEditor.style.width = live.w + 'px';
+        }
         renderOverlay();
         inlineEditor.focus();
         inlineEditor.select();
@@ -5016,6 +5103,12 @@ function setupTool(root) {
         el.dirty = true;
         delete el.editing;
         syncTextState(el);
+        const live = elementById(el.id);
+        if (live && live !== el) {
+            live.text = el.text;
+            live.dirty = true;
+            syncTextState(live);
+        }
         inlineSession = null;
         inlineElement = null;
         if (inlineEditor) inlineEditor.hidden = true;
@@ -5034,6 +5127,12 @@ function setupTool(root) {
             inlineEditor.style.height = inlineElement.h + 'px';
             syncTextState(inlineElement);
             draw(canvas, Math.max(2, window.devicePixelRatio || 1));
+            const live = elementById(inlineElement.id);
+            if (live && live !== inlineElement) {
+                delete inlineElement.editing;
+                live.editing = true;
+                inlineElement = live;
+            }
         });
         inlineEditor.addEventListener('keydown', (event) => {
             event.stopPropagation();
@@ -7893,7 +7992,18 @@ function setupTool(root) {
         const items = Array.from(menu.querySelectorAll(
             '[data-pkcal-landing-export]'));
         function setMenu(open, focusItem) {
+            menu.classList.remove('is-up');
             menu.hidden = !open;
+            if (open) {
+                /* Flip above the button when the menu would run past
+                 * the viewport bottom and fits above instead. */
+                const rect = menu.getBoundingClientRect();
+                const box = downloadBox.getBoundingClientRect();
+                if (rect.bottom > window.innerHeight - 8
+                    && box.top - rect.height - 6 >= 8) {
+                    menu.classList.add('is-up');
+                }
+            }
             trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
             if (open && focusItem !== undefined && items.length) {
                 const index = focusItem < 0 ? items.length - 1 : focusItem;

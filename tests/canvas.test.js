@@ -741,6 +741,15 @@ const scaledCore = repairCoreElements(placedCore, shotDefaults,
     { ...shotGeometry, w: shotGeometry.w * 2, h: shotGeometry.h * 2 });
 assert.strictEqual(scaledCore.find((el) => el.id === 'calendar').w,
     2200, 'placement scales with sheet, never reset');
+const freeYearCore = shotDefaults.map((el) => ({ ...el }));
+Object.assign(freeYearCore.find((el) => el.id === 'year'),
+    { text: 'My Year', customText: true, dirty: false });
+const keptYear = repairCoreElements(freeYearCore, shotDefaults,
+    shotGeometry).find((el) => el.id === 'year');
+assert.strictEqual(keptYear.text, 'My Year',
+    'non-dirty core swap keeps free-text year');
+assert.strictEqual(keptYear.customText, true,
+    'non-dirty core swap keeps customText flag');
 const fittedWidget = fitElementToSheet(
     { id: 'calendar-1', type: 'calendar', x: 800, y: 900, w: 900, h: 800 },
     shotGeometry);

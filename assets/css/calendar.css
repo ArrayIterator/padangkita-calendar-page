@@ -1584,6 +1584,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     border-radius: 6px; background: #26272e; color: #eceef4;
     box-shadow: none; }
 .pkcal-download__menu[hidden] { display: none; }
+.pkcal-download__menu.is-up { top: auto; bottom: calc(100% + 6px); }
 .pkcal-download__item { display: flex; align-items: center; gap: 10px;
     min-height: 34px; padding: 7px 10px; border: none; border-radius: 6px;
     background: transparent; font: inherit; font-size: 13.5px;

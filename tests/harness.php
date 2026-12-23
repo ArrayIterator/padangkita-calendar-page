@@ -1080,6 +1080,13 @@ check('download split button, gear settings collapsible closed',
     && str_contains($css, '.pkcal-settings-panel[hidden] { display: none; }')
     && str_contains($canvasJs, 'dropdownNextIndex(index, event.key, items.length)')
     && str_contains($canvasJs, "event.key === 'Escape'"));
+check('month name overrides beside day name overrides',
+    substr_count($html, 'data-pkcal-month-name=') === 12
+    && substr_count($html, 'data-pkcal-day-name=') === 7
+    && str_contains($html, 'data-pkcal-setting="monthName0"')
+    && str_contains($html, 'data-pkcal-setting="monthName11"')
+    && str_contains($canvasJs, "key.indexOf('monthName') === 0")
+    && str_contains($canvasJs, 'state.monthNames[Number(key.slice(9))]'));
 check('all templates popup search filter backdrop esc',
     str_contains($html, 'data-pkcal-gallery-more data-pkcal-templates-open')
     && str_contains($html, 'All templates')

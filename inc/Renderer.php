@@ -1733,6 +1733,13 @@ final class Renderer
         }
         $html .= self::group(__('Day names', $t), false, 'names', $names);
 
+        $months = '<p class="pkcal-field__hint">'
+            . esc_html__('Leave empty to use the language default.', $t) . '</p>';
+        foreach (self::monthNames('en') as $i => $label) {
+            $months .= self::text('monthName' . $i, $label, '', 'data-pkcal-month-name="' . $i . '"');
+        }
+        $html .= self::group(__('Month names', $t), false, 'names', $months);
+
         $html .= '</div><div class="pkcal-panel__foot">'
             . '<button type="button" class="pkcal-btn pkcal-btn--ghost" data-pkcal-reset>'
             . esc_html__('Reset to start', $t) . '</button></div>';

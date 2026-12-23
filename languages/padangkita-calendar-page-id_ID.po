@@ -1572,6 +1572,9 @@ msgstr "Kosongkan untuk memakai bahasa bawaan."
 msgid "Day names"
 msgstr "Nama hari"
 
+msgid "Month names"
+msgstr "Nama bulan"
+
 #: inc/Renderer.php:1613
 msgid "Reset to start"
 msgstr "Atur ulang ke awal"

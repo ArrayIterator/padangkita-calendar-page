@@ -1560,6 +1560,9 @@ msgstr ""
 msgid "Day names"
 msgstr ""
 
+msgid "Month names"
+msgstr ""
+
 #: inc/Renderer.php:1613
 msgid "Reset to start"
 msgstr ""
