@@ -20,7 +20,8 @@ final class Plugin
         add_filter('theme_page_templates', [Frontend::class, 'pageTemplates']);
         add_filter('template_include', [Frontend::class, 'templateInclude'], 99);
         add_action('wp_enqueue_scripts', [Frontend::class, 'enqueue'], PHP_INT_MAX);
-        add_action('wp_print_footer_scripts', [Frontend::class, 'stripThemeFooterScripts'], 0);
+        add_filter('body_class', [Frontend::class, 'bodyClass']);
+        add_filter('wp_robots', [Frontend::class, 'robots']);
         add_filter('document_title_parts', [Frontend::class, 'documentTitleParts'], PHP_INT_MAX);
     }
 

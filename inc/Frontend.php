@@ -27,6 +27,23 @@ final class Frontend
         return self::isCalendarPage() ? PKCAL_DIR . 'templates/calendar-page.php' : $template;
     }
 
+    public static function isEditorRequest(): bool
+    {
+        return self::isCalendarPage()
+            && isset($_GET['editor']) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view switch.
+            && sanitize_text_field(wp_unslash($_GET['editor'])) === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view switch.
+    }
+
+    /** @param array<string, bool|string> $robots */
+    public static function robots(array $robots): array
+    {
+        if (self::isEditorRequest()) {
+            $robots['noindex'] = true;
+            $robots['nofollow'] = true;
+        }
+        return $robots;
+    }
+
     public static function isCalendarPage(): bool
     {
         if (!is_page()) {
@@ -37,81 +54,35 @@ final class Frontend
     }
 
     /*
-     * Only theme assets are dequeued on the landing template, so the
-     * calendar keeps its own design. Core assets (admin bar, block
-     * library, dashicons), other plugins' assets, and wp_head/wp_footer
-     * output (SEO meta and the like) stay exactly as WordPress and the
-     * site configured them. Runs last on wp_enqueue_scripts; a theme
-     * asset is any enqueued style/script whose source URL lives inside
-     * the child or parent theme directory.
+     * The landing page keeps the theme header and footer, so theme
+     * assets stay enqueued; the plugin only adds its own. The opened
+     * editor covers the page as a fullscreen overlay.
      */
     public static function enqueue(): void
     {
         if (!self::isCalendarPage()) {
             return;
         }
-        self::stripThemeAssets();
         wp_enqueue_style(self::STYLE, PKCAL_URL . 'assets/css/calendar.css', [], PKCAL_VERSION);
         wp_enqueue_script(self::SCRIPT, PKCAL_URL . 'assets/js/calendar-canvas.js', [], PKCAL_VERSION, true);
     }
 
-    /*
-     * A theme can enqueue straight into the footer after
-     * wp_enqueue_scripts; strip theme scripts once more before they
-     * print. Core and plugin footer scripts are untouched.
-     */
-    public static function stripThemeFooterScripts(): void
-    {
-        if (!self::isCalendarPage()) {
-            return;
-        }
-        global $wp_scripts;
-        self::stripThemeFrom($wp_scripts, 'wp_dequeue_script', 'wp_deregister_script');
-    }
-
-    private static function stripThemeAssets(): void
-    {
-        global $wp_styles, $wp_scripts;
-        self::stripThemeFrom($wp_styles, 'wp_dequeue_style', 'wp_deregister_style');
-        self::stripThemeFrom($wp_scripts, 'wp_dequeue_script', 'wp_deregister_script');
-    }
-
     /**
-     * @param mixed $registry WP_Styles or WP_Scripts.
+     * The theme prints body_class() in its header; the calendar page
+     * adds its own class for the landing and editor styles.
+     *
+     * @param string[] $classes
+     * @return string[]
      */
-    private static function stripThemeFrom($registry, string $dequeue, string $deregister): void
+    public static function bodyClass(array $classes): array
     {
-        if (!is_object($registry) || !isset($registry->registered)) {
-            return;
-        }
-        foreach ($registry->registered as $handle => $asset) {
-            if (is_object($asset) && isset($asset->src) && self::isThemeSrc((string) $asset->src)) {
-                $dequeue($handle);
-                $deregister($handle);
+        if (self::isCalendarPage()) {
+            $classes[] = 'pkcal-body';
+            if (self::isEditorRequest()) {
+                $classes[] = 'pkcal-editor-page';
             }
         }
-    }
-
-    public static function isThemeSrc(string $src): bool
-    {
-        $srcPath = self::urlPath($src);
-        if ($srcPath === '') {
-            return false;
-        }
-        foreach ([get_stylesheet_directory_uri(), get_template_directory_uri()] as $dirUri) {
-            $dirPath = rtrim(self::urlPath((string) $dirUri), '/');
-            if ($dirPath !== '' && str_starts_with($srcPath, $dirPath . '/')) {
-                return true;
-            }
-            // Themes also generate combined assets outside the theme
-            // directory (uploads/<theme-slug>/combined-....css), so a
-            // path segment equal to the theme slug counts as theme too.
-            $slug = basename($dirPath);
-            if ($slug !== '' && str_contains($srcPath, '/' . $slug . '/')) {
-                return true;
-            }
-        }
-        return false;
+        return $classes;
     }
 
     /**
@@ -135,12 +106,6 @@ final class Frontend
             $clean['site'] = $site;
         }
         return $clean;
-    }
-
-    private static function urlPath(string $url): string
-    {
-        $path = parse_url(trim($url), PHP_URL_PATH);
-        return is_string($path) ? $path : '';
     }
 
     public static function today(): DateTimeImmutable

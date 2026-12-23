@@ -144,9 +144,9 @@ IndexedDB the design lives for the visit only and the tool says so.
 
 - `wp_head()` / `wp_footer()` run normally: SEO plugin meta, canonical
   and schema, and Site Kit scripts inject as usual.
-- Only theme assets are dequeued on the landing template, including
-  combined assets a theme generates under `uploads/<theme-slug>/`.
-  Core and other plugin assets stay.
+- The theme header and footer wrap the landing page like any other
+  page, with theme assets kept; only the opened editor is a
+  fullscreen overlay without them.
 - H1 is the page title, document title stays clean, semantic
   landmarks, canvas has `role="img"` and an aria-label, and a
   a server-rendered month grid fallback gives search engines and

@@ -1668,7 +1668,6 @@ function pdfSafeText(text) {
 function formatUrlState(urlState) {
     const params = new URLSearchParams();
     if (urlState.template) params.set('template', urlState.template);
-    if (urlState.editor) params.set('editor', '1');
     if (urlState.popup) params.set('popup', urlState.popup);
     const text = params.toString();
     return text ? '#' + text : '';
@@ -3942,7 +3941,9 @@ function setupTool(root) {
     }
 
     /*
-     * Shareable URL state in the hash: template, editor, popup.
+     * Shareable URL state: editor in the query string (the server
+     * serves it without theme header/footer, noindex), template and
+     * popup in the hash.
      * User actions push one history entry each, so Back and
      * Forward walk template, editor and popup changes. Applying
      * a URL never writes one back.
@@ -3952,7 +3953,9 @@ function setupTool(root) {
         const hash = formatUrlState(urlState);
         if (hash === window.location.hash) return;
         const query = new URLSearchParams(window.location.search);
-        ['template', 'editor', 'popup'].forEach((key) => query.delete(key));
+        ['template', 'popup'].forEach((key) => query.delete(key));
+        if (urlState.editor) query.set('editor', '1');
+        else query.delete('editor');
         const search = query.toString();
         const url = window.location.pathname
             + (search ? '?' + search : '') + hash;
@@ -8299,6 +8302,12 @@ function setupTool(root) {
     });
 
     function setEditorOpen(open) {
+        if (!open && document.body.classList.contains('pkcal-editor-page')) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('editor');
+            window.location.assign(url.toString());
+            return;
+        }
         const app = root.querySelector('[data-pkcal-app]');
         const opener = root.querySelector('[data-pkcal-open-editor]');
         if (!app) return;
@@ -8328,6 +8337,18 @@ function setupTool(root) {
         btn.addEventListener('click', () => setEditorOpen(true)));
     root.querySelectorAll('[data-pkcal-close-editor]').forEach((btn) =>
         btn.addEventListener('click', () => setEditorOpen(false)));
+    /* Touch has no hover: tap the preview to show the fullscreen
+     * icons, tap again (or anywhere else) to hide them. */
+    document.addEventListener('pointerdown', (event) => {
+        const app = root.querySelector('[data-pkcal-app]');
+        if (!app || app.classList.contains('is-editor-open')) return;
+        if (event.target.closest('.pkcal-preview-actions')) return;
+        if (app.contains(event.target)) {
+            app.classList.toggle('is-preview-actions-visible');
+        } else {
+            app.classList.remove('is-preview-actions-visible');
+        }
+    });
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         const app = root.querySelector('[data-pkcal-app]');

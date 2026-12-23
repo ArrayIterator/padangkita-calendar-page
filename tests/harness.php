@@ -5,7 +5,7 @@ declare(strict_types=1);
 /*
  * Local harness with WordPress stubs. Run: php tests/harness.php
  * Proves holiday data, supported country/language settings, theme-only
- * dequeue, SEO shell, panel markup, and AJAX without a WP install.
+ * header/footer shell, SEO shell, panel markup, and AJAX without a WP install.
  */
 
 define('ABSPATH', '/tmp/');
@@ -487,7 +487,7 @@ check('ajax current year rejected under custom past range',
     (Ajax::payload('id', 2026)['error'] ?? '') === 'year_not_supported');
 $GLOBALS['option'] = [];
 
-// Theme-only dequeue incl uploads/<slug>/ combined.
+// Theme header/footer wrap the landing: theme assets stay.
 $GLOBALS['wp_styles']->add('theme-style', 'https://example.test/wp-content/themes/koperasikita/app.css');
 $GLOBALS['wp_styles']->add('theme-combined', 'https://example.test/wp-content/uploads/koperasikita/combined-abc.css');
 $GLOBALS['wp_styles']->add('wp-block-library', 'https://example.test/wp-includes/css/block.css');
@@ -495,14 +495,27 @@ $GLOBALS['wp_styles']->add('seo-css', 'https://example.test/wp-content/plugins/s
 $GLOBALS['wp_scripts']->add('theme-app', 'https://example.test/wp-content/themes/koperasikita/app.js');
 $GLOBALS['wp_scripts']->add('site-kit', 'https://example.test/wp-content/plugins/google-site-kit/js.js');
 Frontend::enqueue();
-check('theme + combined dequeued', !isset($GLOBALS['wp_styles']->registered['theme-style'])
-    && !isset($GLOBALS['wp_styles']->registered['theme-combined'])
-    && !isset($GLOBALS['wp_scripts']->registered['theme-app']));
+check('theme + combined kept for header/footer', isset($GLOBALS['wp_styles']->registered['theme-style'])
+    && isset($GLOBALS['wp_styles']->registered['theme-combined'])
+    && isset($GLOBALS['wp_scripts']->registered['theme-app']));
 check('core/plugin/own kept', isset($GLOBALS['wp_styles']->registered['wp-block-library'])
     && isset($GLOBALS['wp_styles']->registered['seo-css'])
     && isset($GLOBALS['wp_scripts']->registered['site-kit'])
     && isset($GLOBALS['wp_styles']->registered[Frontend::STYLE])
     && isset($GLOBALS['wp_scripts']->registered[Frontend::SCRIPT]));
+check('body class added for theme header', in_array('pkcal-body',
+    Frontend::bodyClass(['page']), true));
+$template = (string) file_get_contents(PKCAL_DIR . 'templates/calendar-page.php');
+check('landing uses theme header and footer', str_contains($template, 'get_header();')
+    && str_contains($template, 'get_footer();')
+    && !str_contains($template, 'pkcal-footer'));
+$_GET['editor'] = '1';
+check('editor query request detected', Frontend::isEditorRequest());
+check('editor query noindex', Frontend::robots([]) === ['noindex' => true, 'nofollow' => true]);
+check('editor page body class', in_array('pkcal-editor-page',
+    Frontend::bodyClass([]), true));
+unset($_GET['editor']);
+check('landing indexable', !Frontend::isEditorRequest() && Frontend::robots([]) === []);
 check('own script is calendar-canvas', str_contains(
     $GLOBALS['wp_scripts']->registered[Frontend::SCRIPT]->src, 'calendar-canvas.js'));
 
@@ -963,7 +976,7 @@ check('page first preview, editor overlay on demand',
     && str_contains($canvasJs, 'setEditorOpen(true)')
     && str_contains($canvasJs, 'setEditorOpen(false)')
     && str_contains($css, '.pkcal-app.is-editor-open { position: fixed;')
-    && str_contains($css, 'body.pkcal-body { margin: 0; overflow: auto;'));
+    && str_contains($css, 'body.pkcal-body { overflow: auto; }'));
 check('landing preview clean, editor stage only when open',
     str_contains($css, '.pkcal-app:not(.is-editor-open) { background: transparent;')
     && str_contains($css, '.pkcal-app:not(.is-editor-open) .pkcal-viewport::before { content: none; }')
@@ -1239,6 +1252,9 @@ check('center hover actions and full page gallery pagination',
     && str_contains($css, 'width: 48px; height: 48px; padding: 0;')
     && str_contains($html, 'data-pkcal-preview-thumbs')
     && str_contains($css, '.pkcal-app:hover .pkcal-preview-actions')
+    && str_contains($css, '.pkcal-app:focus-within .pkcal-preview-actions')
+    && str_contains($css, '.pkcal-app.is-preview-actions-visible .pkcal-preview-actions')
+    && str_contains($css, '.pkcal-shell { width: 100%; max-width: none;')
     && str_contains($css, '.pkcal-preview-thumb.is-active')
     && str_contains($canvasJs, "event.key === 'ArrowLeft'")
     && str_contains($canvasJs, "event.key === 'ArrowRight'"));

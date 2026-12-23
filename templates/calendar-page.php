@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Padangkita\CalendarPage\Frontend;
 use Padangkita\CalendarPage\Renderer;
 
 if (!defined('ABSPATH')) {
@@ -9,27 +10,33 @@ if (!defined('ABSPATH')) {
 }
 
 /*
- * Landing page shell for the client-side calendar tool. wp_head() and
- * wp_footer() run normally so core and other plugins (Site Kit, SEO)
- * print their assets and meta; only theme assets are dequeued (see
- * Frontend::enqueue). Customization happens in the builder panel on
- * this page, in the visitor's browser.
+ * Landing page for the client-side calendar tool. The theme header
+ * and footer wrap the landing page like any other page; only the
+ * opened editor is a fullscreen overlay without them. Customization
+ * happens in the builder panel on this page, in the visitor's browser.
  */
-?><!DOCTYPE html>
+$pkcal_editor_page = Frontend::isEditorRequest();
+if ($pkcal_editor_page) {
+    ?><!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 <head>
 <meta charset="<?php bloginfo('charset'); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <?php wp_head(); ?>
 </head>
-<body <?php body_class('pkcal-body'); ?>>
-<main class="pkcal-shell">
+<body <?php body_class(); ?>>
+<?php
+} else {
+    get_header();
+}
+?>
+<div class="pkcal-shell">
     <?php
     // Page editor content is indexable SEO copy in the landing grid,
     // beside the sticky preview, so the calendar stays in view while
     // the article scrolls.
     $pkcal_article = '';
-    while (have_posts()) {
+    while (!$pkcal_editor_page && have_posts()) {
         the_post();
         if (trim((string) get_the_content()) !== '') {
             ob_start();
@@ -41,10 +48,11 @@ if (!defined('ABSPATH')) {
     }
     echo Renderer::render(get_the_title(), $pkcal_article); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes every value; article is filtered page content.
     ?>
-    <footer class="pkcal-footer">
-        <a href="<?php echo esc_url(home_url('/')); ?>"><?php echo esc_html(get_bloginfo('name')); ?></a>
-    </footer>
-</main>
-<?php wp_footer(); ?>
-</body>
-</html>
+</div>
+<?php
+if ($pkcal_editor_page) {
+    wp_footer();
+    echo '</body></html>';
+} else {
+    get_footer();
+}

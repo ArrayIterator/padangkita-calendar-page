@@ -1145,7 +1145,7 @@ body.pkcal-scroll-lock { overflow: hidden !important; }
  * the editor opens as a fullscreen overlay on demand. */
 html:has(body.pkcal-body), body.pkcal-body { height: auto; overflow: auto;
     overscroll-behavior: auto; }
-body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
+body.pkcal-body { overflow: auto; }
 .pkcal-shell { position: static; max-width: 1120px; margin: 0 auto;
     padding: 28px 20px 48px; }
 .pkcal-tool { height: auto; }
@@ -1211,7 +1211,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app:not(.is-editor-open) .pkcal-stage__status { display: none; }
 
 /* Landing: template sidebar, clean main preview, direct actions. */
-.pkcal-shell { max-width: 1280px; }
+.pkcal-shell { width: 100%; max-width: none; box-sizing: border-box; }
 .pkcal-tool__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .pkcal-download-default { min-height: 52px; padding: 13px 28px;
     font-size: 16px; background: #f4b942; color: #17181c;
@@ -1634,7 +1634,8 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     transform: translate(-50%, -50%); opacity: 0; pointer-events: none;
     transition: opacity 150ms ease; }
 .pkcal-app:hover .pkcal-preview-actions,
-.pkcal-app:focus-within .pkcal-preview-actions { opacity: 1;
+.pkcal-app:focus-within .pkcal-preview-actions,
+.pkcal-app.is-preview-actions-visible .pkcal-preview-actions { opacity: 1;
     pointer-events: auto; }
 .pkcal-preview-actions__btn { display: inline-flex; align-items: center;
     justify-content: center; width: 48px; height: 48px; padding: 0;
@@ -1646,7 +1647,9 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 .pkcal-app.is-editor-open .pkcal-preview-actions,
 .pkcal-app.is-preview .pkcal-preview-actions { display: none; }
 @media (hover: none) {
-    .pkcal-preview-actions { opacity: 0.85; pointer-events: auto; }
+    .pkcal-preview-actions { opacity: 0; pointer-events: none; }
+    .pkcal-app.is-preview-actions-visible .pkcal-preview-actions {
+        opacity: 1; pointer-events: auto; }
 }
 
 /* Full page gallery: thumbnail pagination above the arrows. */
