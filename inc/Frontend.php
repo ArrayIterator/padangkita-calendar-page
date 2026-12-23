@@ -77,28 +77,77 @@ final class Frontend
     }
 
     /*
-     * The editor page is a tool, not a page view: ad network
-     * scripts printed into wp_head/wp_footer by other plugins
-     * (Site Kit AdSense and friends) are removed so auto ads can
-     * never cover the canvas. The landing page keeps its ads.
+     * The builder is standalone: theme, core, and other plugin
+     * assets do not exist there. Only the builder stylesheet and
+     * script stay enqueued; the landing page keeps everything.
+     */
+    public static function isolateBuilderAssets(): void
+    {
+        if (!self::isEditorRequest()) {
+            return;
+        }
+        global $wp_styles, $wp_scripts;
+        $styleDone = is_object($wp_styles)
+            && isset($wp_styles->done) && is_array($wp_styles->done)
+            && in_array(self::STYLE, $wp_styles->done, true);
+        $scriptDone = is_object($wp_scripts)
+            && isset($wp_scripts->done) && is_array($wp_scripts->done)
+            && in_array(self::SCRIPT, $wp_scripts->done, true);
+        if (!$styleDone) {
+            wp_enqueue_style(self::STYLE, PKCAL_URL . 'assets/css/calendar.css', [], PKCAL_VERSION);
+        }
+        if (!$scriptDone) {
+            wp_enqueue_script(self::SCRIPT, PKCAL_URL . 'assets/js/calendar-canvas.js', [], PKCAL_VERSION, true);
+        }
+        if (is_object($wp_styles) && isset($wp_styles->registered)
+            && is_array($wp_styles->registered)) {
+            foreach (array_keys($wp_styles->registered) as $handle) {
+                if ($handle !== self::STYLE) {
+                    wp_dequeue_style((string) $handle);
+                    wp_deregister_style((string) $handle);
+                }
+            }
+        }
+        if (is_object($wp_scripts) && isset($wp_scripts->registered)
+            && is_array($wp_scripts->registered)) {
+            foreach (array_keys($wp_scripts->registered) as $handle) {
+                if ($handle !== self::SCRIPT) {
+                    wp_dequeue_script((string) $handle);
+                    wp_deregister_script((string) $handle);
+                }
+            }
+        }
+    }
+
+    /*
+     * Enqueue isolation cannot stop a plugin echoing a tag straight
+     * into wp_head/wp_footer, so the builder document also drops
+     * every printed style/script tag except its own two assets.
+     * Meta, canonical, and icon links are not assets and stay.
      */
     public static function stripAds(string $html): string
     {
-        $hosts = 'googlesyndication|doubleclick|googleads|adsbygoogle'
-            . '|amazon-adsystem|adnxs|criteo|taboola|outbrain';
-        $html = (string) preg_replace(
-            '#<!--[^>]*\bAdSense\b[^>]*-->.*?<!--[^>]*\bAdSense\b[^>]*-->#is',
-            '',
+        $html = (string) preg_replace('#<style\b[^>]*>.*?</style>#is', '', $html);
+        $html = (string) preg_replace_callback(
+            '#<script\b[^>]*>.*?</script>#is',
+            static function (array $match): string {
+                return str_contains($match[0], 'assets/js/calendar-canvas.js')
+                    ? $match[0] : '';
+            },
             $html
         );
-        $html = (string) preg_replace(
-            '#<script\b[^>]*\bsrc=["\'][^"\']*(?:' . $hosts . ')[^"\']*["\'][^>]*>\s*</script>#i',
-            '',
-            $html
-        );
-        $html = (string) preg_replace(
-            '#<link\b[^>]*\bhref=["\'][^"\']*(?:' . $hosts . ')[^"\']*["\'][^>]*>#i',
-            '',
+        $html = (string) preg_replace_callback(
+            '#<link\b[^>]*>#i',
+            static function (array $match): string {
+                if (str_contains($match[0], 'assets/css/calendar.css')
+                    || str_contains($match[0], 'assets/js/calendar-canvas.js')) {
+                    return $match[0];
+                }
+                return preg_match(
+                    '/\brel=["\'][^"\']*\b(?:stylesheet|modulepreload|preload|dns-prefetch|preconnect)\b/i',
+                    $match[0]
+                ) ? '' : $match[0];
+            },
             $html
         );
         return (string) preg_replace(
@@ -119,12 +168,16 @@ final class Frontend
 
     /*
      * The landing page keeps the theme header and footer, so theme
-     * assets stay enqueued; the plugin only adds its own. The opened
-     * editor covers the page as a fullscreen overlay.
+     * assets stay enqueued there. The builder document enqueues
+     * only its own stylesheet and script.
      */
     public static function enqueue(): void
     {
         if (!self::isCalendarPage()) {
+            return;
+        }
+        if (self::isEditorRequest()) {
+            self::isolateBuilderAssets();
             return;
         }
         wp_enqueue_style(self::STYLE, PKCAL_URL . 'assets/css/calendar.css', [], PKCAL_VERSION);

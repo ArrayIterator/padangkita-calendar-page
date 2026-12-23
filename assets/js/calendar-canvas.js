@@ -421,8 +421,7 @@ function defaultElements(state, g) {
         ? Math.max(34, Math.min(
             headerBoxH - titleSize - subtitleSize - 48, headerBoxH * 0.3))
         : headerBoxH * 0.16);
-    const subtitleY = titleY + titleSize
-        + (headerBoxH >= 120 ? 36 : headerBoxH * 0.14);
+    const subtitleY = titleY + Math.round(titleSize) + subtitleGap(titleSize);
     const textZone = { yeargrid: 0.56, modular: 0.5, blackposter: 0.52,
         redframe: 0.48, numerals: 0.56, hero: 0.56, editorial: 0.72,
         bauhaus: 0.52, neon: 0.56, pastel: 0.68, botanical: 0.54,
@@ -619,10 +618,12 @@ function stripBackgroundElements(elements) {
 }
 
 /*
- * Saved designs can carry subtitle positions from older geometry
- * where it sat on the title baseline. Push it clear of the title
- * descenders, keeping a visible gap at the actual title size.
+ * The subtitle sits just under the title: enough room for title
+ * descenders, no dead band between the two lines.
  */
+function subtitleGap(titleSize) {
+    return Math.round(Math.max(10, Math.min(18, (titleSize || 24) * 0.28)));
+}
 /*
  * Layer order covers real elements only. The global background
  * sits under the sheet and has no layer, selection, or group.
@@ -694,7 +695,8 @@ function fixSubtitleGap(elements) {
     const title = (elements || []).find((el) => el.id === 'title');
     const subtitle = (elements || []).find((el) => el.id === 'subtitle');
     if (title && subtitle) {
-        const minY = title.y + (title.fontSize || 64) + 44;
+        const minY = title.y + (title.fontSize || 64)
+            + subtitleGap(title.fontSize || 64);
         if (subtitle.y < minY) subtitle.y = minY;
     }
     return elements;

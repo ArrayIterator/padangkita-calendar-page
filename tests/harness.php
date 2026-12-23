@@ -258,11 +258,17 @@ $GLOBALS['wp_styles'] = new StubRegistry();
 $GLOBALS['wp_scripts'] = new StubRegistry();
 function wp_enqueue_style(string $handle, string $src = '', array $deps = [], $ver = false): void
 {
-    $GLOBALS['wp_styles']->add($handle, $src);
+    $GLOBALS['wp_styles']->registered[$handle] = new StubAsset($src);
+    if (!in_array($handle, $GLOBALS['wp_styles']->queue, true)) {
+        $GLOBALS['wp_styles']->queue[] = $handle;
+    }
 }
 function wp_enqueue_script(string $handle, string $src = '', array $deps = [], $ver = false, bool $footer = false): void
 {
-    $GLOBALS['wp_scripts']->add($handle, $src);
+    $GLOBALS['wp_scripts']->registered[$handle] = new StubAsset($src);
+    if (!in_array($handle, $GLOBALS['wp_scripts']->queue, true)) {
+        $GLOBALS['wp_scripts']->queue[] = $handle;
+    }
 }
 function wp_dequeue_style(string $handle): void
 {
@@ -530,6 +536,12 @@ check('editor query noindex', Frontend::robots([]) === ['noindex' => true, 'nofo
 check('editor page body class', in_array('pkcal-editor-page',
     Frontend::bodyClass([]), true));
 check('editor hides admin bar', Frontend::showAdminBar(true) === false);
+Frontend::enqueue();
+check('builder enqueues only its own css and js',
+    array_keys($GLOBALS['wp_styles']->registered) === [Frontend::STYLE]
+    && array_keys($GLOBALS['wp_scripts']->registered) === [Frontend::SCRIPT]
+    && $GLOBALS['wp_styles']->queue === [Frontend::STYLE]
+    && $GLOBALS['wp_scripts']->queue === [Frontend::SCRIPT]);
 unset($_GET['editor']);
 check('landing indexable', !Frontend::isEditorRequest() && Frontend::robots([]) === []);
 check('landing keeps admin bar', Frontend::showAdminBar(true) === true
@@ -539,13 +551,24 @@ $adHtml = '<!-- Google AdSense snippet added by Site Kit -->'
     . '<!-- End Google AdSense snippet added by Site Kit -->'
     . '<link rel="dns-prefetch" href="//pagead2.googlesyndication.com" />'
     . '<ins class="adsbygoogle" data-ad-client="ca-pub-1"></ins>'
-    . '<script src="https://www.googletagmanager.com/gtag/js?id=G-1"></script>';
+    . '<script src="https://www.googletagmanager.com/gtag/js?id=G-1"></script>'
+    . '<style>.theme{color:red}</style>'
+    . '<link rel="stylesheet" href="https://example.test/theme.css">'
+    . '<link rel="canonical" href="https://example.test/calendar/">'
+    . '<link rel="stylesheet" id="pkcal-calendar-css" href="https://example.test/wp-content/plugins/padangkita-calendar-page/assets/css/calendar.css?ver=1">'
+    . '<script id="pkcal-calendar-js" src="https://example.test/wp-content/plugins/padangkita-calendar-page/assets/js/calendar-canvas.js?ver=1"></script>';
 $strippedAds = Frontend::stripAds($adHtml);
-check('editor strips ad scripts, keeps analytics',
+check('builder prints only its own css and js tags',
     !str_contains($strippedAds, 'googlesyndication')
     && !str_contains($strippedAds, 'adsbygoogle')
-    && str_contains($strippedAds, 'googletagmanager')
-    && str_contains($template, 'Frontend::stripAds'));
+    && !str_contains($strippedAds, 'googletagmanager')
+    && !str_contains($strippedAds, 'theme.css')
+    && !str_contains($strippedAds, '.theme{')
+    && str_contains($strippedAds, 'assets/css/calendar.css')
+    && str_contains($strippedAds, 'assets/js/calendar-canvas.js')
+    && str_contains($strippedAds, 'rel="canonical"')
+    && str_contains($template, 'Frontend::stripAds')
+    && substr_count($template, 'Frontend::isolateBuilderAssets();') === 2);
 check('own script is calendar-canvas', str_contains(
     $GLOBALS['wp_scripts']->registered[Frontend::SCRIPT]->src, 'calendar-canvas.js'));
 

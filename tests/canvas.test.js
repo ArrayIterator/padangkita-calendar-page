@@ -367,8 +367,9 @@ Object.keys(SPECS).forEach((layout) => {
         const title = els.find((el) => el.id === 'title');
         const sub = els.find((el) => el.id === 'subtitle');
         const head = els.find((el) => el.id === 'headerImage');
-        assert.ok(sub.y >= title.y + title.fontSize + 34,
-            layout + ' subtitle below title baseline');
+        assert.ok(sub.y >= title.y + title.fontSize + 10
+            && sub.y <= title.y + title.fontSize + 18,
+            layout + ' subtitle just below title baseline');
         assert.ok(sub.y + sub.h <= head.y + head.h + 1,
             layout + ' subtitle inside header');
         assert.ok(title.y >= head.y + 30, layout + ' title below accent bar');
@@ -488,11 +489,12 @@ const stale = [
     { id: 'subtitle', type: 'subtitle', y: 172, fontSize: 20 }
 ];
 fixSubtitleGap(stale);
-assert.strictEqual(stale[1].y, 106 + 64 + 44);
+assert.strictEqual(stale[1].y, 106 + 64 + 18);
 const subtitleCapTop = stale[1].y + stale[1].fontSize * 0.3;
 const titleDescender = stale[0].y + stale[0].fontSize * 1.26;
-assert.ok(subtitleCapTop - titleDescender >= 24,
-    'visible gap below title descenders');
+assert.ok(subtitleCapTop - titleDescender >= 6
+    && subtitleCapTop - titleDescender <= 14,
+    'subtitle sits just below title descenders');
 const roomy = [
     { id: 'title', type: 'title', y: 56, fontSize: 64 },
     { id: 'subtitle', type: 'subtitle', y: 220, fontSize: 20 }

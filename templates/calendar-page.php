@@ -23,6 +23,7 @@ if ($pkcal_editor_page) {
 <meta charset="<?php bloginfo('charset'); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <?php
+    Frontend::isolateBuilderAssets();
     ob_start();
     wp_head();
     echo Frontend::stripAds((string) ob_get_clean()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_head output, ad scripts removed.
@@ -55,6 +56,7 @@ if ($pkcal_editor_page) {
 </div>
 <?php
 if ($pkcal_editor_page) {
+    Frontend::isolateBuilderAssets();
     ob_start();
     wp_footer();
     echo Frontend::stripAds((string) ob_get_clean()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_footer output, ad scripts removed.
