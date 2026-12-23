@@ -1411,7 +1411,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     font-size: 15px; font-weight: 800; color: #052962; text-align: left;
     cursor: pointer; border-radius: 6px; }
 .pkcal-side-section__toggle:focus-visible,
-.pkcal-settings-toggle:focus-visible, .pkcal-fullscreen-btn:focus-visible {
+.pkcal-settings-toggle:focus-visible {
     outline: none; box-shadow: none; }
 .pkcal-side-section__chev { width: 8px; height: 8px; flex: none;
     border-right: 2px solid #8aa0ba; border-bottom: 2px solid #8aa0ba;
@@ -1450,29 +1450,11 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     .pkcal-export { left: auto; right: 8px; }
 }
 
-/* Full page preview: flat expand icon, hover/focus only,
- * read-only sheet with the pager inside. */
-.pkcal-fullscreen-btn { position: absolute; top: 12px; right: 12px;
-    z-index: 37; display: inline-flex; align-items: center;
-    justify-content: center; width: 40px; height: 40px; padding: 0;
-    border: none; border-radius: 6px; background: transparent;
-    color: #ffffff; cursor: pointer; opacity: 0; pointer-events: none;
-    transition: opacity 150ms ease; }
-.pkcal-fullscreen-btn { background: rgba(23,24,28,0.88); }
-.pkcal-fullscreen-btn:hover { background: #052962; }
-.pkcal-app:hover .pkcal-fullscreen-btn,
-.pkcal-app:focus-within .pkcal-fullscreen-btn,
-.pkcal-fullscreen-btn:focus-visible { opacity: 1; pointer-events: auto; }
-.pkcal-app.is-editor-open .pkcal-fullscreen-btn { top: 76px; right: 14px;
-    color: #ffffff; }
-.pkcal-app.is-preview .pkcal-fullscreen-btn,
+/* Full page preview: read-only sheet with the pager inside.
+ * Entry is the centered hover actions only. */
 .pkcal-app.is-preview .pkcal-pages,
 .pkcal-app.is-preview .pkcal-export,
 .pkcal-app.is-preview .pkcal-topbar-expand { display: none !important; }
-@media (hover: none) {
-    .pkcal-fullscreen-btn { opacity: 0.55; pointer-events: auto; }
-    .pkcal-fullscreen-btn:active { opacity: 1; }
-}
 .pkcal-main.is-fullscreen-preview { position: fixed; inset: 0;
     z-index: 9997; background: #17181c; }
 .pkcal-main.is-fullscreen-preview .pkcal-app { background: #17181c; }
@@ -1741,8 +1723,6 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
 @media (max-width: 760px) {
     .pkcal-topbar .pkcal-toolbar { max-width: 100%; }
 }
-.pkcal-app.is-editor-open .pkcal-fullscreen-btn {
-    top: calc(var(--pkcal-topbar-h, 52px) + 12px); }
 .pkcal-app.is-editor-open .pkcal-zoombar { bottom: 164px; }
 .pkcal-app.is-editor-open.is-pages-hidden .pkcal-zoombar {
     bottom: 14px; }
@@ -1895,8 +1875,7 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
         calc((100vh - 220px) * 1.368)); }
 /* Hover actions wait for the first frame: no floating icons over
  * a blank or skeleton sheet. */
-.pkcal-app.is-canvas-loading .pkcal-preview-actions,
-.pkcal-app.is-canvas-loading .pkcal-fullscreen-btn {
+.pkcal-app.is-canvas-loading .pkcal-preview-actions {
     opacity: 0 !important; pointer-events: none !important; }
 .pkcal-app.is-canvas-loading .pkcal-canvas-box { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
@@ -1937,3 +1916,25 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     .pkcal-popup__card--templates .pkcal-tpl__bar { gap: 10px; }
     .pkcal-tpl__current-meta { line-height: 1.35; }
 }
+
+/* Preview close is an X icon only. The whole preview surface
+ * opts out of browser touch gestures so one-finger pan,
+ * two-finger pinch and double-tap reach the pointer handlers
+ * instead of page zoom or pull-to-refresh. */
+.pkcal-preview-exit { display: none !important; }
+.pkcal-app.is-preview .pkcal-preview-exit { position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    z-index: 10000; display: inline-flex !important;
+    align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0; border: none;
+    border-radius: 50%; background: rgba(23,24,28,0.88);
+    color: #ffffff; cursor: pointer; }
+.pkcal-app.is-preview .pkcal-preview-exit:hover { background: #052962; }
+.pkcal-app.is-preview .pkcal-preview-exit:focus-visible {
+    background: #052962; outline: 2px solid #f4b942; outline-offset: 2px; }
+.pkcal-app.is-preview .pkcal-viewport,
+.pkcal-app.is-preview .pkcal-transform,
+.pkcal-app.is-preview .pkcal-canvas-box,
+.pkcal-app.is-preview .pkcal-canvas { touch-action: none;
+    overscroll-behavior: none; }

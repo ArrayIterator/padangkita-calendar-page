@@ -3901,7 +3901,7 @@ function setupTool(root) {
                 closePopup(root.querySelector('[data-pkcal-history]'));
             }
             if (previewApi) {
-                previewApi.set(next.popup === 'preview', false);
+                previewApi.set(next.popup === 'preview', false, true);
             }
         } finally {
             applyingUrl = false;
@@ -6560,55 +6560,101 @@ function setupTool(root) {
 
         let previewReturnFocus = null;
         let previewNative = false;
-        function setPreview(on, native) {
-            if (!app) return;
-            const was = app.classList.contains('is-preview');
-            if (on === was) return;
+        let previewPushedHistory = false;
+        let previewClosing = false;
+        function teardownPreview() {
             const main = root.querySelector('.pkcal-main');
-            app.classList.toggle('is-preview', on);
-            if (main) main.classList.toggle('is-fullscreen-preview', on);
+            app.classList.remove('is-preview');
+            if (main) main.classList.remove('is-fullscreen-preview');
             const exit = root.querySelector('[data-pkcal-preview-exit]');
-            if (exit) exit.hidden = !on;
-            const fullBtn = root.querySelector('[data-pkcal-fullscreen]');
-            if (fullBtn) {
-                fullBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-            }
+            if (exit) exit.hidden = true;
             selectedIds = []; selectedId = null; enteredGroupKey = null;
             renderOverlay();
             renderPreviewPager();
-            lockScroll(on);
-            if (on) {
-                previewReturnFocus = document.activeElement;
-                if (native !== false && main && main.requestFullscreen
-                    && !document.fullscreenElement) {
-                    const request = main.requestFullscreen();
-                    if (request && request.catch) request.catch(() => {});
-                }
-                if (exit) exit.focus({ preventScroll: true });
-            } else {
-                if (document.fullscreenElement && document.exitFullscreen) {
-                    const exitRequest = document.exitFullscreen();
-                    if (exitRequest && exitRequest.catch) {
-                        exitRequest.catch(() => {});
-                    }
-                }
-                if (previewReturnFocus && previewReturnFocus.focus) {
-                    previewReturnFocus.focus({ preventScroll: true });
-                }
-                previewReturnFocus = null;
+            lockScroll(false);
+            if (previewReturnFocus && previewReturnFocus.focus) {
+                previewReturnFocus.focus({ preventScroll: true });
             }
+            previewReturnFocus = null;
             requestAnimationFrame(fitStage);
-            setUrlState({ popup: on ? 'preview' : null });
+        }
+        function exitNativeFullscreen() {
+            if (!document.fullscreenElement || !document.exitFullscreen) {
+                return false;
+            }
+            const request = document.exitFullscreen();
+            if (request && request.catch) request.catch(() => {});
+            return true;
+        }
+        /*
+         * Back minimizes the preview. Opening from a click pushes
+         * one history entry, so Back (popstate) or leaving native
+         * fullscreen (Android Back / Esc) closes the preview and
+         * consumes that entry instead of stacking a new one that
+         * Forward would reopen. A preview opened from the URL
+         * itself owns no entry: closing replaces the hash.
+         */
+        function closePreview(viaHistory) {
+            if (!app.classList.contains('is-preview') || previewClosing) {
+                return;
+            }
+            previewClosing = true;
+            const pushed = previewPushedHistory;
+            previewPushedHistory = false;
+            if (viaHistory) {
+                previewNative = false;
+                teardownPreview();
+                exitNativeFullscreen();
+            } else if (document.fullscreenElement) {
+                /* fullscreenchange finishes the close below. */
+                previewPushedHistory = pushed;
+                if (!exitNativeFullscreen()) {
+                    previewPushedHistory = false;
+                    teardownPreview();
+                    if (pushed) window.history.back();
+                    else setUrlState({ popup: null }, false);
+                }
+            } else {
+                teardownPreview();
+                if (pushed) window.history.back();
+                else setUrlState({ popup: null }, false);
+            }
+            previewClosing = false;
+        }
+        function setPreview(on, native, viaHistory) {
+            if (!app) return;
+            const was = app.classList.contains('is-preview');
+            if (!on) {
+                if (was) closePreview(viaHistory);
+                return;
+            }
+            if (on === was) return;
+            const main = root.querySelector('.pkcal-main');
+            app.classList.add('is-preview');
+            if (main) main.classList.add('is-fullscreen-preview');
+            const exit = root.querySelector('[data-pkcal-preview-exit]');
+            if (exit) exit.hidden = false;
+            selectedIds = []; selectedId = null; enteredGroupKey = null;
+            renderOverlay();
+            renderPreviewPager();
+            lockScroll(true);
+            previewReturnFocus = document.activeElement;
+            previewPushedHistory = !viaHistory
+                && urlState.popup !== 'preview';
+            if (native !== false && main && main.requestFullscreen
+                && !document.fullscreenElement) {
+                const request = main.requestFullscreen();
+                if (request && request.catch) request.catch(() => {});
+            }
+            if (exit) exit.focus({ preventScroll: true });
+            requestAnimationFrame(fitStage);
+            setUrlState({ popup: 'preview' });
         }
         previewApi = { set: setPreview };
         const preview = root.querySelector('[data-pkcal-preview]');
         const previewExit = root.querySelector('[data-pkcal-preview-exit]');
         if (preview) preview.addEventListener('click', () => setPreview(true));
         if (previewExit) previewExit.addEventListener('click', () => setPreview(false));
-        const fullscreenBtn = root.querySelector('[data-pkcal-fullscreen]');
-        if (fullscreenBtn) {
-            fullscreenBtn.addEventListener('click', () => setPreview(true));
-        }
         const fullscreenCenter = root.querySelector(
             '[data-pkcal-fullscreen-center]');
         if (fullscreenCenter) {
@@ -6624,10 +6670,18 @@ function setupTool(root) {
             const main = root.querySelector('.pkcal-main');
             if (document.fullscreenElement) {
                 previewNative = document.fullscreenElement === main;
-            } else if (previewNative) {
-                /* Esc left native fullscreen: close the preview too. */
+            } else if (previewNative
+                && app.classList.contains('is-preview')) {
+                /* Android Back / Esc left native fullscreen:
+                 * minimize the preview and consume its entry. */
                 previewNative = false;
-                setPreview(false);
+                const pushed = previewPushedHistory;
+                previewPushedHistory = false;
+                teardownPreview();
+                if (pushed) window.history.back();
+                else setUrlState({ popup: null }, false);
+            } else {
+                previewNative = false;
             }
             requestAnimationFrame(fitStage);
         });
@@ -6672,13 +6726,10 @@ function setupTool(root) {
                         + '.pkcal-zoombar,.pkcal-popup,'
                         + '[data-pkcal-preview-exit]');
                 if (chrome) return;
-                if (previewIsOpen()) {
-                    if (event.button === 0 || event.button === 1) {
-                        event.preventDefault();
-                        startPan(event);
-                    }
-                    return;
-                }
+                /* Preview pan/pinch/double-tap is one gesture
+                 * handler below; a separate pan here would fight
+                 * the second finger of a pinch. */
+                if (previewIsOpen()) return;
                 const emptyStage = event.target === viewport
                     || event.target.hasAttribute('data-pkcal-transform')
                     || event.target.hasAttribute('data-pkcal-canvas-box')
@@ -6709,49 +6760,130 @@ function setupTool(root) {
                     viewport.clientHeight, design.w, design.h);
                 applyView();
             }, { passive: false });
+            /*
+             * Preview touch: one finger pans, two fingers pinch
+             * zoom around their midpoint and pan with it, double
+             * tap toggles fit / 100%. Mouse drag pans the same
+             * way. touch-action: none on the preview surface
+             * (CSS) keeps the browser from taking the gesture
+             * over as page zoom, which used to cancel these
+             * pointer events on mobile.
+             */
             const pointers = new Map();
-            let pinchDistance = 0;
-            viewport.addEventListener('pointerdown', (event) => {
-                if (!editorIsOpen() && !previewIsOpen()) return;
-                pointers.set(event.pointerId, event);
-                if (pointers.size === 2) {
-                    const [a, b] = [...pointers.values()];
-                    pinchDistance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-                }
-            });
-            viewport.addEventListener('pointermove', (event) => {
-                if (!pointers.has(event.pointerId)) return;
-                pointers.set(event.pointerId, event);
-                if (pointers.size === 2 && pinchDistance > 0) {
-                    const [a, b] = [...pointers.values()];
-                    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-                    const rect = viewport.getBoundingClientRect();
-                    viewTouched = true;
-                    view = clampView(zoomAt(view,
-                        (a.clientX + b.clientX) / 2 - rect.left,
-                        (a.clientY + b.clientY) / 2 - rect.top,
-                        distance / pinchDistance),
-                        viewport.clientWidth, viewport.clientHeight,
-                        design.w, design.h);
-                    pinchDistance = distance;
-                    applyView();
-                }
-            });
-            ['pointerup', 'pointercancel'].forEach((name) =>
-                viewport.addEventListener(name, (event) => pointers.delete(event.pointerId)));
-            viewport.addEventListener('dblclick', (event) => {
-                if (!previewIsOpen()) return;
+            let pinch = null;
+            let lastTap = null;
+            let doubleTapAt = 0;
+            function previewChrome(event) {
+                return event.target.closest
+                    && event.target.closest('.pkcal-zoombar,'
+                        + '[data-pkcal-preview-exit],.pkcal-preview-pager');
+            }
+            function togglePreviewZoom(clientX, clientY) {
                 const rect = viewport.getBoundingClientRect();
                 if (view.scale > 0.95) {
                     fitStage();
                     return;
                 }
                 viewTouched = true;
-                view = clampView(zoomAt(view, event.clientX - rect.left,
-                    event.clientY - rect.top, 1 / view.scale),
+                view = clampView(zoomAt(view, clientX - rect.left,
+                    clientY - rect.top, 1 / view.scale),
                     viewport.clientWidth, viewport.clientHeight,
                     design.w, design.h);
                 applyView();
+            }
+            viewport.addEventListener('pointerdown', (event) => {
+                if (!previewIsOpen() || previewChrome(event)) return;
+                if (event.pointerType === 'mouse'
+                    && event.button !== 0 && event.button !== 1) return;
+                event.preventDefault();
+                try {
+                    viewport.setPointerCapture(event.pointerId);
+                } catch (err) { /* capture is best effort */ }
+                pointers.set(event.pointerId, {
+                    x: event.clientX, y: event.clientY,
+                    startX: event.clientX, startY: event.clientY,
+                    time: event.timeStamp, type: event.pointerType
+                });
+                if (pointers.size === 2) {
+                    const [a, b] = [...pointers.values()];
+                    pinch = {
+                        distance: Math.hypot(a.x - b.x, a.y - b.y),
+                        midX: (a.x + b.x) / 2,
+                        midY: (a.y + b.y) / 2
+                    };
+                    lastTap = null;
+                }
+            });
+            viewport.addEventListener('pointermove', (event) => {
+                if (!previewIsOpen() || !pointers.has(event.pointerId)) {
+                    return;
+                }
+                event.preventDefault();
+                const prev = pointers.get(event.pointerId);
+                pointers.set(event.pointerId, { ...prev,
+                    x: event.clientX, y: event.clientY });
+                viewTouched = true;
+                if (pointers.size === 2 && pinch) {
+                    const [a, b] = [...pointers.values()];
+                    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+                    const midX = (a.x + b.x) / 2;
+                    const midY = (a.y + b.y) / 2;
+                    const rect = viewport.getBoundingClientRect();
+                    if (pinch.distance > 0 && distance > 0) {
+                        view = zoomAt(view, midX - rect.left,
+                            midY - rect.top, distance / pinch.distance);
+                    }
+                    view = clampView({ ...view,
+                        x: view.x + midX - pinch.midX,
+                        y: view.y + midY - pinch.midY },
+                        viewport.clientWidth, viewport.clientHeight,
+                        design.w, design.h);
+                    pinch = { distance, midX, midY };
+                } else if (pointers.size === 1) {
+                    view = clampView({ ...view,
+                        x: view.x + event.clientX - prev.x,
+                        y: view.y + event.clientY - prev.y },
+                        viewport.clientWidth, viewport.clientHeight,
+                        design.w, design.h);
+                } else {
+                    return;
+                }
+                applyView();
+            });
+            ['pointerup', 'pointercancel'].forEach((name) =>
+                viewport.addEventListener(name, (event) => {
+                    const start = pointers.get(event.pointerId);
+                    pointers.delete(event.pointerId);
+                    if (pointers.size < 2) pinch = null;
+                    if (name !== 'pointerup' || !start
+                        || start.type === 'mouse' || pointers.size) {
+                        return;
+                    }
+                    const quick = event.timeStamp - start.time < 300;
+                    const still = Math.hypot(
+                        event.clientX - start.startX,
+                        event.clientY - start.startY) < 12;
+                    if (!quick || !still) {
+                        lastTap = null;
+                        return;
+                    }
+                    if (lastTap
+                        && event.timeStamp - lastTap.time < 350
+                        && Math.hypot(event.clientX - lastTap.x,
+                            event.clientY - lastTap.y) < 48) {
+                        lastTap = null;
+                        doubleTapAt = event.timeStamp;
+                        togglePreviewZoom(event.clientX, event.clientY);
+                    } else {
+                        lastTap = { x: event.clientX, y: event.clientY,
+                            time: event.timeStamp };
+                    }
+                }));
+            viewport.addEventListener('dblclick', (event) => {
+                if (!previewIsOpen()) return;
+                /* Touch double-tap already toggled above. */
+                if (event.timeStamp - doubleTapAt < 600) return;
+                togglePreviewZoom(event.clientX, event.clientY);
             });
         }
         let fitTimer = null;

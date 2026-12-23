@@ -336,6 +336,24 @@ check('custom range max span 50', $wide['yearTo'] - $wide['yearFrom'] === 50);
 check('years ahead clamped 1-10', Admin::sanitize(['yearsAhead' => 99])['yearsAhead'] === 10
     && Admin::sanitize(['yearsAhead' => 0])['yearsAhead'] === 1);
 check('bad year mode falls back', Admin::sanitize(['yearMode' => 'nope'])['yearMode'] === 'ahead');
+$GLOBALS['option'] = [];
+$tz = new DateTimeZone('Asia/Jakarta');
+check('default year auto next year in December under 31 days left',
+    Admin::defaults()['defaultYearMode'] === 'auto'
+    && Admin::defaultYear(new DateTimeImmutable('2026-11-30', $tz)) === 2026
+    && Admin::defaultYear(new DateTimeImmutable('2026-12-01', $tz)) === 2027
+    && Admin::defaultYear(new DateTimeImmutable('2026-12-22', $tz)) === 2027
+    && Admin::sanitize(['defaultYearMode' => 'nope'])['defaultYearMode'] === 'auto');
+$GLOBALS['option'] = ['defaultYearMode' => 'current'];
+check('default year current mode stays current in December',
+    Admin::defaultYear(new DateTimeImmutable('2026-12-22', $tz)) === 2026);
+$GLOBALS['option'] = ['defaultYearMode' => 'next'];
+check('default year next mode always next year',
+    Admin::defaultYear(new DateTimeImmutable('2026-06-15', $tz)) === 2027);
+$GLOBALS['option'] = ['yearMode' => 'this_year', 'defaultYearMode' => 'auto'];
+check('default year clamped to supported years',
+    Admin::defaultYear(new DateTimeImmutable('2026-12-22', $tz)) === 2026);
+$GLOBALS['option'] = [];
 
 // English is the default initial language when supported.
 $GLOBALS['option'] = ['countries' => ['id', 'us'], 'languages' => ['en', 'id']];
@@ -960,7 +978,8 @@ $GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id']];
 $siteDefaults = Renderer::defaults('Kalender');
 check('default title is site title, subtitle blank',
     $siteDefaults['headerTitle'] === 'Padangkita'
-    && $siteDefaults['subtitle'] === '');
+    && $siteDefaults['subtitle'] === ''
+    && $siteDefaults['year'] === 2027);
 $GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
     'defaultTitle' => '  <b>Judul Admin</b>  ',
     'defaultSubtitle' => '  <i>Sub Admin</i>  '];
@@ -975,6 +994,8 @@ $adminHtml = ob_get_clean();
 check('admin default text fields rendered',
     str_contains($adminHtml, '[defaultTitle]')
     && str_contains($adminHtml, '[defaultSubtitle]')
+    && str_contains($adminHtml, '[defaultYearMode]')
+    && str_contains($adminHtml, 'Automatic: next year in December')
     && str_contains($adminHtml, 'placeholder="Padangkita"'));
 $GLOBALS['option'] = [];
 
@@ -999,7 +1020,7 @@ check('canvas skeleton server printed, removed after first paint',
     && str_contains($css, '.pkcal-canvas-skeleton { position: absolute;')
     && str_contains($css, '.pkcal-canvas-skeleton.is-done { opacity: 0; }')
     && str_contains($css,
-        '.pkcal-app.is-canvas-loading .pkcal-preview-actions,'));
+        '.pkcal-app.is-canvas-loading .pkcal-preview-actions {'));
 
 check('landing country and language custom dropdowns',
     substr_count($html, 'data-pkcal-setting="country"') >= 2
@@ -1019,20 +1040,36 @@ check('landing preview read-only, year changeable',
     && str_contains($canvasJs, 'function setYear(year)')
     && str_contains($canvasJs, "overlay.innerHTML = '';"));
 
-check('full page preview hover button, esc, pager, read-only',
-    str_contains($html, 'data-pkcal-fullscreen')
-    && str_contains($html, 'Full page preview')
-    && str_contains($html, 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7')
-    && str_contains($css, 'border: none; border-radius: 6px; background: transparent;')
-    && str_contains($css, '.pkcal-fullscreen-btn { opacity: 0.55; pointer-events: auto; }')
-    && str_contains($css, '.pkcal-app:hover .pkcal-fullscreen-btn')
-    && str_contains($css, '.pkcal-app:focus-within .pkcal-fullscreen-btn')
+check('full page preview center actions only, esc, pager, read-only',
+    !str_contains($html, 'data-pkcal-fullscreen"')
+    && !str_contains($html, 'pkcal-fullscreen-btn')
+    && !str_contains($css, 'pkcal-fullscreen-btn')
+    && str_contains($html, 'data-pkcal-fullscreen-center')
+    && str_contains($html, 'data-pkcal-fullpage')
+    && str_contains($css, '.pkcal-preview-actions { position: absolute; left: 50%; top: 50%;')
     && str_contains($css, '.pkcal-main.is-fullscreen-preview .pkcal-preview-pager')
     && str_contains($canvasJs, 'requestFullscreen')
     && str_contains($canvasJs, 'fullscreenchange')
     && str_contains($canvasJs, "event.key === 'Escape' && app && app.classList.contains('is-preview')")
     && str_contains($canvasJs, 'renderPreviewPager();')
     && str_contains($css, '.pkcal-app.is-preview .pkcal-overlay'));
+check('preview close X icon, back minimizes, touch pinch',
+    str_contains($html, 'data-pkcal-preview-exit hidden')
+    && str_contains($html, 'aria-label="Exit preview"')
+    && str_contains($html, 'title="Exit preview"')
+    && str_contains($html, 'M18 6 6 18M6 6l12 12')
+    && !str_contains($html, '>Exit preview</button>')
+    && str_contains($css, '.pkcal-app.is-preview .pkcal-preview-exit')
+    && str_contains($css, 'width: 44px; height: 44px; padding: 0; border: none;')
+    && str_contains($canvasJs, 'previewPushedHistory')
+    && str_contains($canvasJs, 'window.history.back()')
+    && str_contains($canvasJs, "previewApi.set(next.popup === 'preview', false, true);")
+    && str_contains($canvasJs, 'Android Back / Esc left native fullscreen')
+    && str_contains($css, '.pkcal-app.is-preview .pkcal-canvas { touch-action: none;')
+    && str_contains($canvasJs, 'viewport.setPointerCapture(event.pointerId)')
+    && str_contains($canvasJs, 'distance / pinch.distance')
+    && str_contains($canvasJs, 'function togglePreviewZoom(clientX, clientY)')
+    && str_contains($canvasJs, 'doubleTapAt = event.timeStamp;'));
 check('holiday label on date off by default, marker and list remain',
     ($defaults['showHolidayLabel'] ?? null) === false
     && ($defaults['showLegend'] ?? null) === true

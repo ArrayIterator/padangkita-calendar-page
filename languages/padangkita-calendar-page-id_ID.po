@@ -72,6 +72,27 @@ msgstr "Sampai tahun"
 msgid "Visitors can currently choose: %s"
 msgstr "Pengunjung saat ini dapat memilih: %s"
 
+#: inc/Admin.php:312
+msgid "Default Year"
+msgstr "Tahun Bawaan"
+
+#: inc/Admin.php:314
+msgid "Automatic: next year in December"
+msgstr "Otomatis: tahun berikutnya di bulan Desember"
+
+#: inc/Admin.php:315
+msgid "Current year"
+msgstr "Tahun ini"
+
+#: inc/Admin.php:325
+msgid ""
+"Year new designs start on. Automatic switches to next year when fewer than "
+"31 days remain in the year. The year stays inside the supported years above."
+msgstr ""
+"Tahun awal desain baru. Otomatis beralih ke tahun berikutnya saat sisa hari "
+"dalam tahun ini kurang dari 31. Tahun tetap di dalam tahun yang didukung di "
+"atas."
+
 #: inc/Admin.php:270
 msgid "Default Text"
 msgstr "Teks Bawaan"
@@ -1194,9 +1215,6 @@ msgstr "Sembunyikan halaman"
 msgid "Show pages"
 msgstr "Tampilkan halaman"
 
-#: inc/Renderer.php:848
-msgid "Full page preview"
-msgstr "Pratinjau satu halaman penuh"
 
 #: inc/Renderer.php:854 inc/Renderer.php:855
 msgid "Full Screen"

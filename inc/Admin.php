@@ -35,6 +35,9 @@ final class Admin
     /** @var string[] */
     public const YEAR_MODES = ['this_year', 'ahead', 'custom'];
 
+    /** @var string[] */
+    public const DEFAULT_YEAR_MODES = ['auto', 'current', 'next'];
+
     public static function register(): void
     {
         add_action('admin_init', [self::class, 'registerSetting']);
@@ -63,8 +66,8 @@ final class Admin
 
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultTitle:string,
-     *     defaultSubtitle:string}
+     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
+     *     defaultTitle:string, defaultSubtitle:string}
      */
     public static function defaults(): array
     {
@@ -76,6 +79,7 @@ final class Admin
             'yearsAhead' => 1,
             'yearFrom' => $thisYear,
             'yearTo' => $thisYear + 1,
+            'defaultYearMode' => 'auto',
             'defaultTitle' => '',
             'defaultSubtitle' => '',
         ];
@@ -84,8 +88,8 @@ final class Admin
     /**
      * @param mixed $value
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultTitle:string,
-     *     defaultSubtitle:string}
+     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
+     *     defaultTitle:string, defaultSubtitle:string}
      */
     public static function sanitize($value): array
     {
@@ -96,6 +100,8 @@ final class Admin
         $countries = self::whitelist($value['countries'] ?? [], $defaults['countries']);
         $languages = self::whitelist($value['languages'] ?? [], $defaults['languages']);
         $mode = strtolower(trim((string) ($value['yearMode'] ?? '')));
+        $defaultYearMode = strtolower(trim(
+            (string) ($value['defaultYearMode'] ?? '')));
         $from = self::clampInt($value['yearFrom'] ?? $defaults['yearFrom'], 1900, 2200);
         $to = self::clampInt($value['yearTo'] ?? $defaults['yearTo'], 1900, 2200);
         if ($from > $to) {
@@ -108,6 +114,9 @@ final class Admin
             'yearsAhead' => self::clampInt($value['yearsAhead'] ?? $defaults['yearsAhead'], 1, 10),
             'yearFrom' => $from,
             'yearTo' => min($to, $from + 50),
+            'defaultYearMode' => in_array($defaultYearMode,
+                self::DEFAULT_YEAR_MODES, true)
+                ? $defaultYearMode : $defaults['defaultYearMode'],
             'defaultTitle' => self::sanitizeText($value['defaultTitle'] ?? ''),
             'defaultSubtitle' => self::sanitizeText($value['defaultSubtitle'] ?? ''),
         ];
@@ -145,8 +154,8 @@ final class Admin
 
     /**
      * @return array{countries:string[], languages:string[], yearMode:string,
-     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultTitle:string,
-     *     defaultSubtitle:string}
+     *     yearsAhead:int, yearFrom:int, yearTo:int, defaultYearMode:string,
+     *     defaultTitle:string, defaultSubtitle:string}
      */
     public static function supported(): array
     {
@@ -195,6 +204,29 @@ final class Admin
     {
         $years = self::allowedYears();
         return max(min($years), min(max($years), $year));
+    }
+
+    /*
+     * Year a new design starts on. Auto rolls to next year once
+     * fewer than 31 days remain, which is all of December: a
+     * calendar made then is for the coming year. The result is
+     * clamped to the supported years, so a this-year-only or
+     * ending custom range still starts inside its own range.
+     */
+    public static function defaultYear(?\DateTimeImmutable $today = null): int
+    {
+        $today = $today ?? current_datetime();
+        $mode = self::supported()['defaultYearMode'];
+        $year = (int) $today->format('Y');
+        if ($mode === 'next') {
+            $year++;
+        } elseif ($mode === 'auto') {
+            $yearEnd = $today->setDate($year, 12, 31);
+            if ((int) $today->diff($yearEnd)->format('%a') < 31) {
+                $year++;
+            }
+        }
+        return self::clampYear($year);
     }
 
     /** @return array<string, string> Supported country code => name. */
@@ -277,6 +309,23 @@ final class Admin
             __('Visitors can currently choose: %s', $t),
             implode(', ', self::allowedYears())
         )) . '</p>';
+        echo '<h2>' . esc_html__('Default Year', $t) . '</h2>';
+        $defaultYearModes = [
+            'auto' => __('Automatic: next year in December', $t),
+            'current' => __('Current year', $t),
+            'next' => __('Next year', $t),
+        ];
+        foreach ($defaultYearModes as $mode => $label) {
+            echo '<label style="display:block;margin:4px 0"><input type="radio" name="'
+                . esc_attr(self::OPTION) . '[defaultYearMode]" value="'
+                . esc_attr($mode) . '"'
+                . ($supported['defaultYearMode'] === $mode ? ' checked' : '')
+                . '> ' . esc_html($label) . '</label>';
+        }
+        echo '<p class="description">' . esc_html__(
+            'Year new designs start on. Automatic switches to next year when fewer than 31 days remain in the year. The year stays inside the supported years above.',
+            $t
+        ) . '</p>';
         echo '<h2>' . esc_html__('Default Text', $t) . '</h2>';
         echo '<p><label>' . esc_html__('Default Title', $t)
             . ' <input type="text" class="regular-text" name="' . esc_attr(self::OPTION)

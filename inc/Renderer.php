@@ -90,7 +90,7 @@ final class Renderer
         return [
             'layout' => 'twelve-grid',
             'months' => 12,
-            'year' => Admin::clampYear((int) $today->format('Y')),
+            'year' => Admin::defaultYear($today),
             'startMonth' => 1,
             'countryMode' => 'auto',
             'country' => $country,
@@ -883,11 +883,6 @@ final class Renderer
             . self::icon('<path d="m6 9 6 6 6-6"/>', 18)
             . '</button>'
             . self::zoombarHtml()
-            . '<button type="button" class="pkcal-fullscreen-btn" data-pkcal-fullscreen'
-            . ' aria-pressed="false" aria-label="'
-            . esc_attr__('Full page preview', 'padangkita-calendar-page') . '">'
-            . self::icon('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>', 20)
-            . '</button>'
             . '<div class="pkcal-preview-actions">'
             . '<button type="button" class="pkcal-preview-actions__btn"'
             . ' data-pkcal-fullscreen-center aria-label="'
@@ -904,8 +899,13 @@ final class Renderer
             . self::icon('<rect x="5" y="3" width="14" height="18"/>'
                 . '<path d="M9 8h6M9 12h6M9 16h4"/>', 22)
             . '</button></div>'
-            . '<button type="button" class="pkcal-btn pkcal-preview-exit" data-pkcal-preview-exit hidden>'
-            . esc_html__('Exit preview', 'padangkita-calendar-page') . '</button>'
+            . '<button type="button" class="pkcal-preview-exit" data-pkcal-preview-exit hidden'
+            . ' aria-label="'
+            . esc_attr__('Exit preview', 'padangkita-calendar-page')
+            . '" title="'
+            . esc_attr__('Exit preview', 'padangkita-calendar-page') . '">'
+            . self::icon('<path d="M18 6 6 18M6 6l12 12"/>', 22)
+            . '</button>'
             . '<div class="pkcal-preloader" data-pkcal-preloader role="status" hidden>'
             . '<span class="pkcal-preloader__spinner" aria-hidden="true"></span>'
             . '<span>' . esc_html__('Preparing your calendar...', 'padangkita-calendar-page')

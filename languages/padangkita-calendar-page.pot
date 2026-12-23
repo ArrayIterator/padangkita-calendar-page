@@ -70,6 +70,24 @@ msgstr ""
 msgid "Visitors can currently choose: %s"
 msgstr ""
 
+#: inc/Admin.php:312
+msgid "Default Year"
+msgstr ""
+
+#: inc/Admin.php:314
+msgid "Automatic: next year in December"
+msgstr ""
+
+#: inc/Admin.php:315
+msgid "Current year"
+msgstr ""
+
+#: inc/Admin.php:325
+msgid ""
+"Year new designs start on. Automatic switches to next year when fewer than "
+"31 days remain in the year. The year stays inside the supported years above."
+msgstr ""
+
 #: inc/Admin.php:270
 msgid "Default Text"
 msgstr ""
@@ -1188,9 +1206,6 @@ msgstr ""
 msgid "Show pages"
 msgstr ""
 
-#: inc/Renderer.php:848
-msgid "Full page preview"
-msgstr ""
 
 #: inc/Renderer.php:854 inc/Renderer.php:855
 msgid "Full Screen"
