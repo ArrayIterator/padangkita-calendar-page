@@ -171,6 +171,36 @@ final class Frontend
      * assets stay enqueued there. The builder document enqueues
      * only its own stylesheet and script.
      */
+    /*
+     * Optimizers that merge stylesheets serve a stale combined file
+     * after an update, which restyles the download row with old
+     * rules. The builder assets stay out of every optimizer so the
+     * versioned file the plugin ships is the file that loads.
+     */
+    public static function noOptimizeTag(string $tag, string $handle): string
+    {
+        if ($handle !== self::STYLE) {
+            return $tag;
+        }
+        return (string) preg_replace(
+            '/<(link|script)\b/',
+            '<$1 data-no-optimize="1" data-no-minify="1"',
+            $tag,
+            1
+        );
+    }
+
+    /**
+     * @param string[] $excludes
+     * @return string[]
+     */
+    public static function optimizerExcludes(array $excludes): array
+    {
+        $excludes[] = 'assets/css/calendar.css';
+        $excludes[] = 'assets/js/calendar-canvas.js';
+        return $excludes;
+    }
+
     public static function enqueue(): void
     {
         if (!self::isCalendarPage()) {

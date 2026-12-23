@@ -1318,7 +1318,11 @@ check('standalone css theme independent, download row never wraps',
         . "\n    flex: 1 1 0; width: auto; min-width: 0;")
     && str_contains($css,
         '.pkcal-action-panel .pkcal-download__trigger {'
-        . "\n    flex: 0 0 44px; width: 44px;"));
+        . "\n    flex: 0 0 44px; width: 44px;")
+    && str_contains($css, '.padangkita-calendar-page.pkcal-shell'
+        . ' .pkcal-action-panel .pkcal-download__pill {')
+    && str_contains(file_get_contents(PKCAL_DIR . 'inc/Frontend.php'), 'data-no-optimize="1"')
+    && str_contains(file_get_contents(PKCAL_DIR . 'inc/Plugin.php'), 'litespeed_optm_css_excludes'));
 check('month name overrides beside day name overrides',
     substr_count($html, 'data-pkcal-month-name=') === 12
     && substr_count($html, 'data-pkcal-day-name=') === 7

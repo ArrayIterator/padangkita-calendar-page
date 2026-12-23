@@ -25,6 +25,10 @@ final class Plugin
         add_filter('rank_math/frontend/robots', [Frontend::class, 'seoRobots']);
         add_filter('wpseo_robots', [Frontend::class, 'yoastRobots']);
         add_filter('show_admin_bar', [Frontend::class, 'showAdminBar']);
+        add_filter('style_loader_tag', [Frontend::class, 'noOptimizeTag'], 10, 2);
+        add_filter('script_loader_tag', [Frontend::class, 'noOptimizeTag'], 10, 2);
+        add_filter('litespeed_optm_css_excludes', [Frontend::class, 'optimizerExcludes']);
+        add_filter('litespeed_optm_js_excludes', [Frontend::class, 'optimizerExcludes']);
         add_filter('document_title_parts', [Frontend::class, 'documentTitleParts'], PHP_INT_MAX);
     }
 

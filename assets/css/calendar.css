@@ -2258,3 +2258,23 @@ html[data-color-scheme="dark"] .padangkita-calendar-page .pkcal-action-panel .pk
     .padangkita-calendar-page .pkcal-action-panel .pkcal-download__pill {
         padding: 8px 4px; font-size: 12.5px; }
 }
+
+/* Download row, shell specificity: no host theme button rule
+ * outranks the pills, the trigger never wraps below them. */
+.padangkita-calendar-page.pkcal-shell .pkcal-action-panel .pkcal-download {
+    display: flex; flex-direction: row; flex-wrap: nowrap;
+    align-items: stretch; gap: 8px; width: 100%; }
+.padangkita-calendar-page.pkcal-shell .pkcal-action-panel .pkcal-download__pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 1 1 0; width: auto; min-width: 0; height: 44px;
+    border-radius: 999px; background: #052962; color: #ffffff;
+    border: 1px solid #052962; }
+.padangkita-calendar-page.pkcal-shell .pkcal-action-panel .pkcal-download__pill:hover {
+    background: #0a3a7d; color: #ffffff; }
+.padangkita-calendar-page.pkcal-shell .pkcal-action-panel .pkcal-download__trigger {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px;
+    border-radius: 999px; background: #052962; color: #ffffff;
+    border: 1px solid #052962; }
+.padangkita-calendar-page.pkcal-shell .pkcal-action-panel .pkcal-download__trigger:hover {
+    background: #0a3a7d; color: #ffffff; }
