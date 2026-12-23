@@ -165,6 +165,19 @@ Text domain `padangkita-calendar-page`, template in
 `languages/padangkita-calendar-page.pot`, Indonesian translation
 shipped (`.po` + `.mo`).
 
+## Updates
+
+WordPress updates come from the public GitHub repository
+`ArrayIterator/padangkita-calendar-page`, following the TrayDigita
+Stack method: the `Update URI` header points at GitHub, the latest
+GitHub release zip is offered through the plugin update transient
+and plugin information screen, and the main branch archive is the
+fallback until a release exists. Every push to `main` publishes a
+release zip for the header version when that version has no release
+yet, so bump the version on each push. The test site also autopulls
+`main`; updating through WordPress replaces the plugin folder, and
+the next autopull re-creates its git checkout.
+
 ## Development
 
 - `php tests/harness.php` - WordPress-stub harness.

@@ -246,11 +246,43 @@ function wp_deregister_script(string $handle): void
     unset($GLOBALS['wp_scripts']->registered[$handle]);
 }
 
+$GLOBALS['site_transients'] = [];
+function get_site_transient(string $key)
+{
+    return $GLOBALS['site_transients'][$key] ?? false;
+}
+function set_site_transient(string $key, $value, int $ttl = 0): bool
+{
+    $GLOBALS['site_transients'][$key] = $value;
+    return true;
+}
+function is_wp_error($value): bool
+{
+    return $value instanceof WP_Error;
+}
+final class WP_Error
+{
+}
+function wp_remote_get(string $url, array $args = [])
+{
+    $GLOBALS['remote_urls'][] = $url;
+    return $GLOBALS['remote_response'] ?? new WP_Error();
+}
+function wp_remote_retrieve_response_code($response): int
+{
+    return is_array($response) ? (int) ($response['code'] ?? 0) : 0;
+}
+function wp_remote_retrieve_body($response): string
+{
+    return is_array($response) ? (string) ($response['body'] ?? '') : '';
+}
+
 require PKCAL_DIR . 'inc/Holidays.php';
 require PKCAL_DIR . 'inc/Admin.php';
 require PKCAL_DIR . 'inc/Renderer.php';
 require PKCAL_DIR . 'inc/Ajax.php';
 require PKCAL_DIR . 'inc/Frontend.php';
+require PKCAL_DIR . 'inc/Updater.php';
 require PKCAL_DIR . 'inc/Plugin.php';
 
 use Padangkita\CalendarPage\Admin;
@@ -258,6 +290,7 @@ use Padangkita\CalendarPage\Ajax;
 use Padangkita\CalendarPage\Frontend;
 use Padangkita\CalendarPage\Holidays;
 use Padangkita\CalendarPage\Plugin;
+use Padangkita\CalendarPage\Updater;
 use Padangkita\CalendarPage\Renderer;
 
 $failures = 0;
@@ -1172,6 +1205,71 @@ check('year is its own editable element, not header paint',
     && str_contains($canvasJs, 'yearEl.customText')
     && !preg_match('/(?:fillText|strokeText)\(year/', $canvasJs)
     && str_contains($html, 'Year'));
+
+
+$mainFile = file_get_contents(PKCAL_DIR . 'padangkita-calendar-page.php');
+$header = Updater::parseHeader($mainFile);
+check('github update header and version agree',
+    ($header['UpdateURI'] ?? '') === Updater::REPO_URL
+    && preg_match('/^\\d+\\.\\d+\\.\\d+$/', $header['Version'] ?? '') === 1
+    && str_contains($mainFile, "define('PKCAL_VERSION', '" . $header['Version'] . "')")
+    && isset($GLOBALS['hooks']['pre_set_site_transient_update_plugins'])
+    && isset($GLOBALS['hooks']['update_plugins_github.com'])
+    && isset($GLOBALS['hooks']['plugins_api'])
+    && isset($GLOBALS['hooks']['upgrader_source_selection']));
+$release = [
+    'tag_name' => 'v9.9.9',
+    'html_url' => Updater::REPO_URL . '/releases/tag/v9.9.9',
+    'body' => 'Notes <b>here</b>',
+    'published_at' => '2026-12-23T00:00:00Z',
+    'assets' => [
+        ['browser_download_url' => 'https://evil.test/padangkita-calendar-page-9.9.9.zip'],
+        ['browser_download_url' => Updater::REPO_URL
+            . '/releases/download/v9.9.9/padangkita-calendar-page-9.9.9.zip'],
+    ],
+];
+$remote = Updater::fromRelease($release, ['Version' => '9.9.9',
+    'RequiresWP' => '6.5', 'RequiresPHP' => '8.3']);
+$update = $remote === null ? null : Updater::updateObject($remote, '0.9.5');
+check('github release update object, foreign package refused',
+    $update !== null && $update->new_version === '9.9.9'
+    && $update->slug === 'padangkita-calendar-page'
+    && str_contains($update->package, '/releases/download/v9.9.9/')
+    && !Updater::isAllowedPackage('https://github.com/Other/repo/releases/x.zip')
+    && !Updater::isAllowedPackage('http://github.com/ArrayIterator/padangkita-calendar-page/x.zip'));
+$GLOBALS['site_transients'][Updater::CACHE] = $remote;
+$transient = new stdClass();
+$transient->checked = [Updater::pluginFile() => PKCAL_VERSION];
+$transient->response = [];
+$transient = Updater::checkForUpdates($transient);
+$info = Updater::pluginInfo(false, 'plugin_information',
+    (object) ['slug' => 'padangkita-calendar-page']);
+check('update transient response and plugin info',
+    isset($transient->response[Updater::pluginFile()])
+    && $info->version === '9.9.9'
+    && $info->download_link === $update->package
+    && str_contains($info->sections['changelog'], '&lt;b&gt;')
+    && Updater::pluginInfo(false, 'plugin_information',
+        (object) ['slug' => 'other']) === false);
+$GLOBALS['site_transients'][Updater::CACHE] = [
+    'version' => PKCAL_VERSION, 'package' => Updater::MAIN_PACKAGE,
+    'url' => Updater::REPO_URL, 'notes' => '', 'published' => '',
+    'header' => $header,
+];
+$current = new stdClass();
+$current->checked = [Updater::pluginFile() => PKCAL_VERSION];
+$current->response = [];
+$current = Updater::checkForUpdates($current);
+check('current version lands in no_update for auto-update toggle',
+    !isset($current->response[Updater::pluginFile()])
+    && isset($current->no_update[Updater::pluginFile()])
+    && $current->no_update[Updater::pluginFile()]->package === '');
+check('editor fit clears page strip, status chip above it',
+    str_contains($canvasJs, "pagesHidden ? 64 : 212")
+    && str_contains($css, '.pkcal-app.is-editor-open .pkcal-stage__status {')
+    && str_contains($css, 'bottom: 262px;')
+    && str_contains($css, '.pkcal-side-section .pkcal-dropdown__trigger { min-height: 44px; }')
+    && str_contains($css, '@media (max-width: 520px)'));
 
 echo $failures === 0 ? "ALL CHECKS PASSED\n" : $failures . " CHECKS FAILED\n";
 exit($failures === 0 ? 0 : 1);

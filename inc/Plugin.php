@@ -15,6 +15,7 @@ final class Plugin
     {
         add_action('init', [self::class, 'loadTextDomain']);
         Ajax::register();
+        Updater::register();
         Admin::register();
         add_filter('theme_page_templates', [Frontend::class, 'pageTemplates']);
         add_filter('template_include', [Frontend::class, 'templateInclude'], 99);

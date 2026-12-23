@@ -1913,8 +1913,10 @@ function setupTool(root) {
         const topInset = editorOpen && topbar && !collapsed && !preview
             ? topbar.offsetHeight + 18 : 12;
         const rect = viewport.getBoundingClientRect();
-        const bottomInset = editorOpen
-            ? Math.max(0, rect.bottom - window.innerHeight) : 12;
+        const pagesHidden = app && app.classList.contains('is-pages-hidden');
+        const bottomInset = editorOpen && !preview
+            ? Math.max(0, rect.bottom - window.innerHeight)
+                + (pagesHidden ? 64 : 212) : 12;
         let leftInset = 12;
         let rightInset = 12;
         if (editorOpen && !preview) {
@@ -1952,7 +1954,10 @@ function setupTool(root) {
             if (editorOpen && state.pages && state.pages.length > 1) {
                 const availW = Math.max(200,
                     viewport.clientWidth - leftInset - rightInset - 48);
-                const scale = Math.min(1, availW / design.w);
+                const availH = Math.max(160,
+                    viewport.clientHeight - topInset - bottomInset - 24);
+                const scale = Math.min(1, availW / design.w,
+                    availH / design.h);
                 view = { scale,
                     x: leftInset + (availW - design.w * scale) / 2,
                     y: topInset };

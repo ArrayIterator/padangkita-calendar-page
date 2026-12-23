@@ -1912,3 +1912,33 @@ body.pkcal-body { margin: 0; overflow: auto; background: #f7f8fa; }
     .pkcal-canvas-skeleton__chip .pkcal-btn__spinner {
         animation: none; }
 }
+
+/* Audit 0.9.5: the sheet fits clear of the page strip and zoom
+ * cluster, status reads as a chip above them, landing controls
+ * meet a 44px touch target, and narrow screens stack country over
+ * language instead of truncating the country label. */
+.pkcal-app.is-editor-open .pkcal-stage__status {
+    bottom: 262px; z-index: 37; max-width: min(560px, calc(100vw - 120px));
+    padding: 9px 14px; border-radius: 6px; background: rgba(23,24,28,0.94);
+    color: #ffb4a8; font-size: 13.5px; line-height: 1.4; text-align: center; }
+.pkcal-app.is-editor-open.is-pages-hidden .pkcal-stage__status {
+    bottom: 76px; }
+.pkcal-side-section__toggle { min-height: 44px; box-sizing: border-box; }
+.pkcal-side-section .pkcal-dropdown__trigger { min-height: 44px; }
+.pkcal-settings-toggle { min-height: 44px; }
+.pkcal-open-editor { flex-wrap: wrap; row-gap: 0; }
+@media (max-width: 520px) {
+    .pkcal-side-section .pkcal-landing-options {
+        grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+    .pkcal-rail__btn { font-size: 8.5px; letter-spacing: -0.04em;
+        white-space: nowrap; }
+    .pkcal-app.is-editor-open .pkcal-pages { left: 66px; right: 8px; }
+    .pkcal-app.is-editor-open .pkcal-stage__status {
+        max-width: calc(100vw - 84px); }
+    .pkcal-tpl__list { max-height: 168px; }
+    .pkcal-tpl__canvas { max-height: 36vh; }
+    .pkcal-popup__card--templates .pkcal-tpl__bar { gap: 10px; }
+    .pkcal-tpl__current-meta { line-height: 1.35; }
+}

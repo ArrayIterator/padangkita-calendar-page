@@ -1,0 +1,40 @@
+name: Release plugin zip for WordPress updates
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-live
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build zip and publish release for the header version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          version="$(grep -E '^ \* Version:' padangkita-calendar-page.php | head -1 | sed -E 's/.*Version:[[:space:]]*//')"
+          test -n "$version"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists, skipping."
+            exit 0
+          fi
+          stage="$(mktemp -d)/padangkita-calendar-page"
+          mkdir -p "$stage"
+          rsync -a --exclude .git --exclude .github --exclude tests \
+            --exclude preview.html ./ "$stage/"
+          (cd "$(dirname "$stage")" && zip -qr \
+            "padangkita-calendar-page-$version.zip" padangkita-calendar-page)
+          gh release create "v$version" \
+            "$(dirname "$stage")/padangkita-calendar-page-$version.zip" \
+            --title "Padangkita Calendar Builder $version" \
+            --notes "$(git log -1 --pretty=%s)"
