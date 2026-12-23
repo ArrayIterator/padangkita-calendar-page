@@ -9055,11 +9055,30 @@ function setupTool(root) {
     bindStage();
     bindExport();
     bindUploadsPanel();
+    /* A template in the hash is the landing design: apply it
+     * before the first render so the default never paints. */
+    const initialUrl = parseUrlState(window.location.hash,
+        window.location.search);
+    if (initialUrl.template
+        && initialUrl.template !== state.templateId) {
+        const preset = (config.templates || [])
+            .find((item) => item.id === initialUrl.template);
+        if (preset) {
+            landingDirty = true;
+            urlState.template = preset.id;
+            applyPreset(preset);
+            root.querySelectorAll('[data-pkcal-gallery-template]')
+                .forEach((card) => card.classList.toggle('is-active',
+                    card.getAttribute('data-pkcal-gallery-template')
+                        === preset.id));
+            if (templatePopupApi) {
+                templatePopupApi.selectById(preset.id);
+            }
+        }
+    }
     render();
     window.addEventListener('popstate', onUrlNavigate);
     window.addEventListener('hashchange', onUrlNavigate);
-    const initialUrl = parseUrlState(window.location.hash,
-        window.location.search);
     if (initialUrl.template || initialUrl.editor || initialUrl.popup) {
         applyUrlState(initialUrl);
         writeUrlState(false);

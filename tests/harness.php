@@ -1274,7 +1274,11 @@ check('sidebar option toggles landing and editor',
 check('sidebar compact collapsible, not full height',
     str_contains($html, 'data-pkcal-side-toggle="options"')
     && str_contains($html, 'data-pkcal-side-toggle="templates"')
-    && str_contains($html, 'data-pkcal-side-body="templates" hidden')
+    && str_contains($html, 'data-pkcal-side-toggle="templates" aria-expanded="true"')
+    && str_contains($html, 'data-pkcal-side-body="templates">')
+    && !str_contains($html, 'data-pkcal-side-body="templates" hidden')
+    && strpos($canvasJs, "urlState.template = preset.id;")
+        < strpos($canvasJs, "    render();\n    window.addEventListener")
     && str_contains($css, '.pkcal-action-panel { position: static; max-height: none;')
     && str_contains($canvasJs, 'function bindSidebar()'));
 check('download pills centered icon left, gear settings collapsible closed',

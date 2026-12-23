@@ -1045,11 +1045,11 @@ final class Renderer
             . ' data-pkcal-side-section="templates">'
             . '<div class="pkcal-side-section__head">'
             . '<button type="button" class="pkcal-side-section__toggle"'
-            . ' data-pkcal-side-toggle="templates" aria-expanded="false">'
+            . ' data-pkcal-side-toggle="templates" aria-expanded="true">'
             . '<span>' . esc_html__('Templates', $t) . '</span>'
             . '<span class="pkcal-side-section__chev" aria-hidden="true"></span>'
             . '</button></div>'
-            . '<div class="pkcal-side-section__body" data-pkcal-side-body="templates" hidden>'
+            . '<div class="pkcal-side-section__body" data-pkcal-side-body="templates">'
             . self::templateFilterHtml('gallery')
             . '<div class="pkcal-gallery__grid">';
         foreach (self::templates() as $template) {
