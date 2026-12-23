@@ -787,6 +787,16 @@ function textDrawBox(el, g) {
     return { x, y, w, h };
 }
 
+/* Sideways shift that brings a label rect inside its bounds. */
+function labelShift(rect, bounds) {
+    if (rect.left < bounds.left) return bounds.left - rect.left;
+    if (rect.right > bounds.right) {
+        return Math.max(bounds.left - rect.left,
+            bounds.right - rect.right);
+    }
+    return 0;
+}
+
 function elementInsideSheet(el, g) {
     return [el.x, el.y, el.w, el.h].every(Number.isFinite)
         && el.w > 0 && el.h > 0 && el.x >= -1 && el.y >= -1
@@ -2144,7 +2154,7 @@ function formatUrlState(urlState) {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate,
         defaultElements, elementInsideSheet, fitElementToSheet,
-        estimateTextEm, fitTitleSize, textDrawBox,
+        estimateTextEm, fitTitleSize, textDrawBox, labelShift,
         repairCoreElements, pruneEmptyImages, stripBackgroundElements,
         elementGroupKey, groupMemberElements, isHomogeneousGroup,
         normalizeLayerOrder,
@@ -2517,6 +2527,77 @@ function setupTool(root) {
             overlayEl.style.setProperty('--pkcal-ui-scale',
                 String(1 / Math.max(0.2, view.scale)));
         }
+        placeSelectionLabels();
+    }
+
+    /*
+     * Section and element name pills sit above their box, which
+     * clips them at the canvas edge, under the topbar, or behind
+     * a sidebar when the box is near a screen edge or zoomed in.
+     * Flip the pill below the box when there is no room above,
+     * then shift it sideways inside the visible stage area.
+     */
+    function placeSelectionLabels() {
+        if (!overlay || !editorIsOpen()) return;
+        const chips = overlay.querySelectorAll(
+            '.pkcal-element.is-selected .pkcal-element__label,'
+            + ' .pkcal-selection-box .pkcal-element__label');
+        if (!chips.length) return;
+        const viewport = root.querySelector('[data-pkcal-viewport]');
+        const stage = viewport ? viewport.getBoundingClientRect()
+            : { left: 0, top: 0, right: window.innerWidth,
+                bottom: window.innerHeight };
+        let left = Math.max(8, stage.left + 8);
+        let right = Math.min(window.innerWidth - 8, stage.right - 8);
+        let top = Math.max(8, stage.top + 8);
+        const bottom = Math.min(window.innerHeight - 8, stage.bottom - 8);
+        const topbar = root.querySelector('.pkcal-topbar');
+        if (topbar && topbar.offsetParent !== null) {
+            top = Math.max(top, topbar.getBoundingClientRect().bottom + 6);
+        }
+        ['.pkcal-rail', '[data-pkcal-drawer]', '[data-pkcal-panel]']
+            .forEach((selector) => {
+                const panel = root.querySelector(selector);
+                if (panel && !panel.hidden
+                    && panel.offsetParent !== null) {
+                    left = Math.max(left,
+                        panel.getBoundingClientRect().right + 6);
+                }
+            });
+        const exportPanel = root.querySelector(
+            '[data-pkcal-export-panel]');
+        if (exportPanel && !exportPanel.hidden
+            && exportPanel.offsetParent !== null) {
+            right = Math.min(right,
+                exportPanel.getBoundingClientRect().left - 6);
+        }
+        if (right - left < 80) {
+            left = 8;
+            right = window.innerWidth - 8;
+        }
+        chips.forEach((chip) => {
+            chip.style.transform = '';
+            const screenFactor = view.scale
+                / Math.max(0.2, view.scale);
+            chip.style.maxWidth = Math.max(80,
+                (right - left) / Math.max(0.05, screenFactor)) + 'px';
+            let rect = chip.getBoundingClientRect();
+            if (rect.top < top
+                && !chip.classList.contains('is-below')) {
+                chip.classList.add('is-below');
+                rect = chip.getBoundingClientRect();
+            } else if (rect.bottom > bottom
+                && chip.classList.contains('is-below')) {
+                chip.classList.remove('is-below');
+                rect = chip.getBoundingClientRect();
+            }
+            const shift = labelShift(rect, { left, right });
+            if (shift) {
+                chip.style.transform = 'translateX('
+                    + (shift / Math.max(0.05, view.scale)) + 'px)'
+                    + ' scale(var(--pkcal-ui-scale, 1))';
+            }
+        });
     }
 
     function fitStage() {
@@ -5283,6 +5364,7 @@ function setupTool(root) {
                 overlay.appendChild(frame);
             }
         }
+        placeSelectionLabels();
         renderToolbar();
     }
 

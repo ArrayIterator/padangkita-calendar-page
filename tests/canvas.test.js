@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { parseTrace, pickCountry, monthSequence, clampToYears, applyTemplate, geometry, SPECS,
     defaultElements: auditElements, estimateTextEm, fitTitleSize,
-    textDrawBox,
+    textDrawBox, labelShift,
     pageSnapshot, ensurePages, syncActivePage, loadPageState, applyStyleToPages,
     normalizeOptionDefaults, legendEntries, readableOn, contrastRatio,
     headerSurface, pdfSafeText, holidayNoteGroups, partitionHolidayNotes,
@@ -236,6 +236,15 @@ assert.ok(header.h > noHeader.h);
         textDrawBox({ x: 1200, y: 10, w: 200, h: 80 },
             { w: 1000, h: 700 }),
         null, 'fully off-sheet text paints nothing');
+    assert.strictEqual(labelShift(
+        { left: -30, right: 90 }, { left: 8, right: 382 }), 38,
+        'section label shifted in from the left edge');
+    assert.strictEqual(labelShift(
+        { left: 320, right: 430 }, { left: 8, right: 382 }), -48,
+        'section label shifted in from the right edge');
+    assert.strictEqual(labelShift(
+        { left: 40, right: 160 }, { left: 8, right: 382 }), 0,
+        'section label inside bounds does not move');
     assert.deepStrictEqual(
         textDrawBox({ x: -40, y: -10, w: 300, h: 90 },
             { w: 1000, h: 700 }),

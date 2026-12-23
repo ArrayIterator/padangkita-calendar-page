@@ -450,7 +450,8 @@ html body .padangkita-calendar-page .pkcal-element { border-radius: 6px; outline
 html body .padangkita-calendar-page .pkcal-element.is-selected { outline-color: #f4b942;
     box-shadow: none; }
 html body .padangkita-calendar-page .pkcal-element__label { position: absolute; left: 0; bottom: 100%; z-index: 3;
-    pointer-events: none; white-space: nowrap; padding: 4px 10px;
+    pointer-events: none; white-space: normal; overflow-wrap: anywhere;
+    line-height: 1.25; padding: 4px 10px;
     margin-bottom: calc(7px * var(--pkcal-ui-scale, 1));
     border-radius: 6px; background: #052962;
     color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
@@ -931,7 +932,7 @@ html body .padangkita-calendar-page .pkcal-toolbar { top: 64px; bottom: auto; le
     -webkit-backdrop-filter: none; }
 html body .padangkita-calendar-page .pkcal-toolbar[hidden] { display: none; }
 html body .padangkita-calendar-page .pkcal-toolbar__name { color: #a7abb8; font-size: 12.5px; font-weight: 700;
-    white-space: nowrap; margin: 0 4px 0 2px; }
+    white-space: nowrap; flex: none; margin: 0 4px 0 2px; }
 html body .padangkita-calendar-page .pkcal-toolbar__icon { flex: none; width: 36px; height: 36px; display: inline-flex;
     align-items: center; justify-content: center; border: none;
     border-radius: 6px; background: transparent; color: #eceef4;
