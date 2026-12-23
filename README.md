@@ -17,7 +17,8 @@ the front page itself and export it; nothing they change is stored.
    designs; a template in the page address overrides the default
    template, and a saved editor design is kept. With only one
    supported country the country select is hidden and that country is
-   used. The default title is the site title unless overridden; the
+   used. Automatic country is labeled with the detected country name,
+   or the fallback country name when detection is unavailable. The default title is the site title unless overridden; the
    default subtitle and footer are blank unless set. Supported Years is this year only, this year plus N
    years ahead (1-10, default +1), or a custom from-year to to-year
    range. That is the only admin setting.

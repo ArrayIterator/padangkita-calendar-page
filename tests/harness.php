@@ -1191,6 +1191,16 @@ check('single supported country hides country select',
     && str_contains($canvasJs, 'supported.length === 1')
     && str_contains($canvasJs, 'applyDefaultTemplate')
     && str_contains($canvasJs, 'defaults.templateId'));
+$_SERVER['HTTP_CF_IPCOUNTRY'] = 'US';
+$GLOBALS['option'] = ['countries' => ['id', 'us'],
+    'languages' => ['en', 'id'], 'defaultCountry' => 'id'];
+$autoDefaults = Renderer::defaults('Kalender');
+check('auto country label names detected country, fixed default wins',
+    $autoDefaults['country'] === 'id'
+    && $autoDefaults['autoCountry'] === 'us'
+    && str_contains(Renderer::render('Kalender'),
+        'Automatic (United States (federal))'));
+unset($_SERVER['HTTP_CF_IPCOUNTRY']);
 $GLOBALS['option'] = ['countries' => ['id'], 'languages' => ['id'],
     'defaultTitle' => 'Judul Admin', 'defaultSubtitle' => 'Sub Admin'];
 ob_start();
@@ -1254,7 +1264,10 @@ check('landing country and language custom dropdowns',
     substr_count($html, 'data-pkcal-setting="country"') >= 2
     && substr_count($html, 'data-pkcal-setting="language"') >= 2
     && str_contains($html, 'pkcal-landing-options')
-    && str_contains($html, 'Automatic (my country)')
+    && str_contains($html, 'Automatic (Indonesia)')
+    && !str_contains($html, 'Automatic (my country)')
+    && str_contains($canvasJs, 'updateAutoCountryLabel')
+    && str_contains($canvasJs, 'defaults.autoCountry')
     && str_contains($html, 'No holidays')
     && !str_contains($html, '<select')
     && str_contains($canvasJs, "key === 'language'")

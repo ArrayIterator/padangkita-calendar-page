@@ -97,6 +97,7 @@ final class Renderer
             'countryMode' => $countryChoice,
             'countryChoice' => $countryChoice,
             'country' => $country,
+            'autoCountry' => self::autoCountry(),
             'language' => Admin::initialLanguage(),
             'templateId' => $supported['defaultTemplate'],
             'font' => 'g:Inter',
@@ -164,13 +165,45 @@ final class Renderer
             || Admin::isSupportedCountry($default)) {
             return $default;
         }
+        return self::autoCountry();
+    }
+
+    /*
+     * Country automatic mode resolves to: the Cloudflare country when
+     * supported, otherwise Indonesia, otherwise the first supported
+     * country. The label always names this detected or fallback
+     * country, never a vague "my country".
+     */
+    public static function autoCountry(): string
+    {
+        $supported = Admin::supported()['countries'];
+        if (count($supported) === 1) {
+            return $supported[0];
+        }
         $header = isset($_SERVER['HTTP_CF_IPCOUNTRY'])
             ? strtolower(trim((string) $_SERVER['HTTP_CF_IPCOUNTRY'])) : '';
         if (Admin::isSupportedCountry($header)) {
             return $header;
         }
-        $supported = Admin::supported()['countries'];
         return in_array('id', $supported, true) ? 'id' : $supported[0];
+    }
+
+    /** @return array<string, string> */
+    private static function countryOptions(): array
+    {
+        $auto = self::autoCountry();
+        $options = [
+            'auto' => sprintf(
+                /* translators: %s: detected or fallback country name. */
+                __('Automatic (%s)', 'padangkita-calendar-page'),
+                Admin::supportedCountries()[$auto] ?? strtoupper($auto)
+            ),
+            'none' => __('No holidays', 'padangkita-calendar-page'),
+        ];
+        foreach (Admin::supportedCountries() as $code => $name) {
+            $options[$code] = $name;
+        }
+        return $options;
     }
 
     /** @return array<string, string> */
@@ -624,6 +657,7 @@ final class Renderer
     public static function labels(): array
     {
         return [
+            'automatic_country' => __('Automatic (%s)', 'padangkita-calendar-page'),
             'national' => __('National holiday', 'padangkita-calendar-page'),
             'joint_leave' => __('Joint leave', 'padangkita-calendar-page'),
             'source' => __('Source', 'padangkita-calendar-page'),
@@ -953,11 +987,7 @@ final class Renderer
             . '</span>' . self::icon('<path d="m9 5 7 7-7 7"/>', 18)
             . '</button></div></nav>';
         $html .= '</div>';
-        $countryOptions = ['auto' => __('Automatic (my country)', 'padangkita-calendar-page'),
-            'none' => __('No holidays', 'padangkita-calendar-page')];
-        foreach (Admin::supportedCountries() as $code => $name) {
-            $countryOptions[$code] = $name;
-        }
+        $countryOptions = self::countryOptions();
         $t = 'padangkita-calendar-page';
         $gearIcon = self::icon('<circle cx="12" cy="12" r="3.2"/>'
             . '<path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21'
@@ -1743,10 +1773,7 @@ final class Renderer
                 $d['showHeader'])
             . self::check('showCalendar', __('Show calendar', $t), true));
 
-        $countryOptions = ['auto' => __('Automatic (my country)', $t), 'none' => __('No holidays', $t)];
-        foreach (Admin::supportedCountries() as $code => $name) {
-            $countryOptions[$code] = $name;
-        }
+        $countryOptions = self::countryOptions();
         $html .= self::group(__('Holidays', $t), true, 'holiday',
             (count(Admin::supportedCountries()) > 1
                 ? self::select('country', __('Country', $t), $countryOptions,

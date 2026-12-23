@@ -3180,12 +3180,34 @@ function setupTool(root) {
         });
     }
 
+    function updateAutoCountryLabel(country) {
+        const name = (config.countries || {})[country] || country;
+        const label = String(config.labels.automatic_country
+            || 'Automatic (%s)').replace('%s', name);
+        root.querySelectorAll('[data-pkcal-dropdown]'
+            + '[data-pkcal-setting="country"]').forEach((dropdown) => {
+            const options = dropdown.pkcalOptions
+                || dropdown.querySelectorAll('.pkcal-dropdown__option');
+            options.forEach((option) => {
+                if (option.dataset.value !== 'auto') return;
+                const text = option.querySelector('span');
+                if (text) text.textContent = label;
+            });
+        });
+    }
+
     function detectCountry() {
         if (state.countryChoice !== 'auto') return Promise.resolve();
+        const fallback = defaults.autoCountry || defaults.country;
         return fetch('/cdn-cgi/trace').then((r) => r.text()).then((text) => {
-            const picked = pickCountry(parseTrace(text), supported, defaults.country);
+            const picked = pickCountry(parseTrace(text), supported, fallback);
+            updateAutoCountryLabel(picked);
             if (picked !== state.country) setCountry(picked);
-        }).catch(() => {});
+            else syncPanel();
+        }).catch(() => {
+            updateAutoCountryLabel(fallback);
+            syncPanel();
+        });
     }
 
 
@@ -3626,7 +3648,7 @@ function setupTool(root) {
                     if (page.state) page.state.countryChoice = value;
                 });
                 if (value === 'auto') {
-                    setCountry(defaults.country);
+                    setCountry(defaults.autoCountry || defaults.country);
                     detectCountry();
                     syncPanel();
                     return;

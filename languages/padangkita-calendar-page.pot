@@ -1428,7 +1428,7 @@ msgid "Next"
 msgstr ""
 
 #: inc/Renderer.php:936 inc/Renderer.php:1693
-msgid "Automatic (my country)"
+msgid "Automatic (%s)"
 msgstr ""
 
 #: inc/Renderer.php:937 inc/Renderer.php:1693

@@ -1445,8 +1445,8 @@ msgid "Next"
 msgstr "Berikutnya"
 
 #: inc/Renderer.php:936 inc/Renderer.php:1693
-msgid "Automatic (my country)"
-msgstr "Otomatis (negara saya)"
+msgid "Automatic (%s)"
+msgstr "Otomatis (%s)"
 
 #: inc/Renderer.php:937 inc/Renderer.php:1693
 msgid "No holidays"

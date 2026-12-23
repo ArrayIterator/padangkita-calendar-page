@@ -402,7 +402,12 @@ final class Admin
             $t
         ) . '</p>';
         $defaultCountries = [
-            'auto' => __('Automatic (my country)', $t),
+            'auto' => sprintf(
+                /* translators: %s: detected or fallback country name. */
+                __('Automatic (%s)', $t),
+                self::supportedCountries()[Renderer::autoCountry()]
+                    ?? strtoupper(Renderer::autoCountry())
+            ),
             'none' => __('No holidays', $t),
         ] + self::supportedCountries();
         echo '<p><label>' . esc_html__('Default Country', $t)
