@@ -1186,7 +1186,11 @@ check('preloader editor only, lazy editor load, preview pager',
     && str_contains($canvasJs, 'if (!editorReady) showPreloader()')
     && !str_contains($canvasJs, 'restoreDesign().then(detectCountry)')
     && str_contains($html, 'data-pkcal-preview-pager')
-    && str_contains($canvasJs, 'renderPreviewPager'));
+    && str_contains($canvasJs, 'renderPreviewPager')
+    && str_contains($canvasJs, 'Landing swipe turns the month page')
+    && str_contains($canvasJs, 'state.activePage + (dx < 0 ? 1 : -1)')
+    && str_contains($css, ':not(.is-editor-open):not(.is-preview) .pkcal-viewport')
+    && str_contains($css, 'touch-action: pan-y; }'));
 
 check('canvas skeleton server printed, removed after first paint',
     str_contains($html, 'class="pkcal-app is-canvas-loading"')

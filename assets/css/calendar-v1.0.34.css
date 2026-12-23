@@ -1969,6 +1969,14 @@ html body .padangkita-calendar-page .pkcal-app.is-preview .pkcal-canvas-box,
 html body .padangkita-calendar-page .pkcal-app.is-preview .pkcal-canvas { touch-action: none;
     overscroll-behavior: none; }
 
+/* Landing swipe turns the month page; vertical stays page scroll. */
+html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-viewport,
+html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-transform,
+html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-canvas-box,
+html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-canvas,
+html body .padangkita-calendar-page .pkcal-app:not(.is-editor-open):not(.is-preview) .pkcal-overlay {
+    touch-action: pan-y; }
+
 /* Editor touch: the stage owns touch gestures, panels keep
  * their own scrolling, handles get a finger-sized hit area. */
 html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-viewport,

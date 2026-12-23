@@ -8852,6 +8852,42 @@ function setupTool(root) {
     const pagerNext = root.querySelector('[data-pkcal-preview-next]');
     if (pagerNext) pagerNext.addEventListener('click', () =>
         switchPage(state.activePage + 1));
+    /* Landing swipe turns the month page, never pans the sheet:
+     * swipe left for the next month, right for the previous.
+     * Vertical movement stays page scroll (touch-action: pan-y
+     * in CSS hands it to the browser, which cancels the swipe). */
+    const landingViewport = root.querySelector('[data-pkcal-viewport]');
+    if (landingViewport) {
+        let swipe = null;
+        landingViewport.addEventListener('pointerdown', (event) => {
+            if (editorIsOpen() || previewIsOpen()) return;
+            if (event.pointerType === 'mouse') return;
+            if (event.target.closest
+                && event.target.closest('.pkcal-preview-actions')) return;
+            swipe = { id: event.pointerId, x: event.clientX,
+                y: event.clientY, time: event.timeStamp };
+        });
+        ['pointerup', 'pointercancel'].forEach((name) =>
+            landingViewport.addEventListener(name, (event) => {
+                if (!swipe || event.pointerId !== swipe.id) return;
+                const start = swipe;
+                swipe = null;
+                if (name !== 'pointerup' || editorIsOpen()
+                    || previewIsOpen()) return;
+                const dx = event.clientX - start.x;
+                const dy = event.clientY - start.y;
+                if (Math.abs(dx) < 48
+                    || Math.abs(dx) < Math.abs(dy) * 1.5
+                    || event.timeStamp - start.time > 800) return;
+                const total = (state.pages || []).length;
+                const next = state.activePage + (dx < 0 ? 1 : -1);
+                if (total < 2 || next < 0 || next >= total) return;
+                const app = root.querySelector('[data-pkcal-app]');
+                if (app) app.classList.remove(
+                    'is-preview-actions-visible');
+                switchPage(next);
+            }));
+    }
     root.querySelectorAll('[data-pkcal-download-default]').forEach((btn) => {
         btn.addEventListener('click', () => {
             if (btn.disabled) return;
