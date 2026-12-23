@@ -651,8 +651,8 @@ $css = file_get_contents($cssFiles[0]);
 check('topbar actions right, new design visible in topbar',
     str_contains($css, '.pkcal-topbar__actions {')
     && str_contains($css, 'margin-left: auto; justify-content: flex-end;')
-    && substr_count($html, 'data-pkcal-reset') >= 2
-    && strpos($html, 'data-pkcal-reset') < strpos($html, 'data-pkcal-undo'));
+    && str_contains($html, 'data-pkcal-reset')
+    && strpos($html, 'data-pkcal-new-design') < strpos($html, 'data-pkcal-undo'));
 check('dark landing contrast for dark themes',
     str_contains($css, 'html[data-color-scheme="dark"] body .padangkita-calendar-page.pkcal-shell')
     && str_contains($css, '@media (prefers-color-scheme: dark)')
@@ -1554,6 +1554,21 @@ check('sidebar stacking above zoom and page strip',
     && str_contains($css, '.pkcal-panel { z-index: 42; }')
     && str_contains($css, '.pkcal-export { z-index: 46; }')
     && str_contains($css, '.pkcal-dropdown__menu { position: fixed; z-index: 10001;'));
+check('floating sidebar never moves canvas',
+    str_contains($canvasJs, 'Drawer, settings and export panels float above the')
+    && !str_contains($canvasJs, 'drawer.offsetWidth')
+    && !str_contains($canvasJs, 'panel.offsetWidth')
+    && !str_contains($canvasJs, 'exportPanel.offsetWidth')
+    && str_contains($canvasJs, 'Floating panel: canvas position and zoom stay put.')
+    && str_contains($canvasJs, 'Floating drawer: canvas position and zoom stay put.'));
+check('new design popup templates blank confirm',
+    str_contains($html, 'data-pkcal-new-design')
+    && str_contains($html, 'data-pkcal-template-blank')
+    && str_contains($html, 'data-pkcal-new-confirm')
+    && str_contains($canvasJs, 'function startNewDesign(preset)')
+    && str_contains($canvasJs, "openMode('new')")
+    && str_contains($canvasJs, 'editorChangedSinceOpen() && !confirmed')
+    && str_contains($css, '.pkcal-popup.is-new-design .pkcal-popup__card--templates'));
 check('export sidebar full height sticky download',
     str_contains($css, 'width: min(360px, calc(100vw - 84px));')
     && str_contains($css, 'width: min(340px, calc(100vw - 66px));')

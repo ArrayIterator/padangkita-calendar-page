@@ -818,6 +818,15 @@ final class Renderer
             'unlock_editing' => __('Unlock editing', 'padangkita-calendar-page'),
             'view_only' => __('View only', 'padangkita-calendar-page'),
             'editing_on' => __('Editing on', 'padangkita-calendar-page'),
+            'new_design' => __('New design', 'padangkita-calendar-page'),
+            'new_design_hint' => __('Pick a template for the new design. Your current design stays untouched until you create it.', 'padangkita-calendar-page'),
+            'all_templates' => __('All templates', 'padangkita-calendar-page'),
+            'templates_hint' => __('Pick a template to preview it. Apply it, then keep customizing.', 'padangkita-calendar-page'),
+            'apply_template' => __('Apply template', 'padangkita-calendar-page'),
+            'create_design' => __('Create design', 'padangkita-calendar-page'),
+            'replace_current_design' => __('Replace the current design? Your edits in this design will be lost.', 'padangkita-calendar-page'),
+            'replace_design' => __('Replace design', 'padangkita-calendar-page'),
+            'cancel' => __('Cancel', 'padangkita-calendar-page'),
             'opacity' => __('Opacity', 'padangkita-calendar-page'),
             'rotation' => __('Rotation', 'padangkita-calendar-page'),
             'select_all' => __('Select all', 'padangkita-calendar-page'),
@@ -1532,7 +1541,7 @@ final class Renderer
             . ' data-pkcal-templates-close aria-label="'
             . esc_attr__('Close', $t) . '" title="' . esc_attr__('Close', $t)
             . '">&times;</button></div>'
-            . '<p class="pkcal-popup__hint">'
+            . '<p class="pkcal-popup__hint" data-pkcal-templates-hint>'
             . esc_html__('Pick a template to preview it. Apply it, then keep customizing.', $t)
             . '</p>'
             . self::adSlotHtml('popup', $popupAdCode, true)
@@ -1550,9 +1559,18 @@ final class Renderer
             $settings = $template['settings'];
             $font = str_starts_with($settings['font'], 'g:')
                 ? substr($settings['font'], 2) : $settings['font'];
+            /* Print sheet follows the layout, same map as the
+             * canvas renderer: desk and tear-off sheets are A4,
+             * wall sheets are A3. */
+            $printSize = in_array($settings['layout'],
+                ['month-side', 'descending'], true)
+                || ($settings['layout'] === 'month'
+                    && ($template['kind'] ?? '') === 'desk')
+                ? 'A4' : 'A3';
             $meta = self::templateKindLabel($template) . ' - '
                 . self::templateCategories()[$template['category']]
                 . ' - ' . ($layouts[$settings['layout']] ?? $settings['layout'])
+                . ' - ' . $printSize
                 . ' - ' . $font;
             $html .= '<button type="button" class="pkcal-tpl__row" role="option"'
                 . ' aria-selected="false" data-pkcal-template-category="'
@@ -1582,8 +1600,20 @@ final class Renderer
             . '<span class="pkcal-tpl__current-name" data-pkcal-template-name></span>'
             . '<span class="pkcal-tpl__current-meta" data-pkcal-template-meta></span>'
             . '</span><button type="button"'
+            . ' class="pkcal-btn pkcal-btn--ghost" data-pkcal-template-blank hidden>'
+            . esc_html__('Blank canvas', $t) . '</button>'
+            . '<button type="button"'
             . ' class="pkcal-btn pkcal-btn--primary" data-pkcal-template-apply>'
             . esc_html__('Apply template', $t) . '</button></div>'
+            . '<div class="pkcal-tpl__confirm" data-pkcal-new-confirm hidden>'
+            . '<span data-pkcal-new-confirm-text>'
+            . esc_html__('Replace the current design? Your edits in this design will be lost.', $t)
+            . '</span><button type="button" class="pkcal-btn pkcal-btn--ghost"'
+            . ' data-pkcal-new-confirm-cancel>'
+            . esc_html__('Cancel', $t) . '</button>'
+            . '<button type="button" class="pkcal-btn pkcal-btn--primary"'
+            . ' data-pkcal-new-confirm-replace>'
+            . esc_html__('Replace design', $t) . '</button></div>'
             . '</div></div>';
         return $html;
     }
@@ -1625,7 +1655,7 @@ final class Renderer
             . ' <span class="pkcal-stage__saved" data-pkcal-saved aria-live="polite"></span>'
             . ' <span class="pkcal-stage__note" data-pkcal-country-note></span></span>'
             . '<span class="pkcal-topbar__actions">'
-            . '<button type="button" class="pkcal-icon-btn" data-pkcal-reset'
+            . '<button type="button" class="pkcal-icon-btn" data-pkcal-new-design'
             . ' aria-label="' . esc_attr__('New design', $t) . '"'
             . ' title="' . esc_attr__('New design', $t) . '">'
             . self::icon('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>'

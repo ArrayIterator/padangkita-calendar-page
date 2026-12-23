@@ -1897,3 +1897,19 @@ msgstr "Kalender Arab"
 #: inc/Renderer.php
 msgid "Adjacent month dates"
 msgstr "Tanggal bulan sebelah"
+
+#: inc/Renderer.php
+msgid "Pick a template for the new design. Your current design stays untouched until you create it."
+msgstr "Pilih template untuk desain baru. Desain saat ini tidak berubah sampai Anda membuatnya."
+
+#: inc/Renderer.php
+msgid "Create design"
+msgstr "Buat desain"
+
+#: inc/Renderer.php
+msgid "Replace the current design? Your edits in this design will be lost."
+msgstr "Ganti desain saat ini? Edit Anda pada desain ini akan hilang."
+
+#: inc/Renderer.php
+msgid "Replace design"
+msgstr "Ganti desain"

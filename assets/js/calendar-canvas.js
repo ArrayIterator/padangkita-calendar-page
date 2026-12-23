@@ -2616,18 +2616,16 @@ function setupTool(root) {
             ? Math.max(0, rect.bottom - window.innerHeight)
                 + (pagesHidden ? 64 : 212) : 12;
         let leftInset = 12;
-        let rightInset = 12;
+        const rightInset = 12;
         if (editorOpen && !preview) {
             const rail = root.querySelector('.pkcal-rail');
             if (rail && !collapsed) leftInset += rail.offsetWidth;
-            const drawer = root.querySelector('[data-pkcal-drawer]');
-            if (drawer && !drawer.hidden) leftInset += drawer.offsetWidth + 12;
-            const panel = root.querySelector('[data-pkcal-panel]');
-            if (panel && !panel.hidden) leftInset += panel.offsetWidth + 12;
-            const exportPanel = root.querySelector('[data-pkcal-export-panel]');
-            if (exportPanel && !exportPanel.hidden) {
-                rightInset += exportPanel.offsetWidth + 12;
-            }
+            /*
+             * Drawer, settings and export panels float above the
+             * canvas as overlays. Their width must never feed the
+             * fit, or opening a sidebar shrinks and shifts the
+             * sheet under the user.
+             */
         }
         if (preview && app) {
             app.style.height = '';
@@ -4493,6 +4491,12 @@ function setupTool(root) {
         root.querySelectorAll('[data-pkcal-reset]').forEach((reset) => {
             reset.addEventListener('click', openResetConfirm);
         });
+        root.querySelectorAll('[data-pkcal-new-design]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (editLocked() || !templatePopupApi) return;
+                templatePopupApi.openNew();
+            });
+        });
         const fontOpen = root.querySelector('[data-pkcal-font-open]');
         if (fontOpen) fontOpen.addEventListener('click', () => openFontPicker(null));
     }
@@ -4557,9 +4561,40 @@ function setupTool(root) {
         const applyBtn = popup.querySelector('[data-pkcal-template-apply]');
         const search = popup.querySelector('[data-pkcal-template-search]');
         const empty = popup.querySelector('[data-pkcal-template-empty]');
+        const blankBtn = popup.querySelector('[data-pkcal-template-blank]');
+        const confirmBar = popup.querySelector('[data-pkcal-new-confirm]');
+        const titleEl = popup.querySelector('#pkcal-templates-title');
+        const hintEl = popup.querySelector('[data-pkcal-templates-hint]');
         let lastFocus = null;
         let selected = 0;
         let filter = 'all';
+        /* The same popup serves Apply template and New design.
+         * New design only replaces the design after an explicit
+         * create, with a replace confirmation when it has edits. */
+        let mode = 'apply';
+        let pendingNew = undefined;
+
+        function setMode(next) {
+            mode = next;
+            pendingNew = undefined;
+            if (confirmBar) confirmBar.hidden = true;
+            popup.classList.toggle('is-new-design', mode === 'new');
+            if (blankBtn) blankBtn.hidden = mode !== 'new';
+            if (titleEl) {
+                titleEl.textContent = mode === 'new'
+                    ? config.labels.new_design : config.labels.all_templates;
+            }
+            if (hintEl) {
+                hintEl.textContent = mode === 'new'
+                    ? config.labels.new_design_hint
+                    : config.labels.templates_hint;
+            }
+            if (applyBtn) {
+                applyBtn.textContent = mode === 'new'
+                    ? config.labels.create_design
+                    : config.labels.apply_template;
+            }
+        }
 
         function rowMatches(row) {
             if (!templateMatches(row, filter)) return false;
@@ -4669,7 +4704,17 @@ function setupTool(root) {
         }
 
         function open() {
+            openMode('apply');
+        }
+
+        function openNew() {
+            if (!editorIsOpen()) return;
+            openMode('new');
+        }
+
+        function openMode(nextMode) {
             if (!popup.hidden || (editorIsOpen() && editLocked())) return;
+            setMode(nextMode);
             lastFocus = document.activeElement;
             popup.hidden = false;
             if (!editorIsOpen()) {
@@ -4687,6 +4732,8 @@ function setupTool(root) {
 
         function close() {
             if (popup.hidden) return;
+            pendingNew = undefined;
+            if (confirmBar) confirmBar.hidden = true;
             popup.hidden = true;
             if (urlState.popup === 'templates') {
                 setUrlState({ popup: null });
@@ -4695,10 +4742,35 @@ function setupTool(root) {
             if (lastFocus && lastFocus.focus) lastFocus.focus();
         }
 
+        function createNew(preset, confirmed) {
+            if (editLocked()) return;
+            if (editorChangedSinceOpen() && !confirmed) {
+                pendingNew = preset;
+                if (confirmBar) {
+                    confirmBar.hidden = false;
+                    const cancel = confirmBar.querySelector(
+                        '[data-pkcal-new-confirm-cancel]');
+                    if (cancel) cancel.focus({ preventScroll: true });
+                    confirmBar.scrollIntoView({ block: 'nearest' });
+                }
+                return;
+            }
+            pendingNew = undefined;
+            applyingUrl = true;
+            close();
+            applyingUrl = false;
+            startNewDesign(preset);
+            setUrlState({ popup: null });
+        }
+
         function apply() {
             if (editorIsOpen() && editLocked()) return;
             const preset = presetAt(selected);
             if (!preset) return;
+            if (mode === 'new') {
+                createNew(preset);
+                return;
+            }
             applyingUrl = true;
             close();
             applyingUrl = false;
@@ -4713,6 +4785,7 @@ function setupTool(root) {
         }
         templatePopupApi = {
             open,
+            openNew,
             close,
             selectById(id) {
                 const index = rows.findIndex((row) =>
@@ -4739,6 +4812,23 @@ function setupTool(root) {
             el.addEventListener('click', close);
         });
         if (applyBtn) applyBtn.addEventListener('click', apply);
+        if (blankBtn) {
+            blankBtn.addEventListener('click', () => createNew(null));
+        }
+        if (confirmBar) {
+            const cancel = confirmBar.querySelector(
+                '[data-pkcal-new-confirm-cancel]');
+            const replace = confirmBar.querySelector(
+                '[data-pkcal-new-confirm-replace]');
+            if (cancel) cancel.addEventListener('click', () => {
+                pendingNew = undefined;
+                confirmBar.hidden = true;
+                if (applyBtn) applyBtn.focus({ preventScroll: true });
+            });
+            if (replace) replace.addEventListener('click', () => {
+                createNew(pendingNew, true);
+            });
+        }
         rows.forEach((row, index) => {
             row.addEventListener('click', () => select(index, false));
             row.addEventListener('dblclick', () => {
@@ -6993,6 +7083,63 @@ function setupTool(root) {
         else done();
     }
 
+    /*
+     * New design from the template popup: a fresh design, not a
+     * template merge into the old one. Country, language, year
+     * and holiday options carry over; elements, images, custom
+     * fonts and history do not. Landing memory is untouched.
+     */
+    function startNewDesign(preset) {
+        if (editLocked()) return;
+        const keep = {};
+        ['country', 'countryChoice', 'language', 'year',
+            'showHolidays', 'holidayNotesMode', 'showList',
+            'showLegend', 'showHijri', 'showJavanese', 'showArabic',
+            'showAdjacent'].forEach((key) => { keep[key] = state[key]; });
+        state = freshState();
+        Object.assign(state, keep);
+        customFonts = [];
+        Object.keys(images).forEach((key) => delete images[key]);
+        selectedIds = []; selectedId = null; enteredGroupKey = null;
+        undoStack = []; redoStack = [];
+        if (preset) {
+            applyPreset(preset);
+            Object.assign(state, keep);
+            state.showList = state.holidayNotesMode !== 'off';
+            syncActivePage(state);
+            (state.pages || []).forEach((page) => {
+                if (!page.state) return;
+                Object.assign(page.state, keep);
+                page.state.showList = page.state.holidayNotesMode !== 'off';
+            });
+        } else {
+            state.blank = true;
+            state.showHeader = false;
+            state.showList = false;
+            state.holidayNotesMode = 'off';
+            state.footerText = '';
+            state.templateId = '';
+            state.sizePreset = 'custom';
+            state.designWidth = 1080;
+            state.designHeight = 1080;
+            state.elements = [];
+        }
+        syncPanel();
+        historyBaseline();
+        render();
+        undoStack = []; redoStack = [];
+        /* Sync the ensured elements into the active page before
+         * the baseline, or the next async render looks like an
+         * edit and revives undo for the fresh design. */
+        syncActivePage(state);
+        historyBaseline();
+        syncUndoRedoButtons();
+        editorBaseline = currentEditorFingerprint();
+        editorMemory = captureMemory();
+        flushSave();
+        requestAnimationFrame(fitStage);
+    }
+
     function scheduleSave() {
         if (!restored || restoring || !editorIsOpen()) return;
         if (!store) {
@@ -7819,7 +7966,8 @@ function setupTool(root) {
             root.querySelectorAll('[data-pkcal-gear]').forEach((gear) =>
                 gear.classList.toggle('is-active', open));
             if (!open && (!drawer || drawer.hidden)) railActive('');
-            requestAnimationFrame(fitStage);
+            /* Floating panel: canvas position and zoom stay put. */
+            requestAnimationFrame(placeSelectionLabels);
         }
         function openPanelGroup(group) {
             setDrawer('');
@@ -7853,7 +8001,8 @@ function setupTool(root) {
                 railActive('');
             }
             if (wasHidden !== drawer.hidden) lockScroll(!drawer.hidden);
-            requestAnimationFrame(fitStage);
+            /* Floating drawer: canvas position and zoom stay put. */
+            requestAnimationFrame(placeSelectionLabels);
         }
         root.querySelectorAll('[data-pkcal-rail]').forEach((btn) => {
             btn.addEventListener('click', () => {

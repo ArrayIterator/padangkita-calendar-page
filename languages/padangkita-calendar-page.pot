@@ -1874,3 +1874,19 @@ msgstr ""
 #: inc/Renderer.php
 msgid "Adjacent month dates"
 msgstr ""
+
+#: inc/Renderer.php
+msgid "Pick a template for the new design. Your current design stays untouched until you create it."
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Create design"
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Replace the current design? Your edits in this design will be lost."
+msgstr ""
+
+#: inc/Renderer.php
+msgid "Replace design"
+msgstr ""
