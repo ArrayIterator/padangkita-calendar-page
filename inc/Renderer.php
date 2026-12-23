@@ -951,11 +951,6 @@ final class Renderer
             . 'M7.4 16.6l-1.8 1.8"/>', 17);
         $html .= '<aside class="pkcal-action-panel" aria-label="'
             . esc_attr__('Download and edit', $t) . '">'
-            . '<p class="pkcal-lock-note" data-pkcal-lock-note hidden>'
-            . self::icon('<rect x="5" y="11" width="14" height="9"/>'
-                . '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 16)
-            . '<span>' . esc_html__('View only. Editing is locked; unlock it in the left sidebar to make changes.', $t)
-            . '</span></p>'
             . '<section class="pkcal-side-section" data-pkcal-side-section="options">'
             . '<div class="pkcal-side-section__head">'
             . '<button type="button" class="pkcal-side-section__toggle"'

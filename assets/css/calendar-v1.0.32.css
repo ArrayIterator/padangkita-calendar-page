@@ -2011,15 +2011,6 @@ html body .padangkita-calendar-page .pkcal-app.is-edit-locked .pkcal-overlay { c
 html body .padangkita-calendar-page .pkcal-app.is-edit-locked .pkcal-toolbar { display: none !important; }
 html body .padangkita-calendar-page .pkcal-app .pkcal-icon-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 html body .padangkita-calendar-page .pkcal-app .pkcal-icon-btn:disabled:hover { background: transparent; }
-html body .padangkita-calendar-page .pkcal-lock-note { display: flex; align-items: flex-start; gap: 8px;
-    margin: 0; padding: 10px 12px; border: 1px solid #e5c15c;
-    border-radius: 6px; background: #fff8e1; color: #5c4300;
-    font-size: 13px; line-height: 1.45; }
-html body .padangkita-calendar-page .pkcal-lock-note[hidden] { display: none; }
-html body .padangkita-calendar-page .pkcal-lock-note svg { flex: none; margin-top: 1px; }
-html body .padangkita-calendar-page .pkcal-gallery__card:disabled { opacity: 0.45; cursor: not-allowed; }
-html body .padangkita-calendar-page .pkcal-gallery__more:disabled, html body .padangkita-calendar-page .pkcal-settings-toggle:disabled {
-    opacity: 0.45; cursor: not-allowed; }
 html body .padangkita-calendar-page .pkcal-side-section .pkcal-dropdown__trigger:disabled {
     opacity: 0.55; cursor: not-allowed; }
 html body .padangkita-calendar-page .pkcal-pages__global input:disabled { cursor: not-allowed; }

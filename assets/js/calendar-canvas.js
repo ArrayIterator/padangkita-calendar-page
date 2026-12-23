@@ -3589,7 +3589,7 @@ function setupTool(root) {
             'showLegend', 'showHijri', 'showJavanese', 'headerTitle',
             'subtitle', 'footerText'];
         function applySetting(key, value, checked) {
-            if (editLocked()) return;
+            if (editorIsOpen() && editLocked()) return;
             if (checked !== undefined) {
                 state[key] = checked;
                 if (pageOptionKeys.indexOf(key) !== -1) {
@@ -3890,7 +3890,7 @@ function setupTool(root) {
         }
 
         function open() {
-            if (!popup.hidden || editLocked()) return;
+            if (!popup.hidden || (editorIsOpen() && editLocked())) return;
             lastFocus = document.activeElement;
             popup.hidden = false;
             setUrlState({ popup: 'templates' });
@@ -3913,7 +3913,7 @@ function setupTool(root) {
         }
 
         function apply() {
-            if (editLocked()) return;
+            if (editorIsOpen() && editLocked()) return;
             const preset = presetAt(selected);
             if (!preset) return;
             applyingUrl = true;
@@ -4058,7 +4058,7 @@ function setupTool(root) {
         applyingUrl = true;
         try {
             urlState = { ...next };
-            if (!editLocked() && next.template
+            if (next.template
                 && next.template !== state.templateId) {
                 const preset = (config.templates || [])
                     .find((item) => item.id === next.template);
@@ -4081,7 +4081,7 @@ function setupTool(root) {
             const editorNow = !!(app
                 && app.classList.contains('is-editor-open'));
             if (wantEditor !== editorNow) setEditorOpen(wantEditor);
-            if (next.popup === 'templates' && !editLocked()) {
+            if (next.popup === 'templates') {
                 if (templatePopupApi) templatePopupApi.open();
             } else if (templatePopupApi) {
                 templatePopupApi.close();
@@ -5364,13 +5364,14 @@ function setupTool(root) {
 
     let syncingEditLock = false;
     /*
-     * View-only lock from the left rail. While locked the design
-     * can be panned, zoomed, paged, previewed and exported, but
-     * every editing surface is closed and disabled and the
-     * landing options/templates cannot change it either. The
-     * flag is global to the design (never per page), persisted
-     * with the saved design and mirrored to localStorage so the
-     * landing is already locked before the editor lazy-loads.
+     * View-only lock from the left rail, editor only. While
+     * locked the design can be panned, zoomed, paged, previewed
+     * and exported, but every editor surface is closed and
+     * disabled. The landing is not the editor: its options,
+     * year, settings and template switch keep working and no
+     * lock banner shows there. The flag is global to the design
+     * (never per page), persisted with the saved design and
+     * mirrored to localStorage.
      */
     function syncEditLock() {
         if (syncingEditLock) return;
@@ -5380,8 +5381,6 @@ function setupTool(root) {
             const app = root.querySelector('[data-pkcal-app]');
             root.classList.toggle('is-edit-locked', locked);
             if (app) app.classList.toggle('is-edit-locked', locked);
-            const note = root.querySelector('[data-pkcal-lock-note]');
-            if (note) note.hidden = !locked;
             const lockBtn = root.querySelector('[data-pkcal-lock-edit]');
             if (lockBtn) {
                 lockBtn.classList.toggle('is-active', locked);
@@ -5418,20 +5417,6 @@ function setupTool(root) {
             root.querySelectorAll('[data-pkcal-history-open]')
                 .forEach((btn) => { btn.disabled = locked; });
             syncUndoRedoButtons();
-            root.querySelectorAll(
-                '[data-pkcal-dropdown][data-pkcal-setting="country"]'
-                + ' .pkcal-dropdown__trigger,'
-                + ' [data-pkcal-dropdown][data-pkcal-setting="language"]'
-                + ' .pkcal-dropdown__trigger').forEach((btn) => {
-                btn.disabled = locked;
-            });
-            const gear = root.querySelector(
-                '[data-pkcal-settings-gear]');
-            if (gear) gear.disabled = locked;
-            root.querySelectorAll('[data-pkcal-gallery-template],'
-                + ' [data-pkcal-templates-open]').forEach((btn) => {
-                btn.disabled = locked;
-            });
             root.querySelectorAll('[data-pkcal-size]').forEach((input) => {
                 input.disabled = locked;
             });
@@ -5453,11 +5438,9 @@ function setupTool(root) {
                     if (close) close.click();
                     else panel.hidden = true;
                 }
-                const settings = root.querySelector(
-                    '[data-pkcal-settings-panel]');
-                if (settings) settings.hidden = true;
-                if (gear) gear.setAttribute('aria-expanded', 'false');
-                if (templatePopupApi) templatePopupApi.close();
+                if (editorIsOpen() && templatePopupApi) {
+                    templatePopupApi.close();
+                }
                 ['[data-pkcal-fonts]', '[data-pkcal-history]',
                     '[data-pkcal-upload]', '[data-pkcal-confirm]']
                     .forEach((selector) => {
@@ -8674,7 +8657,7 @@ function setupTool(root) {
     });
 
     function applyPreset(preset) {
-        if (editLocked()) return;
+        if (editorIsOpen() && editLocked()) return;
         delete images.background;
         if (state.globalEdit && state.pages && state.pages.length > 1) {
             syncActivePage(state);
@@ -8806,7 +8789,6 @@ function setupTool(root) {
         }));
     root.querySelectorAll('[data-pkcal-gallery-template]').forEach((card) =>
         card.addEventListener('click', () => {
-            if (editLocked()) return;
             const preset = (config.templates || []).find((item) =>
                 item.id === card.getAttribute('data-pkcal-gallery-template'));
             if (!preset) return;
@@ -8825,13 +8807,12 @@ function setupTool(root) {
         const years = config.years || [];
         const prev = root.querySelector('[data-pkcal-year-prev]');
         const next = root.querySelector('[data-pkcal-year-next]');
-        if (prev) prev.disabled = editLocked() || !years.length
+        if (prev) prev.disabled = !years.length
             || state.year <= Math.min(...years);
-        if (next) next.disabled = editLocked() || !years.length
+        if (next) next.disabled = !years.length
             || state.year >= Math.max(...years);
     }
     function setYear(year) {
-        if (editLocked()) return;
         const years = config.years || [];
         if (!years.length || years.indexOf(year) === -1
             || year === state.year) return;
@@ -8915,7 +8896,6 @@ function setupTool(root) {
         const panel = root.querySelector('[data-pkcal-settings-panel]');
         if (gear && panel) {
             gear.addEventListener('click', () => {
-                if (editLocked()) return;
                 panel.hidden = !panel.hidden;
                 gear.setAttribute('aria-expanded',
                     panel.hidden ? 'false' : 'true');

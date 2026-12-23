@@ -1670,7 +1670,10 @@ check('editor touch pinch drag tap long-press context',
 check('view-only lock in left rail, editing surfaces guarded',
     str_contains($html, 'data-pkcal-lock-edit')
     && str_contains($html, 'aria-pressed="false"')
-    && str_contains($html, 'data-pkcal-lock-note hidden')
+    && !str_contains($html, 'data-pkcal-lock-note')
+    && !str_contains($css, '.pkcal-lock-note')
+    && str_contains($canvasJs, 'if (editorIsOpen() && editLocked()) return;')
+    && !str_contains($canvasJs, "'[data-pkcal-gallery-template],'")
     && str_contains($html, 'Lock editing')
     && ($defaults['editLocked'] ?? null) === false
     && str_contains($css, '.pkcal-rail__btn--lock { margin-top: auto;')
