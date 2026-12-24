@@ -1561,6 +1561,12 @@ check('floating sidebar never moves canvas',
     && !str_contains($canvasJs, 'exportPanel.offsetWidth')
     && str_contains($canvasJs, 'Floating panel: canvas position and zoom stay put.')
     && str_contains($canvasJs, 'Floating drawer: canvas position and zoom stay put.'));
+check('touch drag pans zoomed stage to far months',
+    str_contains($canvasJs, 'function touchDragAction(alreadySelected, coversViewport, onHandle)')
+    && str_contains($canvasJs, "event.pointerType === 'touch' && !event.shiftKey")
+    && str_contains($canvasJs, 'bounds.w * view.scale >= stage.clientWidth * 0.95')
+    && str_contains($canvasJs, 'startPan(event, alreadySelected ? null')
+    && str_contains($canvasJs, ': () => selectElement(el.id));'));
 check('new design popup templates blank confirm',
     str_contains($html, 'data-pkcal-new-design')
     && str_contains($html, 'data-pkcal-template-blank')

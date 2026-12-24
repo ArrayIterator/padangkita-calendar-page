@@ -1542,6 +1542,22 @@ function pointerDragAction(button, spaceHeld, elementType) {
     return elementType ? 'element' : 'pan';
 }
 
+/*
+ * Touch has no Space key and no empty stage once a zoomed sheet
+ * fills the phone, so a one-finger drag scrolls the stage unless
+ * it starts on a handle or on a selected element that fits the
+ * screen. A selected section larger than the viewport is a
+ * scroll surface, not a drag target: dragging it would move the
+ * calendar instead of reaching the far months. Tap still selects
+ * an unselected element, and a selected element that fits the
+ * screen still moves by dragging it.
+ */
+function touchDragAction(alreadySelected, coversViewport, onHandle) {
+    if (onHandle) return 'element';
+    if (!alreadySelected || coversViewport) return 'pan';
+    return 'element';
+}
+
 /* Pointer movement in design coordinates at any zoom. */
 function dragDelta(startX, startY, clientX, clientY, scale) {
     const safe = scale || 1;
@@ -2166,7 +2182,7 @@ if (typeof module !== 'undefined' && module.exports) {
         removableElementIds, deleteElements, textHitRect,
         resolveClickElement, toolbarPlacement,
         compressPlan, formatBytes,
-        createDesignStore, fitView, clampView, zoomAt, dragDelta, pointerDragAction, createInlineEdit,
+        createDesignStore, fitView, clampView, zoomAt, dragDelta, pointerDragAction, touchDragAction, createInlineEdit,
         inlineEditInput, inlineEditCommit, inlineEditCancel, geometry, SPECS,
         parseFontValue, googleFontUrl, fontStack, validateCustomFont,
         customFontDisplayName, CUSTOM_FONT_MAX_BYTES,
@@ -5664,6 +5680,22 @@ function setupTool(root) {
         }
         const rotating = !!(event.target.dataset && event.target.dataset.rotate);
         if (el.type === 'background') return;
+        if (event.pointerType === 'touch' && !event.shiftKey) {
+            const alreadySelected = selectedIds.indexOf(el.id) !== -1;
+            const bounds = alreadySelected
+                ? selectionBounds(selectedElements()) : elementAabb(el);
+            const stage = root.querySelector('[data-pkcal-viewport]');
+            const coversViewport = !!(bounds && stage
+                && (bounds.w * view.scale >= stage.clientWidth * 0.95
+                    || bounds.h * view.scale >= stage.clientHeight * 0.8));
+            if (touchDragAction(alreadySelected, coversViewport,
+                !!(handle || rotating)) === 'pan') {
+                event.preventDefault();
+                startPan(event, alreadySelected ? null
+                    : () => selectElement(el.id));
+                return;
+            }
+        }
         if (!handle && !rotating && enteredGroupKey
             && elementGroupKey(el) !== enteredGroupKey) {
             enteredGroupKey = null;

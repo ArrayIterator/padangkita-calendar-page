@@ -701,6 +701,19 @@ assert.strictEqual(pointerDragAction(0, false, null), 'pan');
 assert.strictEqual(pointerDragAction(0, true, 'image'), 'pan');
 assert.strictEqual(pointerDragAction(1, false, 'image'), 'pan');
 assert.strictEqual(pointerDragAction(2, false, 'image'), 'none');
+
+// Touch one-finger drag scrolls the zoomed stage: unselected
+// elements and viewport-sized selected sections pan, a selected
+// element that fits the screen still moves, handles always edit.
+const { touchDragAction } = require('../assets/js/calendar-canvas.js');
+assert.strictEqual(touchDragAction(false, false, false), 'pan');
+assert.strictEqual(touchDragAction(false, true, false), 'pan');
+assert.strictEqual(touchDragAction(true, true, false), 'pan',
+    'selected section larger than viewport scrolls, never moves');
+assert.strictEqual(touchDragAction(true, false, false), 'element');
+assert.strictEqual(touchDragAction(true, true, true), 'element',
+    'resize/rotate handles still edit at any zoom');
+assert.strictEqual(touchDragAction(false, false, true), 'element');
 const isoEls = [
     { id: 'background', type: 'background', x: 0, y: 0, w: 1440, h: 1000, z: 0 },
     { id: 'calendar', type: 'calendar', x: 50, y: 300, w: 1340, h: 600, z: 1 },
