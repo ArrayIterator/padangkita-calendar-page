@@ -2016,12 +2016,12 @@ html body .padangkita-calendar-page .pkcal-app.is-editor-open .pkcal-selection-b
     -webkit-touch-callout: none; user-select: none;
     -webkit-user-select: none; }
 @media (pointer: coarse) {
-    html body .padangkita-calendar-page .pkcal-handle { width: 28px; height: 28px; }
+    html body .padangkita-calendar-page .pkcal-handle { width: 22px; height: 22px; }
     html body .padangkita-calendar-page .pkcal-handle--nw { left: -14px; top: -14px; }
     html body .padangkita-calendar-page .pkcal-handle--ne { right: -14px; top: -14px; }
     html body .padangkita-calendar-page .pkcal-handle--sw { left: -14px; bottom: -14px; }
     html body .padangkita-calendar-page .pkcal-handle--se { right: -14px; bottom: -14px; }
-    html body .padangkita-calendar-page .pkcal-rotate-handle { width: 40px; height: 40px; }
+    html body .padangkita-calendar-page .pkcal-rotate-handle { width: 30px; height: 30px; }
     html body .padangkita-calendar-page .pkcal-context__item { min-height: 44px; }
 }
 
@@ -2464,3 +2464,13 @@ html body .padangkita-calendar-page .pkcal-stage__status-close {
 /* Direct editor document: no landing frame around the shell. */
 html body .padangkita-calendar-page--editor {
     height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
+
+/* Zoom bar stays out of the way during normal editing: it
+ * shows while zooming, on hover near its corner, or while it
+ * holds focus, then fades. Full page preview keeps it up. */
+html body .padangkita-calendar-page .pkcal-app.is-editor-open:not(.is-preview) .pkcal-zoombar {
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease; }
+html body .padangkita-calendar-page .pkcal-app.is-editor-open:not(.is-preview).is-zoombar-visible .pkcal-zoombar,
+html body .padangkita-calendar-page .pkcal-app.is-editor-open:not(.is-preview) .pkcal-zoombar:focus-within {
+    opacity: 1; pointer-events: auto; }

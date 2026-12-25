@@ -2240,6 +2240,15 @@ function setupTool(root) {
     let pdfPromise = null;
     let selectedId = null;
     let selectedIds = [];
+    /* Id of the element being edited inline. Tracked by id, not
+     * by a flag on the element object: a redraw swaps a
+     * non-dirty core element for a fresh default object, and a
+     * flag on the old object would leave the fresh copy painted
+     * under the inline editor as a ghost duplicate. */
+    let inlineEditingId = null;
+    function isInlineEditing(el) {
+        return !!el && (el.editing || el.id === inlineEditingId);
+    }
     let enteredGroupKey = null;
     /* Selection as it was before the first touch finger landed,
      * so a pinch can put it back: the first finger selects the
@@ -2525,7 +2534,37 @@ function setupTool(root) {
         }));
     }
 
+    /* The zoom bar only shows while zooming or while the
+     * pointer hovers its corner; sitting over the canvas
+     * during normal editing just gets in the way. */
+    let zoomBarTimer = null;
+    let zoomBarHover = false;
+    let zoomBarHeld = false;
+    let lastZoomScale = null;
+    function showZoomBar() {
+        const app = root.querySelector('[data-pkcal-app]');
+        if (!app) return;
+        app.classList.add('is-zoombar-visible');
+        if (zoomBarTimer) clearTimeout(zoomBarTimer);
+        zoomBarTimer = null;
+        if (!zoomBarHover && !zoomBarHeld) {
+            zoomBarTimer = setTimeout(() => {
+                app.classList.remove('is-zoombar-visible');
+                zoomBarTimer = null;
+            }, 1500);
+        }
+    }
+    function scheduleZoomBarHide() {
+        if (zoomBarHover || zoomBarHeld) return;
+        showZoomBar();
+    }
+
     function applyView() {
+        if (lastZoomScale !== null
+            && Math.abs(view.scale - lastZoomScale) > 0.0001) {
+            showZoomBar();
+        }
+        lastZoomScale = view.scale;
         const transform = root.querySelector('[data-pkcal-transform]');
         if (transform) {
             transform.style.transform = 'translate(' + view.x + 'px,' + view.y
@@ -2848,7 +2887,7 @@ function setupTool(root) {
     }
 
     function drawCaption(ctx, el, fallbackColor) {
-        if (!el.text || el.editing) return;
+        if (!el.text || isInlineEditing(el)) return;
         const size = Math.max(10, Math.min(72, el.fontSize || 28));
         ctx.save();
         ctx.beginPath();
@@ -3196,7 +3235,7 @@ function setupTool(root) {
     function drawCalendarBox(ctx, el, g, months) {
         const rows = Math.ceil(months.length / g.cols);
         const legendH = g.legendH ? g.gap + g.legendH : 0;
-        const headingH = el.text && !el.editing ? 40 : 0;
+        const headingH = el.text && !isInlineEditing(el) ? 40 : 0;
         if (headingH) {
             ctx.font = font('800', Math.max(14,
                 Math.min(30, (el.fontSize || 100) * 0.24)), el.font);
@@ -3279,7 +3318,7 @@ function setupTool(root) {
     }
 
     function drawTextElement(ctx, el, g) {
-        if (el.editing) return;
+        if (isInlineEditing(el)) return;
         const text = el.text || (el.type === 'title' ? String(state.year) : '');
         if (!text) return;
         /* Wrap and clip to the part of the box on the sheet, so
@@ -3762,7 +3801,7 @@ function setupTool(root) {
         ctx.letterSpacing = typo.letterSpacing + 'px';
         const headingWords = config.legend
             && (config.legend[state.language] || config.legend.en);
-        ctx.fillText(el.text && !el.editing ? el.text
+        ctx.fillText(el.text && !isInlineEditing(el) ? el.text
             : (headingWords && headingWords.heading)
                 || config.labels.holiday_list_heading,
             el.x, el.y + 20 * scale);
@@ -6424,17 +6463,8 @@ function setupTool(root) {
         }
     }
 
-    function openInlineEdit(el) {
-        if (editLocked()) return;
-        if (!inlineEditor
-            || (!isTextElement(el) && !isCaptionElement(el))) return;
-        if (inlineSession) finishInlineEdit(true);
-        selectedIds = [el.id]; selectedId = el.id;
-        inlineElement = el;
-        inlineSession = createInlineEdit(el.text || '');
-        el.editing = true;
+    function placeInlineEditor(el) {
         const size = el.fontSize || 24;
-        inlineEditor.value = el.text || '';
         inlineEditor.style.left = el.x + 'px';
         inlineEditor.style.top = el.y + 'px';
         inlineEditor.style.width = el.w + 'px';
@@ -6450,18 +6480,38 @@ function setupTool(root) {
         inlineEditor.style.transform = el.rotation
             ? 'rotate(' + normalizeRotation(el.rotation) + 'deg)' : '';
         inlineEditor.style.opacity = String(elementOpacity(el));
+    }
+
+    function openInlineEdit(el) {
+        if (editLocked()) return;
+        if (!inlineEditor
+            || (!isTextElement(el) && !isCaptionElement(el))) return;
+        /* A rapid second tap on the text already being edited
+         * must not stack a second session over the first. */
+        if (inlineSession && inlineEditingId === el.id) {
+            inlineEditor.focus();
+            return;
+        }
+        if (inlineSession) finishInlineEdit(true);
+        selectedIds = [el.id]; selectedId = el.id;
+        inlineElement = el;
+        inlineSession = createInlineEdit(el.text || '');
+        inlineEditingId = el.id;
+        el.editing = true;
+        inlineEditor.value = el.text || '';
+        placeInlineEditor(el);
         inlineEditor.hidden = false;
         draw(canvas, Math.max(2, window.devicePixelRatio || 1));
         /* The redraw swaps a non-dirty core element for a fresh
-         * default object; edit the live one, not the orphan. */
+         * default object; edit the live one, not the orphan.
+         * The canvas copy stays hidden through inlineEditingId,
+         * so the swap cannot paint a ghost under the editor. */
         const live = elementById(el.id);
         if (live && live !== el) {
             delete el.editing;
             live.editing = true;
             inlineElement = live;
-            inlineEditor.style.left = live.x + 'px';
-            inlineEditor.style.top = live.y + 'px';
-            inlineEditor.style.width = live.w + 'px';
+            placeInlineEditor(live);
         }
         renderOverlay();
         inlineEditor.focus();
@@ -6480,10 +6530,12 @@ function setupTool(root) {
         if (live && live !== el) {
             live.text = el.text;
             live.dirty = true;
+            delete live.editing;
             syncTextState(live);
         }
         inlineSession = null;
         inlineElement = null;
+        inlineEditingId = null;
         if (inlineEditor) inlineEditor.hidden = true;
         syncPanel();
         render();
@@ -8183,6 +8235,38 @@ function setupTool(root) {
         if (zoomSlider) zoomSlider.addEventListener('input', () => {
             const target = Number(zoomSlider.value) / 100;
             if (target > 0) zoomBy(target / view.scale);
+        });
+        const zoomBar = root.querySelector('.pkcal-zoombar');
+        if (zoomBar) {
+            zoomBar.addEventListener('pointerdown', () => {
+                zoomBarHeld = true;
+                showZoomBar();
+            });
+            window.addEventListener('pointerup', () => {
+                if (!zoomBarHeld) return;
+                zoomBarHeld = false;
+                scheduleZoomBarHide();
+            });
+            zoomBar.addEventListener('focusin', showZoomBar);
+            zoomBar.addEventListener('focusout', scheduleZoomBarHide);
+        }
+        /* Hover reveal by coordinates: the hidden bar takes no
+         * pointer events, so it cannot hear its own hover. */
+        if (app) app.addEventListener('pointermove', (event) => {
+            if (event.pointerType !== 'mouse' || !zoomBar
+                || !editorIsOpen()) return;
+            const rect = zoomBar.getBoundingClientRect();
+            const near = event.clientX >= rect.left - 24
+                && event.clientX <= rect.right + 24
+                && event.clientY >= rect.top - 24
+                && event.clientY <= rect.bottom + 24;
+            if (near && !zoomBarHover) {
+                zoomBarHover = true;
+                showZoomBar();
+            } else if (!near && zoomBarHover) {
+                zoomBarHover = false;
+                scheduleZoomBarHide();
+            }
         });
 
         let previewReturnFocus = null;

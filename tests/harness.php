@@ -1567,6 +1567,21 @@ check('touch drag pans zoomed stage to far months',
     && str_contains($canvasJs, 'bounds.w * view.scale >= stage.clientWidth * 0.95')
     && str_contains($canvasJs, 'startPan(event, alreadySelected ? null')
     && str_contains($canvasJs, ': () => selectElement(el.id));'));
+check('inline edit hides canvas copy by id, no ghost duplicate',
+    str_contains($canvasJs, 'let inlineEditingId = null;')
+    && str_contains($canvasJs, 'function isInlineEditing(el)')
+    && str_contains($canvasJs, 'el.id === inlineEditingId')
+    && str_contains($canvasJs, 'if (isInlineEditing(el)) return;')
+    && str_contains($canvasJs, 'inlineEditingId = el.id;')
+    && str_contains($canvasJs, 'inlineEditingId = null;')
+    && str_contains($canvasJs, 'inlineSession && inlineEditingId === el.id'));
+check('zoom bar only while zooming or hover',
+    str_contains($canvasJs, 'function showZoomBar()')
+    && str_contains($canvasJs, "app.classList.add('is-zoombar-visible')")
+    && str_contains($canvasJs, 'Math.abs(view.scale - lastZoomScale) > 0.0001')
+    && str_contains($css, '.pkcal-app.is-editor-open:not(.is-preview) .pkcal-zoombar {')
+    && str_contains($css, 'opacity: 0; pointer-events: none;')
+    && str_contains($css, '.is-zoombar-visible .pkcal-zoombar'));
 check('new design popup templates blank confirm',
     str_contains($html, 'data-pkcal-new-design')
     && str_contains($html, 'data-pkcal-template-blank')
