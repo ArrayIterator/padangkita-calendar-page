@@ -38,8 +38,8 @@ if ($pkcal_editor_page) {
 <div class="pkcal-shell padangkita-calendar-page<?php echo $pkcal_editor_page ? ' padangkita-calendar-page--editor' : ''; ?>">
     <?php
     // Page editor content is indexable SEO copy in the landing grid,
-    // beside the sticky preview, so the calendar stays in view while
-    // the article scrolls.
+    // below the builder row at full shell width, never squeezed
+    // into the options panel column.
     $pkcal_article = '';
     while (!$pkcal_editor_page && have_posts()) {
         the_post();
